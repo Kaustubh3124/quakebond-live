@@ -3,6 +3,8 @@ import * as H from './hazard.js';
 import { Engine, DEFAULTS } from './engine.js';
 import * as Feed from './feed.js';
 import { cssVar, esc, fmtDate, projection, heatImage, hexRgb, priceChart, forecastChart } from './charts.js';
+import * as R from './risk.js';
+import { createLab } from './lab.js';
 
 const $ = (id) => document.getElementById(id);
 const DAY = H.DAY, POLL_MS = 60000;
@@ -20,7 +22,8 @@ const REPLAYS = [
 const store = { get(k, d) { try { const v = localStorage.getItem('qbl.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('qbl.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const S = {
   mode: 'live', live: null, eng: null, sel: store.get('sel', 'GAU'), online: null, err: '', lastSync: 0, nextPoll: 0,
-  armed: false, newIds: new Set(), replay: null, hist: new Map(), rows: [],
+  armed: false, newIds: new Set(), replay: null, hist: new Map(), rows: [], lcId: null, pickCb: null,
+  custom: store.get('custom', []), alerts: store.get('alerts', false),
   settings: { ...{ model: DEFAULTS.model, multiple: DEFAULTS.multiple, rf: DEFAULTS.rf }, ...store.get('settings', {}) },
 };
 const now = () => (S.mode === 'replay' ? S.replay.t : Date.now());
@@ -52,7 +55,7 @@ async function boot() {
   let events;
   try { events = await Feed.loadSnapshot(); } catch (e) { loading('Could not load the catalogue snapshot. Serve this folder over HTTP (see README).'); return; }
   loading('Declustering, smoothing seismicity and structuring the book…'); await frame();
-  S.live = new Engine(events, S.settings).build(); S.eng = S.live;
+  S.live = new Engine(events, engOpts()).build(); S.eng = S.live;
   loading(); renderAll();
   try {
     const add = await Feed.query(events[events.length - 1].t - 2 * DAY, null, 4.5);
@@ -68,6 +71,7 @@ async function pollNow() {
     const { events } = await Feed.poll();
     const r = S.live.merge(events);
     r.added.forEach((e) => S.newIds.add(e.id));
+    notify(r.added);
     setOnline(true);
   } catch (e) { setOnline(false, e); }
   S.nextPoll = Date.now() + POLL_MS;
@@ -108,7 +112,7 @@ function renderAll() {
   compute();
   if (!S.eng.book.some((x) => x.bond.id === S.sel)) S.sel = S.eng.book[0].bond.id;
   renderHead(); renderBook(); renderDetail(); renderEvents(); renderStats(); renderScenarios();
-  drawMapBase(); clockTick();
+  drawMapBase(); clockTick(); lab.render();
 }
 const selRow = () => S.rows.find((r) => r.x.bond.id === S.sel);
 const recentEvents = (days = 30, minM = 4.5) => { const t = now(); return S.eng.all.filter((e) => e.t <= t && e.t > t - days * DAY && e.mag >= minM); };
@@ -201,15 +205,16 @@ function renderEvents() {
   const t = now(), E = S.eng;
   const list = recentEvents(30, 4.5).sort((a, b) => b.t - a.t).slice(0, 25);
   $('evTitle').textContent = list.length ? `Regional events, last 30 days (${list.length})` : 'Regional events, last 30 days';
-  if (!list.length) { $('evTab').innerHTML = '<tbody><tr><td class="muted">No M≥4.5 events in the India–Himalaya window in the last 30 days.</td></tr></tbody>'; return; }
+  if (!list.length) { $('liveCat').hidden = true; $('evTab').innerHTML = '<tbody><tr><td class="muted">No M≥4.5 events in the India–Himalaya window in the last 30 days.</td></tr></tbody>'; return; }
   const base = new Map(S.rows.map((r) => [r.x.bond.id, r.v.clean]));
+  const lcEv = renderLiveCat(list);
   $('evTab').innerHTML = `<thead><tr><th>When</th><th>M</th><th>Where</th><th class="n hide-s">Depth</th><th>Nearest bond</th><th class="n">Index</th><th class="n">Impact</th></tr></thead><tbody>${list.map((e) => {
     let near = null; for (const x of E.book) { const d = H.distKm(e.lat, e.lon, x.bond.lat, x.bond.lon); if (!near || d < near.d) near = { x, d }; }
     const idx = H.indexPGA(e, near.x.bond), rel = idx / near.x.terms.A;
     const imp = base.get(near.x.bond.id) - E.valueAt(near.x, t, e).clean;
     const mc = e.mag >= 6 ? 'm6' : e.mag >= 5 ? 'm5' : '';
     const place = e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.place)}</a>` : esc(e.place);
-    return `<tr class="${e.scenario ? 'scn' : ''}"><td title="${utc(e.t)}">${S.newIds.has(e.id) ? '<b class="acc">New</b> ' : ''}${ago(e.t, t)}</td><td><span class="mag ${mc}">${e.mag.toFixed(1)}</span></td>
+    return `<tr data-ev="${esc(e.id)}" class="${e.scenario ? 'scn' : ''}${lcEv && e.id === lcEv.id ? ' pick' : ''}"><td title="${utc(e.t)}">${S.newIds.has(e.id) ? '<b class="acc">New</b> ' : ''}${ago(e.t, t)}</td><td><span class="mag ${mc}">${e.mag.toFixed(1)}</span></td>
       <td class="place">${place}</td><td class="n hide-s">${e.depth.toFixed(0)} km</td><td>${esc(near.x.bond.city)} <span class="muted">${near.d.toFixed(0)} km</span></td>
       <td class="n ${rel >= 1 ? 'down' : ''}">${idx.toFixed(3)} g <span class="muted">${pct(rel, 0)}</span></td><td class="n ${cls(-imp, 0.0005)}">${Math.abs(imp) < 0.0005 ? '–' : signed(-imp, 3)}</td></tr>`;
   }).join('')}</tbody>`;
@@ -314,7 +319,7 @@ async function startReplay(id) {
   const p = REPLAYS.find((r) => r.id === id), start = Date.parse(p.start + 'T00:00:00Z'), end = Date.parse(p.end + 'T00:00:00Z');
   stopPlay();
   loading(`Fetching ${p.name} from USGS…`);
-  const E = new Engine(S.live.events, S.settings);
+  const E = new Engine(S.live.events, engOpts());
   try { E.merge(await Feed.query(start - 2 * DAY, end + DAY, 4.5)); } catch { /* snapshot only */ }
   loading(`Re-issuing the book as of ${fmtDate(start)} with the catalogue known then…`); await frame();
   E.build(start);
@@ -357,7 +362,10 @@ function bindUI() {
   $('rpScrub').oninput = () => { const R = S.replay; if (!R) return; stopPlay(); R.t = R.start + ($('rpScrub').value / 1000) * (R.end - R.start); rebuildPaths(); renderAll(); };
   $('bookTab').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; S.sel = tr.dataset.id; store.set('sel', S.sel); renderAll(); };
   $('scM').oninput = () => { $('scMv').textContent = (+$('scM').value).toFixed(1); $('armM').textContent = (+$('scM').value).toFixed(1); };
-  $('arm').onclick = () => setArmed(!S.armed);
+  $('arm').onclick = () => { S.pickCb = null; setArmed(!S.armed); };
+  $('evTab').onclick = (e) => { if (e.target.closest('a')) return; const tr = e.target.closest('tr[data-ev]'); if (!tr) return; S.lcId = tr.dataset.ev; renderEvents(); };
+  $('alertBtn').onclick = toggleAlerts; syncAlerts();
+  addEventListener('focus', () => { document.title = 'QuakeBond Live'; });
   $('clearScn').onclick = () => { S.eng.clearScenarios(); afterScenario(); };
   $('scnList').onclick = (e) => { const id = e.target.dataset?.rm; if (!id) return; S.eng.removeScenario(id); afterScenario(); };
   const c = $('mapc');
@@ -368,6 +376,7 @@ function bindUI() {
     if (S.armed) {
       const [lat, lon] = M.P.inv(px, py);
       if (lat < H.BBOX.lat0 || lat > H.BBOX.lat1 || lon < H.BBOX.lon0 || lon > H.BBOX.lon1) return;
+      if (S.pickCb) { const cb = S.pickCb; S.pickCb = null; setArmed(false); cb(lat, lon); return; }
       S.eng.addScenario(+lat.toFixed(2), +lon.toFixed(2), +$('scM').value, 15, now() - 1000);
       setArmed(false); afterScenario(); return;
     }
@@ -380,9 +389,9 @@ function bindUI() {
     S.settings = { model: $('stModel').value, multiple: Math.max(1, +$('stMult').value || 3), rf: Math.max(0, +$('stRf').value || 0) / 100 };
     store.set('settings', S.settings);
     loading('Re-structuring the book…'); await frame();
-    const sc = S.live.scenarios; S.live = new Engine(S.live.events, S.settings).build(); S.live.scenarios = sc;
-    if (S.mode === 'replay') { const R = S.replay, E = new Engine(S.eng.events, S.settings).build(R.start); E.scenarios = S.eng.scenarios; S.eng = E; rebuildPaths(); } else S.eng = S.live;
-    S.hist.clear(); M.heatKey = null; loading(); renderAll();
+    await rebuildLive();
+    if (S.mode === 'replay') { const R = S.replay, E = new Engine(S.eng.events, engOpts()).build(R.start); E.scenarios = S.eng.scenarios; S.eng = E; rebuildPaths(); } else S.eng = S.live;
+    S.hist.clear(); M.heatKey = null; loading(); lab.invalidate(); renderAll();
   };
   $('dlCsv').onclick = downloadCsv;
   const ro = new ResizeObserver(() => { cancelAnimationFrame(M.rz); M.rz = requestAnimationFrame(() => { if (S.eng) { drawMapBase(); renderDetail(); } }); });
@@ -390,7 +399,11 @@ function bindUI() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { M.heatKey = null; renderAll(); });
   new MutationObserver(() => { M.heatKey = null; renderAll(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
-function setArmed(on) { S.armed = on; $('arm').setAttribute('aria-pressed', on); $('armnote').hidden = !on; $('map').classList.toggle('armed', on); }
+function setArmed(on, pick = false) {
+  if (!on) S.pickCb = null;
+  $('armnote').firstChild.textContent = pick ? 'Click the map to place the new bond' : 'Click anywhere on the map to drop an M';
+  $('armM').hidden = pick; $('armnote').lastChild.textContent = pick ? '' : ' earthquake now';
+  S.armed = on; $('arm').setAttribute('aria-pressed', on); $('armnote').hidden = !on; $('map').classList.toggle('armed', on); }
 function afterScenario() { S.hist.clear(); if (S.mode === 'replay') rebuildPaths(); renderAll(); }
 function downloadCsv() {
   const E = S.eng, cols = E.book.map((x) => x.bond.city);
@@ -399,6 +412,69 @@ function downloadCsv() {
   for (let i = 0; i < n; i++) { const t = series[0][i]?.[0]; if (t == null) continue; lines.push(new Date(t).toISOString().slice(0, 10) + ',' + series.map((s) => s[i]?.[1]?.toFixed(4) ?? '').join(',')); }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
   a.download = `quakebond-prices-${S.mode}.csv`; document.body.append(a); a.click(); a.remove();
+}
+
+// ---------- custom bonds, live-cat, alerts ----------
+function engOpts() { return { ...S.settings, extra: S.custom }; }
+async function rebuildLive() {
+  const sc = S.live.scenarios; S.live = new Engine(S.live.events, engOpts()).build(); S.live.scenarios = sc;
+  if (S.mode === 'live') S.eng = S.live;
+}
+async function addBond(def) {
+  if (S.custom.some((b) => b.id === def.id)) { S.sel = def.id; renderAll(); $('map').scrollIntoView({ behavior: 'smooth' }); return; }
+  S.custom = S.custom.concat(def); store.set('custom', S.custom);
+  loading(`Structuring the ${def.city} bond…`); await frame(); await rebuildLive();
+  if (S.mode === 'replay') { $('mLive').click(); }
+  S.sel = def.id; S.hist.clear(); loading(); lab.invalidate(); renderAll(); $('map').scrollIntoView({ behavior: 'smooth' });
+}
+async function removeBond(id) {
+  S.custom = S.custom.filter((b) => b.id !== id); store.set('custom', S.custom);
+  loading('Re-structuring the book…'); await frame(); await rebuildLive(); S.hist.clear(); loading(); lab.invalidate(); renderAll();
+}
+const lab = createLab({
+  eng: () => S.eng, sel: () => S.sel, settings: () => S.settings, customs: () => S.custom, addBond, removeBond,
+  pick: (cb) => { S.pickCb = cb; setArmed(true, true); $('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+});
+
+// Event response for the chosen (or most consequential) recent event.
+function renderLiveCat(list) {
+  const el = $('liveCat'), book = S.eng.book;
+  let ev = list.find((e) => e.id === S.lcId), auto = false;
+  const target = (e) => book.reduce((a, x) => { const q = H.indexPGA(e, x.bond) / x.terms.A; return !a || q > a.q ? { x, q } : a; }, null);
+  if (!ev) { let best = null; for (const e of list) { const t = target(e); if (!best || t.q > best.q) best = { e, q: t.q }; } ev = best?.e; auto = true; }
+  if (!ev) { el.hidden = true; return null; }
+  const { x } = target(ev), T = x.terms, r = R.eventResponse(ev, x.bond, T.A, T.E);
+  const top = Math.max(T.E * 1.4, r.p95 * 1.15), P = (v) => Math.min(100, (v / top) * 100);
+  el.hidden = false;
+  el.innerHTML = `<h3>Event response: M${ev.mag.toFixed(1)} ${esc(ev.place)} → ${esc(x.bond.city)}</h3>
+    <p class="small muted" style="margin:0 0 8px">${auto ? 'Most consequential event of the last 30 days. ' : ''}While USGS revises magnitude (±0.2) and location (±10 km), the final index could land anywhere in the shaded band.</p>
+    <div class="meter"><div class="trk"><div class="zone" style="left:${P(T.A)}%;width:${P(T.E) - P(T.A)}%"></div><div class="band90" style="left:${P(r.p5)}%;width:${Math.max(0.8, P(r.p95) - P(r.p5))}%"></div><div class="val" style="left:calc(${P(r.p50)}% - 1px)"></div></div>
+    <div class="cap"><span>Index 90% range ${r.p5.toFixed(3)}–${r.p95.toFixed(3)} g, median ${r.p50.toFixed(3)} g</span><span>Attaches ${T.A.toFixed(3)} g</span></div></div>
+    <div class="lc-stats"><div><b class="${r.pAny > 0.05 ? 'down' : ''}">${pct(r.pAny, 1)}</b><span>chance of any payout</span></div><div><b>${money(r.ef * x.bond.notional)}</b><span>expected payout</span></div><div><b>${pct(r.pFull, 1)}</b><span>chance of total loss</span></div><div><b>${(100 * (1 - r.ef)).toFixed(2)}</b><span>event-adjusted price per 100</span></div></div>`;
+  return ev;
+}
+
+function syncAlerts() { $('alertBtn').setAttribute('aria-pressed', S.alerts); $('alertBtn').textContent = S.alerts ? 'Alerts on: M≥5 within 600 km' : 'Alert me about nearby quakes'; }
+async function toggleAlerts() {
+  const note = (t) => { $('alertNote').textContent = t; };
+  if (!S.alerts) {
+    if (!('Notification' in window)) { note('This browser does not support notifications.'); return; }
+    let p = Notification.permission;
+    try { if (p === 'default') p = await Notification.requestPermission(); } catch { p = 'denied'; }
+    if (p !== 'granted') { note('Notifications are blocked for this site. Allow them in your browser settings, then try again.'); return; }
+    note('You will get a notification while this tab is open.');
+  } else note('');
+  S.alerts = !S.alerts; store.set('alerts', S.alerts); syncAlerts();
+}
+function notify(added) {
+  for (const e of added) {
+    if (e.mag < 5) continue;
+    const near = S.live.book.reduce((a, x) => { const d = H.distKm(e.lat, e.lon, x.bond.lat, x.bond.lon); return !a || d < a.d ? { x, d } : a; }, null);
+    if (!near || near.d > 600) continue;
+    document.title = `● M${e.mag.toFixed(1)} near ${near.x.bond.city} · QuakeBond Live`;
+    if (!S.alerts) continue;
+    try { new Notification(`M${e.mag.toFixed(1)} · ${e.place}`, { body: `${near.d.toFixed(0)} km from ${near.x.bond.city}. Index ${pct(H.indexPGA(e, near.x.bond) / near.x.terms.A, 0)} of attachment.`, tag: e.id }); } catch { /* not allowed here */ }
+  }
 }
 
 await loadLand();

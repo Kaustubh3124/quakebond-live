@@ -78,3 +78,36 @@ test('a direct hit triggers a write-down', () => {
   const v = E.valueAt(x, t + H.DAY);
   assert.ok(v.writedown > 0.5); assert.ok(v.clean < 50);
 });
+
+// ---------- risk analytics ----------
+import * as R from '../js/risk.js';
+
+test('stochastic set reproduces the grid rate', () => {
+  const E = new Engine(events).build();
+  const set = R.stochasticSet(E.grid, [E.book[1].bond], E.b.b, 5000, 2);
+  near(set.events.length / 5000, set.rate, 0.01 * set.rate);
+  assert.ok(set.events.every((e) => e.mag >= 5 && e.mag <= 8.6));
+});
+
+test('simulated attachment probabilities agree with the analytic hazard', () => {
+  const E = new Engine(events).build();
+  const set = R.stochasticSet(E.grid, E.book.map((x) => x.bond), E.b.b, 20000, 4);
+  const br = R.bookRisk(set, E.book);
+  E.book.forEach((x, j) => near(br.perBond[j].pAny, x.terms.pfl, 0.5 * x.terms.pfl + 0.002, x.bond.city));
+  assert.ok(br.tvar99 >= br.var99 && br.divBenefit > 0 && br.divBenefit < 1);
+});
+
+test('station-network trigger hedges better than a modelled point index', () => {
+  const E = new Engine(events).build(), site = E.book[1].bond;
+  const set = R.stochasticSet(E.grid, [site], E.b.b, 20000, 3);
+  const bs = R.basisStudy(R.siteEvents(set, site), 20000, 0.02, 0.005);
+  for (const k of Object.keys(R.TRIGGERS)) near(bs.res[k].pfl, 0.02, 0.004, k);
+  assert.ok(bs.res.station.he > bs.res.point.he);
+});
+
+test('event response: a direct hit almost surely pays, a distant event does not', () => {
+  const site = { lat: 26.14, lon: 91.74 };
+  const hit = R.eventResponse({ lat: 26.2, lon: 91.8, mag: 7.0, depth: 15 }, site, 0.06, 0.12);
+  const far = R.eventResponse({ lat: 30, lon: 80, mag: 6.0, depth: 15 }, site, 0.06, 0.12);
+  assert.ok(hit.pAny > 0.99 && hit.ef > 0.9); assert.equal(far.pAny, 0);
+});

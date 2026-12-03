@@ -80,7 +80,8 @@
 
     <div class="lower">
       <section class="card">
-        <div class="card-hd"><h2 id="evTitle">Regional events, last 30 days</h2><span class="muted small">M≥4.5, India–Himalaya window. Impact is the price move each event caused on its nearest bond.</span></div>
+        <div class="card-hd"><h2 id="evTitle">Regional events, last 30 days</h2><span class="muted small">M≥4.5, India–Himalaya window. Impact is the price move each event caused on its nearest bond. Pick a row for its event response.</span></div>
+        <div class="livecat" id="liveCat"></div>
         <div class="scroll"><table id="evTab"></table></div>
       </section>
       <section class="card">
@@ -94,11 +95,57 @@
           <div class="row"><label for="stRf">Collateral yield %</label><input id="stRf" type="number" min="0" max="15" step="0.05"></div>
           <button type="button" id="stApply">Re-structure book</button>
         </details>
-        <button type="button" id="dlCsv" class="ghost">Download price history (CSV)</button>
+        <div class="btnrow"><button type="button" id="alertBtn" class="ghost" aria-pressed="false">Alert me about nearby quakes</button><button type="button" id="dlCsv" class="ghost">Download price history (CSV)</button></div>
+        <p class="small muted" id="alertNote"></p>
       </section>
     </div>
   </div>
 </main>
+
+<section class="band lab" id="lab">
+  <div class="wrap">
+    <div class="lab-hd">
+      <div><h2 class="lab-h" id="labTitle">Risk lab</h2><p class="muted" id="labSub">Thousands of years of synthetic earthquakes drawn from the same hazard model, used to test trigger designs, measure book tail risk and structure new deals.</p></div>
+      <div class="tabs" role="tablist" aria-label="Risk lab">
+        <button type="button" role="tab" id="t-basis" aria-selected="true" aria-controls="tab-basis">Basis risk</button>
+        <button type="button" role="tab" id="t-book" aria-selected="false" aria-controls="tab-book">Book risk</button>
+        <button type="button" role="tab" id="t-design" aria-selected="false" aria-controls="tab-design">Bond designer</button>
+      </div>
+    </div>
+    <div id="tab-basis" class="tabp" role="tabpanel">
+      <div class="lab-grid">
+        <section class="card"><div class="card-hd"><h2 id="brTitle">Basis risk</h2><select id="brBond" aria-label="Bond"></select></div>
+          <div class="scroll"><table id="brTab"></table></div><p class="small muted" id="brNote"></p></section>
+        <section class="card"><div class="card-hd"><h2 id="brScTitle">Payout vs loss layer</h2><div class="seg" id="brSeg"></div></div><div class="fig sq" id="brSc"></div></section>
+      </div>
+    </div>
+    <div id="tab-book" class="tabp" role="tabpanel" hidden>
+      <div class="kpis" id="rkKpis"></div>
+      <div class="lab-grid" style="margin-top:16px">
+        <section class="card"><div class="card-hd"><h2 id="rkCurveTitle">Annual book payout by return period</h2></div><div class="fig" id="rkCurve"></div></section>
+        <section class="card"><div class="card-hd"><h2>Correlation of annual payouts</h2><span class="muted small">Shared earthquakes link neighbouring cities</span></div><div class="scroll"><div class="corr" id="rkCorr"></div></div></section>
+      </div>
+      <section class="card" style="margin-top:16px"><div class="card-hd"><h2>Model check: simulated vs analytic</h2><span class="muted small">Attachment probability and expected loss per year</span></div><div class="scroll"><table id="rkVal"></table></div></section>
+    </div>
+    <div id="tab-design" class="tabp" role="tabpanel" hidden>
+      <div class="lab-grid design">
+        <form class="card" id="dsForm" autocomplete="off">
+          <div class="card-hd"><h2>Structure a new bond</h2></div>
+          <div class="row"><label for="dsName">Name</label><input id="dsName" type="text" value="Shillong" maxlength="24"></div>
+          <div class="row"><label for="dsLat">Latitude °N</label><input id="dsLat" type="number" step="0.01" min="5" max="40" value="25.58"></div>
+          <div class="row"><label for="dsLon">Longitude °E</label><input id="dsLon" type="number" step="0.01" min="60" max="100" value="91.89"></div>
+          <button type="button" id="dsPick" class="ghost">Pick the location on the map</button>
+          <div class="row"><label for="dsNot">Notional, US$ m</label><input id="dsNot" type="number" min="5" step="5" value="75"></div>
+          <div class="row"><label for="dsPa">Attach, % a year</label><input id="dsPa" type="number" min="0.2" max="10" step="0.1" value="2"></div>
+          <div class="row"><label for="dsPe">Exhaust, % a year</label><input id="dsPe" type="number" min="0.05" max="5" step="0.05" value="0.5"></div>
+          <div class="row"><label for="dsBox">Box radius, km</label><input id="dsBox" type="number" min="25" max="300" step="5" value="100"></div>
+          <button type="submit" class="pri">Price the three triggers</button>
+        </form>
+        <section class="card" id="dsOut"><p class="muted">Set a location and press “Price the three triggers”.</p></section>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section class="band method">
   <div class="wrap">
@@ -109,6 +156,8 @@
       <li><b>Parametric trigger.</b> The index is the modelled PGA at the city centre from the reported magnitude and location. The attachment is set so the index exceeds it with the target annual probability (2%), and exhaustion at 0.5%, with a 0.02 g floor. Payout is linear between them.</li>
       <li><b>Clustering.</b> Every M≥5 event in the last five years adds Reasenberg–Jones aftershock intensity, 10^(a+b(Mm−M))·(t+c)^−p with generic a = −1.67, b = 0.91, c = 0.05, p = 1.08, spread over its rupture length and passed through the trigger.</li>
       <li><b>Valuation.</b> Quarterly coupons and principal are discounted at the collateral yield and weighted by the risk-neutral survival exp(−θ∫λ), where θ is fixed at issue by the spread model. The issue coupon prices each bond at par. Realised triggers write principal down immediately.</li>
+      <li><b>Risk lab.</b> Synthetic catalogues (10,000–20,000 years) are sampled from the same smoothed grid. City losses use nine exposure points, an event term (σ 0.35), site terms (σ 0.55) and a composite vulnerability curve (median 0.5 g, β 0.8). Hedge effectiveness is 1 − Σ(loss − payout)² / Σ loss², on the loss layer set to the same attachment probabilities.</li>
+      <li><b>Event response.</b> After a quake the final index is uncertain while USGS revises it. 3,000 draws with σ 0.2 in magnitude and 10 km in location give the chance and size of a payout.</li>
       <li><b>Limits.</b> The bonds are hypothetical and the ground-motion model is a placeholder (ln PGA = −3.5 + 0.9M − 1.2 ln(R+10)). Use it to study methods and sensitivities, not to quote prices. Replace it with a published Indian GMPE and the official NCS catalogue for research results.</li>
     </ol>
     <p class="muted small">Data: U.S. Geological Survey Earthquake Hazards Program, ComCat. Coastlines: Natural Earth. Built as part of an SOP on parametric earthquake insurance and cat bond pricing.</p>

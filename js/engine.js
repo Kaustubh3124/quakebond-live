@@ -38,7 +38,7 @@ export class Engine {
     this.hist = { n: hist.length, nMain: this.main.length, years, start: hist[0].t };
     this.issue = issue;
     const pricing = { model: this.opts.model, multiple: this.opts.multiple, rf: this.opts.rf };
-    this.book = BOOK.map((b) => {
+    this.book = BOOK.concat(this.opts.extra || []).map((b) => {
       const bond = { ...b, issue, maturity: addYears(issue, this.opts.years) };
       const src = H.siteSources(this.grid, b.lat, b.lon, this.b.b);
       const terms = Pr.structure(bond, src, pricing);

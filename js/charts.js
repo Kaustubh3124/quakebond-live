@@ -86,7 +86,7 @@ export function forecastChart(el, pts) {
   const W = el.clientWidth, H = el.clientHeight; if (!W || !pts.length) return;
   const m = { l: 48, r: 14, t: 14, b: 28 }, w = W - m.l - m.r, h = H - m.t - m.b;
   const ymax = Math.max(...pts.map(([, v]) => v.bg + v.cl)) * 1.1 * 100;
-  const yt = niceTicks(0, ymax, 4), top = yt[yt.length - 1] || ymax;
+  const yt = niceTicks(0, ymax, 4), top = Math.max(yt[yt.length - 1] || 0, ymax);
   const X = (d) => m.l + (d / pts[pts.length - 1][0]) * w, Y = (v) => m.t + h - (v * 100 / top) * h;
   const bgD = pts.map(([d, v], i) => `${i ? 'L' : 'M'}${X(d).toFixed(1)},${Y(v.bg).toFixed(1)}`).join('');
   const tot = pts.map(([d, v], i) => `${i ? 'L' : 'M'}${X(d).toFixed(1)},${Y(v.bg + v.cl).toFixed(1)}`).join('');
@@ -96,4 +96,36 @@ export function forecastChart(el, pts) {
     ${[0, 90, 180, 270, 365].map((d) => `<text class="ax" x="${X(d)}" y="${m.t + h + 18}" text-anchor="${d ? (d === 365 ? 'end' : 'middle') : 'start'}">${d ? '+' + d + 'd' : 'now'}</text>`).join('')}
     <path class="bgarea" d="${bgD}L${X(pts[pts.length - 1][0])},${m.t + h}L${m.l},${m.t + h}Z"/>
     <path class="clarea" d="${tot}${back}Z"/><path class="line" d="${tot}"/></svg>`;
+}
+
+// Annual loss vs return period (log x).
+export function curveChart(el, pts, { fmtY = (v) => v.toFixed(0), marks = [] } = {}) {
+  const W = el.clientWidth, H = el.clientHeight; if (!W) return;
+  if (!pts.length) { el.innerHTML = '<p class="muted small">No simulated year triggered a payout.</p>'; return; }
+  const m = { l: 52, r: 16, t: 14, b: 30 }, w = W - m.l - m.r, h = H - m.t - m.b;
+  const xmax = Math.max(...pts.map((p) => p[0])), lx = Math.log10(xmax), ymax = Math.max(...pts.map((p) => p[1])) * 1.08;
+  const yt = niceTicks(0, ymax, 4), top = Math.max(yt.at(-1) || 0, ymax);
+  const X = (T) => m.l + (Math.log10(Math.max(1, T)) / lx) * w, Y = (v) => m.t + h - (v / top) * h;
+  const d = pts.slice().sort((a, b) => a[0] - b[0]).map(([T, v], i) => `${i ? 'L' : 'M'}${X(T).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+  const xt = [1, 10, 100, 1000, 10000, 100000].filter((T) => T <= xmax);
+  el.innerHTML = `<svg role="img" aria-label="Exceedance curve">
+    ${yt.map((v) => `<line class="grid" x1="${m.l}" x2="${m.l + w}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmtY(v)}</text>`).join('')}
+    ${xt.map((T) => `<text class="ax" x="${X(T)}" y="${m.t + h + 18}" text-anchor="${T === 1 ? 'start' : 'middle'}">${T.toLocaleString()} yr</text>`).join('')}
+    <path class="line" d="${d}"/>
+    ${marks.filter(([T]) => T <= xmax).map(([T, v, lab]) => `<circle class="dot" cx="${X(T)}" cy="${Y(v)}" r="4"/><text class="mkl" x="${X(T) - 8}" y="${Y(v) - 9}" text-anchor="end">${esc(lab)}</text>`).join('')}</svg>`;
+}
+
+// Scatter of payout (y) against the loss-layer share (x), both 0..1.
+export function scatterChart(el, pts, { xl = 'Loss layer hit', yl = 'Payout' } = {}) {
+  const W = el.clientWidth, H = el.clientHeight; if (!W) return;
+  const m = { l: 44, r: 14, t: 12, b: 36 }, w = W - m.l - m.r, h = H - m.t - m.b, X = (v) => m.l + v * w, Y = (v) => m.t + h - v * h;
+  el.innerHTML = `<svg role="img" aria-label="Payout against loss">
+    <rect x="${m.l}" y="${m.t}" width="${w}" height="${h}" fill="none" class="frame"/>
+    <line class="par" x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}"/>
+    ${[0, 0.5, 1].map((v) => `<text class="ax" x="${X(v)}" y="${m.t + h + 16}" text-anchor="middle">${v * 100}%</text><text class="ax" x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text>`).join('')}
+    <text class="ax" x="${m.l + w}" y="${m.t + h + 32}" text-anchor="end">${esc(xl)}</text>
+    <text class="ax" x="${m.l + 6}" y="${m.t + 14}">${esc(yl)}</text>
+    <text class="ax" x="${m.l + w - 6}" y="${Y(0) - 8}" text-anchor="end">missed payouts</text>
+    <text class="ax" x="${m.l + 8}" y="${Y(0.5)}" >paid, no loss</text>
+    ${pts.map(([a, b]) => `<circle class="sc" cx="${X(a).toFixed(1)}" cy="${Y(b).toFixed(1)}" r="3"/>`).join('')}</svg>`;
 }
