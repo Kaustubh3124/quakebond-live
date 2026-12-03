@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QuakeBond Live</title>
+<meta name="description" content="Live mark-to-market of hypothetical parametric earthquake cat bonds for Indian cities, driven by the USGS real-time feed.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13h5l2-6 4 12 3-9 2 3h6"/></svg><span>QuakeBond Live</span></div>
+    <nav class="modes" aria-label="Mode">
+      <button type="button" id="mLive" aria-pressed="true">Live</button>
+      <button type="button" id="mReplay" aria-pressed="false">Replay</button>
+    </nav>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Loading catalogue…</span></div>
+    <div class="clock" id="clock"></div>
+  </div>
+  <div class="replay" id="replayBar" hidden>
+    <div class="bar-in">
+      <label for="rpPreset">Sequence</label><select id="rpPreset"></select>
+      <button type="button" id="rpPlay">Play</button>
+      <label for="rpSpeed">Speed</label><select id="rpSpeed"><option value="1">1 day/s</option><option value="3" selected>3 days/s</option><option value="7">1 week/s</option><option value="30">1 month/s</option></select>
+      <input type="range" id="rpScrub" min="0" max="1000" value="0" aria-label="Replay position">
+      <span id="rpInfo" class="muted"></span>
+    </div>
+  </div>
+</header>
+
+<section class="band head">
+  <div class="wrap">
+    <h1 id="headline">Pricing earthquake risk as it happens</h1>
+    <p class="lede" id="lede">Nine hypothetical parametric cat bonds on Indian cities, structured from 50 years of USGS data and revalued every time the earth moves.</p>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</section>
+
+<main class="band">
+  <div class="wrap">
+    <div class="main-grid">
+      <section class="card mapcard" aria-label="Map">
+        <div class="card-hd"><h2>Seismicity and book</h2>
+          <div class="maptools">
+            <label for="scM">Scenario M</label><input type="range" id="scM" min="5" max="8.5" step="0.1" value="7.0"><output id="scMv">7.0</output>
+            <button type="button" id="arm">Drop a quake</button>
+            <button type="button" id="clearScn" hidden>Clear scenarios</button>
+          </div>
+        </div>
+        <div class="map" id="map"><canvas id="mapc"></canvas><div class="tip" id="tip" hidden></div><div class="armnote" id="armnote" hidden>Click anywhere on the map to drop an M<span id="armM">7.0</span> earthquake now</div></div>
+        <div class="legend"><span><i class="lg heat"></i>Long-term rate, M≥5 (declustered, smoothed)</span><span><i class="lg old"></i>M≥5 since 1975</span><span><i class="lg new"></i>Last 30 days</span><span><i class="lg city"></i>Bond city; ring = reach of M7.5 at the trigger</span></div>
+      </section>
+      <section class="card book" aria-label="Bond book">
+        <div class="card-hd"><h2>Book</h2><span class="muted small" id="bookNote"></span></div>
+        <div class="scroll"><table id="bookTab"></table></div>
+      </section>
+    </div>
+
+    <div class="detail">
+      <section class="card wide">
+        <div class="card-hd"><h2 id="pxTitle">Price</h2><span class="muted small" id="pxSub"></span></div>
+        <div class="fig" id="pxChart"></div>
+      </section>
+      <section class="card">
+        <div class="card-hd"><h2 id="fcTitle">Payout intensity, next 12 months</h2></div>
+        <div class="fig short" id="fcChart"></div>
+        <div class="legend"><span><i class="lg bgsw"></i>Long-term background</span><span><i class="lg clsw"></i>Aftershock clustering</span></div>
+      </section>
+      <section class="card">
+        <div class="card-hd"><h2 id="tsTitle">Term sheet</h2></div>
+        <div class="meter" id="meter"></div>
+        <table class="ts" id="tsTab"></table>
+      </section>
+    </div>
+
+    <div class="lower">
+      <section class="card">
+        <div class="card-hd"><h2 id="evTitle">Regional events, last 30 days</h2><span class="muted small">M≥4.5, India–Himalaya window. Impact is the price move each event caused on its nearest bond.</span></div>
+        <div class="scroll"><table id="evTab"></table></div>
+      </section>
+      <section class="card">
+        <div class="card-hd"><h2>Catalogue and model</h2></div>
+        <table class="ts" id="statTab"></table>
+        <h3>Scenario events</h3>
+        <ul class="scnlist" id="scnList"><li class="muted">None. Use “Drop a quake” on the map to stress the book.</li></ul>
+        <details class="settings"><summary>Pricing settings</summary>
+          <div class="row"><label for="stModel">Spread model</label><select id="stModel"><option value="multiple">Multiple of expected loss</option><option value="lane">Lane (2000)</option></select></div>
+          <div class="row"><label for="stMult">EL multiple</label><input id="stMult" type="number" min="1" max="10" step="0.1"></div>
+          <div class="row"><label for="stRf">Collateral yield %</label><input id="stRf" type="number" min="0" max="15" step="0.05"></div>
+          <button type="button" id="stApply">Re-structure book</button>
+        </details>
+        <button type="button" id="dlCsv" class="ghost">Download price history (CSV)</button>
+      </section>
+    </div>
+  </div>
+</main>
+
+<section class="band method">
+  <div class="wrap">
+    <h2>How the prices are made</h2>
+    <ol class="steps">
+      <li><b>Catalogue.</b> USGS ComCat, M≥5.0 since 1975 within 5–40°N, 60–100°E, bundled as a snapshot and topped up live from the FDSN API and the real-time feed every 60 seconds.</li>
+      <li><b>Background hazard.</b> Gardner–Knopoff declustering, Aki–Utsu b-value, then Frankel-style Gaussian smoothing (50 km) onto a 0.2° grid. Each cell gets a truncated Gutenberg–Richter distribution, with Mmax 8.6 on the Himalayan and Indo-Burman arcs and 7.8 elsewhere.</li>
+      <li><b>Parametric trigger.</b> The index is the modelled PGA at the city centre from the reported magnitude and location. The attachment is set so the index exceeds it with the target annual probability (2%), and exhaustion at 0.5%, with a 0.02 g floor. Payout is linear between them.</li>
+      <li><b>Clustering.</b> Every M≥5 event in the last five years adds Reasenberg–Jones aftershock intensity, 10^(a+b(Mm−M))·(t+c)^−p with generic a = −1.67, b = 0.91, c = 0.05, p = 1.08, spread over its rupture length and passed through the trigger.</li>
+      <li><b>Valuation.</b> Quarterly coupons and principal are discounted at the collateral yield and weighted by the risk-neutral survival exp(−θ∫λ), where θ is fixed at issue by the spread model. The issue coupon prices each bond at par. Realised triggers write principal down immediately.</li>
+      <li><b>Limits.</b> The bonds are hypothetical and the ground-motion model is a placeholder (ln PGA = −3.5 + 0.9M − 1.2 ln(R+10)). Use it to study methods and sensitivities, not to quote prices. Replace it with a published Indian GMPE and the official NCS catalogue for research results.</li>
+    </ol>
+    <p class="muted small">Data: U.S. Geological Survey Earthquake Hazards Program, ComCat. Coastlines: Natural Earth. Built as part of an SOP on parametric earthquake insurance and cat bond pricing.</p>
+  </div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
