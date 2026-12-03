@@ -2,7 +2,7 @@
 import * as H from './hazard.js';
 import * as R from './risk.js';
 import { laneSpread } from './pricing.js';
-import { esc, curveChart, scatterChart } from './charts.js';
+import { esc, curveChart, scatterChart, multiChart, legendHtml, cssVar } from './charts.js';
 
 const $ = (id) => document.getElementById(id);
 const money = (m) => `US$${m >= 100 ? m.toFixed(0) : m >= 10 ? m.toFixed(1) : m.toFixed(2)}m`;
@@ -10,15 +10,18 @@ const pct = (p, d = 1) => `${(p * 100).toFixed(d)}%`;
 const bp = (s) => `${Math.round(s * 1e4).toLocaleString()} bp`;
 const per100 = (r) => (r * 100).toFixed(2);
 const seedOf = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-const fmtIdx = (k, v) => (k === 'box' ? `M${v.toFixed(2)}` : `${v.toFixed(3)} g`);
+const fmtIdx = (k, v) => (k === 'box' ? `M${v.toFixed(2)}` : k === 'ml' ? `${(v * 100).toFixed(2)}% loss` : `${v.toFixed(3)} g`);
+
+const TABS = ['basis', 'book', 'design', 'research'];
 
 export function createLab(ctx) {
   let tab = 'basis', scKey = 'station', lastKey = '';
   const cache = new WeakMap();
   const memo = (eng) => { let c = cache.get(eng); if (!c) { c = { basis: new Map() }; cache.set(eng, c); } return c; };
 
-  for (const t of ['basis', 'book', 'design']) $('t-' + t).onclick = () => { tab = t; lastKey = ''; render(true); };
+  for (const t of TABS) $('t-' + t).onclick = () => { tab = t; lastKey = ''; render(true); };
   $('brBond').onchange = () => render(true);
+  $('brLoss').onchange = () => render(true);
   $('brSeg').innerHTML = Object.entries(R.TRIGGERS).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === scKey}">${esc(v.name)}</button>`).join('');
   $('brSeg').onclick = (e) => { const k = e.target.dataset?.k; if (!k) return; scKey = k; render(true); };
   $('dsForm').onsubmit = (e) => { e.preventDefault(); design(); };
@@ -29,10 +32,10 @@ export function createLab(ctx) {
   };
 
   function basisFor(eng, bond) {
-    const m = memo(eng); let s = m.basis.get(bond.id);
+    const lossModel = $('brLoss').value, key = bond.id + '|' + lossModel, m = memo(eng); let s = m.basis.get(key);
     if (!s) {
-      const Y = 20000, set = R.stochasticSet(eng.grid, [bond], eng.b.b, Y, seedOf(bond.id));
-      s = R.basisStudy(R.siteEvents(set, bond), Y, bond.pa, bond.pe); s.years = Y; m.basis.set(bond.id, s);
+      const Y = lossModel === 'portfolio' ? 10000 : 20000, set = R.stochasticSet(eng.grid, [bond], eng.b.b, Y, seedOf(bond.id));
+      s = R.basisStudy(R.siteEvents(set, bond, { lossModel }), Y, bond.pa, bond.pe); s.years = Y; s.lossModel = lossModel; m.basis.set(key, s);
     }
     return s;
   }
@@ -46,8 +49,8 @@ export function createLab(ctx) {
     const eng = ctx.eng(); if (!eng) return;
     const key = `${tab}|${ctx.sel()}|${eng.book.length}|${eng.issue}`;
     if (!force && key === lastKey) return; lastKey = key;
-    for (const t of ['basis', 'book', 'design']) { $('t-' + t).setAttribute('aria-selected', t === tab); $('tab-' + t).hidden = t !== tab; }
-    if (tab === 'basis') renderBasis(eng); else if (tab === 'book') renderBook(eng); else renderCustoms();
+    for (const t of TABS) { $('t-' + t).setAttribute('aria-selected', t === tab); $('tab-' + t).hidden = t !== tab; }
+    if (tab === 'basis') renderBasis(eng); else if (tab === 'book') renderBook(eng); else if (tab === 'design') renderCustoms(); else renderResearch();
   }
 
   function renderBasis(eng) {
@@ -61,11 +64,11 @@ export function createLab(ctx) {
       ['How it pays', (k) => esc(R.TRIGGERS[k].note)],
       ['Attaches at', (k) => fmtIdx(k, s.res[k].A)], ['Exhausts at', (k) => fmtIdx(k, s.res[k].E)],
       ['P(attach) a year', (k) => pct(s.res[k].pfl, 2)], ['Expected payout a year', (k) => pct(s.res[k].el, 2)],
-      ['Hedge effectiveness', (k) => pct(s.res[k].he, 0)], ['Correlation with loss', (k) => s.res[k].corr.toFixed(2)],
+      ['Hedge effectiveness', (k) => pct(s.res[k].he, 0)], ['… on held-out years', (k) => pct(s.res[k].heTest, 0)], ['Correlation with loss', (k) => s.res[k].corr.toFixed(2)],
       ['Missed payouts per 100 yrs', (k) => per100(s.res[k].miss)], ['Payouts with no loss per 100 yrs', (k) => per100(s.res[k].fals)],
     ];
     $('brTab').innerHTML = `<thead><tr><th></th>${keys.map((k) => `<th class="n${k === best ? ' best' : ''}">${esc(R.TRIGGERS[k].name)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l, f]) => `<tr><td>${l}</td>${keys.map((k) => `<td class="n${k === best && l === 'Hedge effectiveness' ? ' best' : ''}">${f(k)}</td>`).join('')}</tr>`).join('')}</tbody>`;
-    $('brNote').textContent = `${s.events.toLocaleString()} synthetic M≥5 quakes within 300 km over ${s.years.toLocaleString()} years. Every trigger is calibrated to the same attachment probability, so the differences are pure basis risk. The loss layer attaches at ${pct(s.La, 2)} and exhausts at ${pct(s.Le, 2)} of city value.`;
+    $('brNote').textContent = `${s.events.toLocaleString()} synthetic M≥5 quakes within 300 km over ${s.years.toLocaleString()} years. Every trigger is calibrated to the same attachment probability, so the differences are pure basis risk. ${s.lossModel === 'portfolio' ? 'Losses are summed building by building over a synthetic 150-building RC portfolio (fragility from the companion Seismic Risk Lab)' : 'Losses come from one city-wide vulnerability curve on nine exposure points'}; the loss layer attaches at ${pct(s.La, 2)} and exhausts at ${pct(s.Le, 2)} of value. The ML index is fitted on the first half of the years; “held-out years” scores every trigger on the second half only.`;
     $('brScTitle').textContent = `${R.TRIGGERS[scKey].name}: payout vs loss`;
     $('brSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === scKey));
     scatterChart($('brSc'), s.res[scKey].pts, { xl: 'Share of the loss layer hit', yl: 'Bond payout' });
@@ -122,7 +125,59 @@ export function createLab(ctx) {
       ${customList()}`;
   }
   const customList = () => { const c = ctx.customs(); return c.length ? `<h3>Your bonds in the live book</h3><ul class="scnlist">${c.map((b) => `<li><span>${esc(b.city)} · ${money(b.notional)}</span><button type="button" data-rm="${b.id}">Remove</button></li>`).join('')}</ul>` : ''; };
-  function renderCustoms() { if (!lastDesign) { const c = customList(); if (c) $('dsOut').innerHTML = '<p class="muted">Set a location and press “Price the three triggers”.</p>' + c; } else design(); }
+  function renderCustoms() { if (!lastDesign) { const c = customList(); if (c) $('dsOut').innerHTML = '<p class="muted">Set a location and press “Price the four triggers”.</p>' + c; } else design(); }
+
+  // ---------- research findings (precomputed by scripts/*.mjs) ----------
+  let RS = null, rsReplay = 'gorkha', rsLoading = false;
+  async function renderResearch() {
+    if (!RS) {
+      if (rsLoading) return; rsLoading = true;
+      try {
+        const get = async (f) => { const r = await fetch('data/' + f); if (!r.ok) throw new Error(f); return r.json(); };
+        const [gm, etas, bt] = await Promise.all([get('gmpe_compare.json'), get('etas_fit.json'), get('backtest.json')]);
+        RS = { gm, etas, bt };
+      } catch (e) { $('rsOut').innerHTML = `<p class="down">Could not load the research results (${esc(e.message)}).</p>`; rsLoading = false; return; }
+      rsLoading = false;
+    }
+    const { gm, etas, bt } = RS, g3 = (v) => v.toFixed(3);
+    const cfgName = { 'generic-rj': 'Generic GMPE · RJ', 'generic-etas': 'Generic GMPE · ETAS', 'india-rj': 'Indian GMPEs · RJ', 'india-etas': 'Indian GMPEs · ETAS' };
+    const p = bt.replays.find((r) => r.id === rsReplay) || bt.replays[0];
+    const main = p.mainshock, mDay = main ? Math.round((Date.parse(main.t) - Date.parse(p.start)) / 864e5) : null;
+    const T = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const t = etas.test;
+    $('rsOut').innerHTML = `
+      <div class="lab-grid">
+        <section class="card"><div class="card-hd"><h2>1 · Indian GMPEs move the triggers</h2></div>
+          <p class="small">Sharma et al. (2009) for Himalayan and Indo-Burman sources, Raghukanth &amp; Iyengar (2007) regional tables for the peninsula, coefficients as implemented in OpenQuake. Median PGA at Vs30 760 m/s against sourced records:</p>
+          ${T(['Event at site', 'Observed', 'Generic', 'Indian'], gm.checks.map((c) => [esc(c.name), c.observedG == null ? '–' : c.observedG.toFixed(2) + ' g', g3(c.generic) + ' g', g3(c.india) + ' g']))}
+          <p class="small muted">Both models under-predict Ahmedabad in 2001 by about 3×. The record was on deep alluvium and both models are evaluated at a Vs30 760 m/s reference, so some under-prediction is expected. Sources: ${gm.checks.filter((c) => c.observedG != null).map((c) => esc(c.source)).join('; ')}.</p>
+          ${T(['Bond', 'Attach, generic', 'Attach, Indian', 'Spread, generic', 'Spread, Indian'], gm.bonds.map((b) => [esc(b.city), g3(b.generic.A) + ' g', g3(b.india.A) + ' g', bp(b.generic.spread), bp(b.india.spread)]))}
+          <p class="small muted">Long-run spreads at a 3× expected-loss multiple. Sharma et al.'s weak magnitude scaling (b₂ = 0.10 in log₁₀ units) makes frequent M5–6 events close to a city shake harder, so Himalayan attachment levels roughly double while expected losses fall slightly. Peninsular bonds stay at the 0.02 g floor, but Raghukanth &amp; Iyengar predict more shaking from moderate nearby events, so their expected loss and spread roughly triple.</p>
+        </section>
+        <section class="card"><div class="card-hd"><h2>2 · ETAS beats generic Reasenberg–Jones</h2></div>
+          <p class="small">Space-time ETAS fitted by maximum likelihood to ${etas.data.nTrain.toLocaleString()} M≥5 events (${etas.data.train.join(' to ')}), then scored on ${etas.data.nTest} events from ${etas.data.test.join(' to ')} that it never saw.</p>
+          ${T(['Model', 'Test log-lik.', 'Info. gain / event', `Expected (observed ${etas.data.nTest})`, 'AIC (train)'], [['Poisson', t.poisson.ll.toFixed(0), '0', t.poisson.expected.toFixed(0), etas.aic.poisson.toFixed(0)], ['Reasenberg–Jones', t.rj.ll.toFixed(0), t.rj.gainPerEvent.toFixed(2), t.rj.expected.toFixed(0), etas.aic.rj.toFixed(0)], ['ETAS (fitted)', t.etas.ll.toFixed(0), t.etas.gainPerEvent.toFixed(2), t.etas.expected.toFixed(0), etas.aic.etas.toFixed(0)]].map((r) => r.map(String)))}
+          ${T(['Parameter', 'Generic RJ', 'Fitted ETAS'], [['Productivity K (per day)', RS.etas.rj.K.toFixed(4), etas.etas.K.toFixed(4)], ['Magnitude scaling α', RS.etas.rj.alpha.toFixed(2), etas.etas.alpha.toFixed(2)], ['c (days)', String(RS.etas.rj.c), etas.etas.c.toFixed(4)], ['p', String(RS.etas.rj.p), etas.etas.p.toFixed(3)], ['Branching ratio n', '–', etas.etas.branching.toFixed(2)]])}
+          <p class="small muted">The fit gives α ≈ 1.15 against RJ's 2.10, so large mainshocks trigger far fewer M≥5 aftershocks than the generic model assumes; RJ over-forecasts the test period by ${Math.round((t.rj.expected / etas.data.nTest - 1) * 100)}%. A low α is a known bias of isotropic spatial kernels (Hainzl et al. 2008), so treat it as an upper bound on the difference.</p>
+        </section>
+      </div>
+      <section class="card" style="margin-top:16px"><div class="card-hd"><h2>3 · Backtest of every replay</h2><select id="rsReplay" aria-label="Sequence">${bt.replays.map((r) => `<option value="${r.id}"${r.id === p.id ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
+        <p class="small">Book re-issued on ${esc(p.start)} from the catalogue known then; real USGS events (${p.fdsnEvents} from FDSN, M≥4.5) played forward. Focus bond: ${esc(p.focus)}. Mainshock: ${main ? `M${main.mag} on ${esc(main.t)}, ${esc(main.place)}` : 'none'}.</p>
+        <div class="fig" id="rsChart"></div><div id="rsLegend"></div>
+        ${T(['Model', 'Day before', 'Day after', '7 days after', 'Low', 'End', 'Written down', 'Max index / attach', 'Peak 30-day uplift'], Object.entries(p.results).map(([k, bs]) => { const b = bs.find((x) => x.id === p.focus); return [cfgName[k], b.pre.toFixed(1), b.post1d.toFixed(1), b.post7d.toFixed(1), b.low.toFixed(1), b.end.toFixed(1), pct(b.writedown, 0), b.maxIndexOverA.toFixed(2), b.peakUplift30d >= 10 ? '×' + Math.round(b.peakUplift30d + 1) : pct(b.peakUplift30d, 0)]; }))}
+      </section>
+      <section class="card" style="margin-top:16px"><div class="card-hd"><h2>4 · How real cat bonds traded after real quakes</h2></div>
+        <ul class="small facts">
+          <li><b>Tohoku 2011, Muteki Ltd (US$300m, parametric).</b> Notes fell sharply in secondary trading; Moody's cut them from Ba2 to C at the end of March and the total loss was confirmed in May (index 1,815 against attachment 984 and exhaustion 1,400). Of ten cat bonds worth US$1.7bn exposed to the quake, Muteki was the only total loss. <a href="https://www.artemis.bm/blog/2011/05/07/muteki-ltd-catastrophe-bond-triggered-by-japan-earthquake-confirmed-as-total-loss/" rel="noopener">Artemis</a></li>
+          <li><b>Chiapas M8.1, September 2017, IBRD FONDEN 2017 Class A (US$150m, parametric).</b> Secondary pricing sheets showed bids as low as 5 within days, before the calculation agent reported; the 100% payout was confirmed about five weeks after the quake. <a href="https://www.artemis.bm/blog/2017/09/12/private-ils-maybe-exposed-to-mexico-quake-fonden-cat-bond-loss-expected/" rel="noopener">Artemis, 12 Sep 2017</a> · <a href="https://www.artemis.bm/news/mexico-confirms-150m-cat-bond-payout-for-quake/" rel="noopener">Artemis, Oct 2017</a></li>
+        </ul>
+        <p class="small">What the backtest shows against this: when the modelled index clearly exceeds the exhaustion level (Bhuj, Kashmir and, after the M7.3 aftershock, Gorkha under the generic model), the model marks the bond to near zero the day after the quake, as the market did for Muteki and FONDEN, but without the weeks of uncertainty before the calculation agent reports. The large difference lies in near misses. Generic Reasenberg–Jones clustering, priced at three times expected loss, can mark an untriggered bond down by more than half (Patna after Gorkha under the Indian GMPEs); the fitted ETAS model gives much smaller, faster-healing markdowns. The 2011 experience, where nine of ten exposed bonds did not lose principal, is the pattern to test these near-miss markdowns against. Bond-level secondary prices (for example from broker pricing sheets or the Swiss Re cat bond indices) are needed for a quantitative comparison; none are bundled here.</p>
+      </section>`;
+    $('rsReplay').onchange = (e) => { rsReplay = e.target.value; renderResearch(); };
+    const col = { 'generic-rj': [cssVar('--old'), '5 4'], 'generic-etas': [cssVar('--old'), ''], 'india-rj': [cssVar('--accent'), '5 4'], 'india-etas': [cssVar('--accent'), ''] };
+    const series = Object.entries(p.results).map(([k, bs]) => ({ name: cfgName[k], pts: bs.find((x) => x.id === p.focus).path, color: col[k][0], dash: col[k][1] }));
+    multiChart($('rsChart'), series, { mark: mDay }); $('rsLegend').innerHTML = legendHtml(series);
+  }
 
   return { render, invalidate: () => { lastKey = ''; } };
 }

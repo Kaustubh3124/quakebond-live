@@ -2,5 +2,9 @@
   "name": "quakebond-live",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test tests/*.test.mjs", "start": "python3 -m http.server 8000" }
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "python3 -m http.server 8000",
+    "research": "node scripts/compare_gmpe.mjs && node scripts/fit_etas.mjs && NODE_USE_ENV_PROXY=1 node scripts/backtest.mjs"
+  }
 }

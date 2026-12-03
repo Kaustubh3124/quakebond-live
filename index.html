@@ -89,7 +89,9 @@
         <table class="ts" id="statTab"></table>
         <h3>Scenario events</h3>
         <ul class="scnlist" id="scnList"><li class="muted">None. Use “Drop a quake” on the map to stress the book.</li></ul>
-        <details class="settings"><summary>Pricing settings</summary>
+        <details class="settings"><summary>Model and pricing settings</summary>
+          <div class="row"><label for="stGmpe">Ground motion</label><select id="stGmpe"><option value="india">Indian GMPEs (Sharma 2009 + Raghukanth &amp; Iyengar 2007)</option><option value="generic">Generic placeholder</option></select></div>
+          <div class="row"><label for="stClust">Aftershocks</label><select id="stClust"><option value="etas">ETAS fitted to this catalogue</option><option value="rj">Reasenberg–Jones generic</option></select></div>
           <div class="row"><label for="stModel">Spread model</label><select id="stModel"><option value="multiple">Multiple of expected loss</option><option value="lane">Lane (2000)</option></select></div>
           <div class="row"><label for="stMult">EL multiple</label><input id="stMult" type="number" min="1" max="10" step="0.1"></div>
           <div class="row"><label for="stRf">Collateral yield %</label><input id="stRf" type="number" min="0" max="15" step="0.05"></div>
@@ -110,11 +112,12 @@
         <button type="button" role="tab" id="t-basis" aria-selected="true" aria-controls="tab-basis">Basis risk</button>
         <button type="button" role="tab" id="t-book" aria-selected="false" aria-controls="tab-book">Book risk</button>
         <button type="button" role="tab" id="t-design" aria-selected="false" aria-controls="tab-design">Bond designer</button>
+        <button type="button" role="tab" id="t-research" aria-selected="false" aria-controls="tab-research">Research findings</button>
       </div>
     </div>
     <div id="tab-basis" class="tabp" role="tabpanel">
       <div class="lab-grid">
-        <section class="card"><div class="card-hd"><h2 id="brTitle">Basis risk</h2><select id="brBond" aria-label="Bond"></select></div>
+        <section class="card"><div class="card-hd"><h2 id="brTitle">Basis risk</h2><div class="hd-ctl"><select id="brLoss" aria-label="Loss model"><option value="composite">City vulnerability curve</option><option value="portfolio">RC building portfolio</option></select><select id="brBond" aria-label="Bond"></select></div></div>
           <div class="scroll"><table id="brTab"></table></div><p class="small muted" id="brNote"></p></section>
         <section class="card"><div class="card-hd"><h2 id="brScTitle">Payout vs loss layer</h2><div class="seg" id="brSeg"></div></div><div class="fig sq" id="brSc"></div></section>
       </div>
@@ -139,10 +142,13 @@
           <div class="row"><label for="dsPa">Attach, % a year</label><input id="dsPa" type="number" min="0.2" max="10" step="0.1" value="2"></div>
           <div class="row"><label for="dsPe">Exhaust, % a year</label><input id="dsPe" type="number" min="0.05" max="5" step="0.05" value="0.5"></div>
           <div class="row"><label for="dsBox">Box radius, km</label><input id="dsBox" type="number" min="25" max="300" step="5" value="100"></div>
-          <button type="submit" class="pri">Price the three triggers</button>
+          <button type="submit" class="pri">Price the four triggers</button>
         </form>
-        <section class="card" id="dsOut"><p class="muted">Set a location and press “Price the three triggers”.</p></section>
+        <section class="card" id="dsOut"><p class="muted">Set a location and press “Price the four triggers”.</p></section>
       </div>
+    </div>
+    <div id="tab-research" class="tabp" role="tabpanel" hidden>
+      <div id="rsOut"><p class="muted">Loading research results…</p></div>
     </div>
   </div>
 </section>
@@ -153,12 +159,13 @@
     <ol class="steps">
       <li><b>Catalogue.</b> USGS ComCat, M≥5.0 since 1975 within 5–40°N, 60–100°E, bundled as a snapshot and topped up live from the FDSN API and the real-time feed every 60 seconds.</li>
       <li><b>Background hazard.</b> Gardner–Knopoff declustering, Aki–Utsu b-value, then Frankel-style Gaussian smoothing (50 km) onto a 0.2° grid. Each cell gets a truncated Gutenberg–Richter distribution, with Mmax 8.6 on the Himalayan and Indo-Burman arcs and 7.8 elsewhere.</li>
-      <li><b>Parametric trigger.</b> The index is the modelled PGA at the city centre from the reported magnitude and location. The attachment is set so the index exceeds it with the target annual probability (2%), and exhaustion at 0.5%, with a 0.02 g floor. Payout is linear between them.</li>
-      <li><b>Clustering.</b> Every M≥5 event in the last five years adds Reasenberg–Jones aftershock intensity, 10^(a+b(Mm−M))·(t+c)^−p with generic a = −1.67, b = 0.91, c = 0.05, p = 1.08, spread over its rupture length and passed through the trigger.</li>
+      <li><b>Ground motion.</b> By default, Sharma et al. (2009) for Himalayan, Indo-Burman and Tibetan sources and Raghukanth &amp; Iyengar (2007) regional tables for the peninsula, with coefficients as in OpenQuake, at Vs30 760 m/s. A generic placeholder (ln PGA = −3.5 + 0.9M − 1.2 ln(R+10)) is available in the settings for comparison.</li>
+      <li><b>Parametric trigger.</b> The index is the modelled PGA at the city centre from the reported magnitude and location; only M≥5 events count, as in the calibration. The attachment is set so the index exceeds it with the target annual probability (2%), and exhaustion at 0.5%, with a 0.02 g floor. Payout is linear between them.</li>
+      <li><b>Clustering.</b> Every M≥5 event in the last five years adds aftershock intensity 10^(a+b(Mm−M))·(t+c)^−p, spread over its rupture length and passed through the trigger. By default the parameters come from a space-time ETAS model fitted to this catalogue (1975–2015), which beat the generic Reasenberg–Jones values (a = −1.67, b = 0.91, c = 0.05, p = 1.08) on 2016–2026 data. See Research findings.</li>
       <li><b>Valuation.</b> Quarterly coupons and principal are discounted at the collateral yield and weighted by the risk-neutral survival exp(−θ∫λ), where θ is fixed at issue by the spread model. The issue coupon prices each bond at par. Realised triggers write principal down immediately.</li>
-      <li><b>Risk lab.</b> Synthetic catalogues (10,000–20,000 years) are sampled from the same smoothed grid. City losses use nine exposure points, an event term (σ 0.35), site terms (σ 0.55) and a composite vulnerability curve (median 0.5 g, β 0.8). Hedge effectiveness is 1 − Σ(loss − payout)² / Σ loss², on the loss layer set to the same attachment probabilities.</li>
+      <li><b>Risk lab.</b> Synthetic catalogues (10,000–20,000 years) are sampled from the same smoothed grid. City losses use either nine exposure points with a composite vulnerability curve (median 0.5 g, β 0.8) or a 150-building RC portfolio with the Seismic Risk Lab's fragility curves, with the GMPE's σ split between an event term and site terms. Four triggers are compared, including an ML station index fitted on half the simulated years and scored on the other half. Hedge effectiveness is 1 − Σ(loss − payout)² / Σ loss², on the loss layer set to the same attachment probabilities.</li>
       <li><b>Event response.</b> After a quake the final index is uncertain while USGS revises it. 3,000 draws with σ 0.2 in magnitude and 10 km in location give the chance and size of a payout.</li>
-      <li><b>Limits.</b> The bonds are hypothetical and the ground-motion model is a placeholder (ln PGA = −3.5 + 0.9M − 1.2 ln(R+10)). Use it to study methods and sensitivities, not to quote prices. Replace it with a published Indian GMPE and the official NCS catalogue for research results.</li>
+      <li><b>Limits.</b> The bonds are hypothetical, the catalogue is USGS with mixed magnitude types, and the GMPEs are used at a reference site without site response in the index. Use the app to study methods and sensitivities, not to quote prices. RESEARCH.md in the repository lists the limits of each extension.</li>
     </ol>
     <p class="muted small">Data: U.S. Geological Survey Earthquake Hazards Program, ComCat. Coastlines: Natural Earth. Built as part of an SOP on parametric earthquake insurance and cat bond pricing.</p>
   </div>

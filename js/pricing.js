@@ -74,10 +74,13 @@ export function value(bond, terms, clusters, now, writedown = 0) {
 }
 
 // Realised payouts: events after issue whose modelled index crosses the attachment.
+// Only M >= MC events qualify, matching the sources the trigger was calibrated on (a real
+// parametric bond states a minimum magnitude). Without the floor, the Indian GMPEs, applied
+// below their data range, would have paid Delhi on the M4.5 Jhajjar event of July 2025.
 export function realised(bond, terms, events, now, indexFn) {
   let w = 0; const hits = [];
   for (const e of events) {
-    if (e.t <= bond.issue || e.t > now || e.t > bond.maturity) continue;
+    if (e.t <= bond.issue || e.t > now || e.t > bond.maturity || e.mag < MC) continue;
     const x = indexFn(e, bond);
     const f = clamp01((x - terms.A) / (terms.E - terms.A));
     if (f > 0) { hits.push({ e, x, f: Math.min(f, 1 - w) }); w = Math.min(1, w + f); }

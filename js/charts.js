@@ -129,3 +129,19 @@ export function scatterChart(el, pts, { xl = 'Loss layer hit', yl = 'Payout' } =
     <text class="ax" x="${m.l + 8}" y="${Y(0.5)}" >paid, no loss</text>
     ${pts.map(([a, b]) => `<circle class="sc" cx="${X(a).toFixed(1)}" cy="${Y(b).toFixed(1)}" r="3"/>`).join('')}</svg>`;
 }
+
+// Legend for multiChart, as HTML so it wraps on narrow screens.
+export const legendHtml = (series) => `<div class="legend">${series.map((s) => `<span><svg width="22" height="10" aria-hidden="true"><line x1="0" x2="22" y1="5" y2="5" stroke="${s.color}" stroke-width="2.2" stroke-dasharray="${s.dash || ''}"/></svg>${esc(s.name)}</span>`).join('')}</div>`;
+// Several price paths against days since issue. series: [{ name, pts: [[day, price]], color, dash }]
+export function multiChart(el, series, { mark } = {}) {
+  const W = el.clientWidth, H = el.clientHeight; if (!W) return;
+  const m = { l: 44, r: 14, t: 14, b: 30 }, w = W - m.l - m.r, h = H - m.t - m.b;
+  const all = series.flatMap((s) => s.pts), xmax = Math.max(...all.map((p) => p[0]), 1);
+  const yt = niceTicks(0, 100, 4), X = (d) => m.l + (d / xmax) * w, Y = (v) => m.t + h - (v / 100) * h;
+  const xt = niceTicks(0, xmax, Math.max(2, Math.floor(w / 90)));
+  el.innerHTML = `<svg role="img" aria-label="Price paths by model">
+    ${yt.map((v) => `<line class="grid" x1="${m.l}" x2="${m.l + w}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    ${xt.map((d) => `<text class="ax" x="${X(d)}" y="${m.t + h + 18}" text-anchor="middle">${d === 0 ? 'issue' : 'day ' + d}</text>`).join('')}
+    ${mark != null ? `<line class="grid" x1="${X(mark)}" x2="${X(mark)}" y1="${m.t}" y2="${m.t + h}" stroke-dasharray="3 3"/><text class="ax" x="${X(mark) + 4}" y="${m.t + 12}">mainshock</text>` : ''}
+    ${series.map((s) => `<path fill="none" stroke="${s.color}" stroke-width="2" stroke-dasharray="${s.dash || ''}" d="${s.pts.map(([d, v], i) => `${i ? 'L' : 'M'}${X(d).toFixed(1)},${Y(v).toFixed(1)}`).join('')}"/>`).join('')}</svg>`;
+}

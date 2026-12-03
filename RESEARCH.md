@@ -1,0 +1,169 @@
+# Research notes: four extensions for the SOP
+
+These notes cover the four extensions listed in the README: an ETAS fit, published Indian GMPEs, a building-portfolio loss model and a backtest of every replay. Each result can be regenerated from the bundled USGS snapshot:
+
+```bash
+npm run research            # GMPE comparison, ETAS fit, replay backtest (needs earthquake.usgs.gov)
+node scripts/basis_study.mjs  # basis risk, 9 bonds × 2 GMPEs × 2 loss models (about 30 s)
+```
+
+Outputs are in `data/gmpe_compare.json`, `data/etas_fit.json`, `data/backtest.json` and `data/basis_study.json`. The app's **Risk lab → Research findings** tab reads them.
+
+The bonds are hypothetical, and the catalogue is USGS ComCat with mixed magnitude types. Treat the numbers as a method demonstration and a starting point for the thesis, not as estimates to quote.
+
+---
+
+## 1. Published Indian GMPEs
+
+**What changed.** `js/hazard.js` now has two ground-motion models, switchable in the app (*Model and pricing settings*):
+
+| Source region | Model | Form | Distance |
+|---|---|---|---|
+| Himalaya, Indo-Burman arc, Tibet (lat ≥ 26° or lon ≥ 89°) | Sharma, Douglas, Bungum & Kotadia (2009), *J. Earthq. Eng.* 13:1191 | log₁₀ y = b₁ + b₂M + b₃ log₁₀√(R²+b₄²), reverse faulting, S = 0 | Joyner–Boore, approximated from the epicentre and a Wells–Coppersmith rupture of random strike |
+| Peninsular India | Raghukanth & Iyengar (2007), *J. Earth Syst. Sci.* 116:199. Regional tables: western-central, southern, Koyna–Warna | ln y = c₁ + c₂(M−6) + c₃(M−6)² − ln R − c₄R, plus NEHRP-B site term | Hypocentral |
+
+The PGA coefficients are copied from the OpenQuake hazardlib implementations (`sharma_2009.py`, `raghukanth_iyengar_2007.py`, engine 3.26). Both models are evaluated at a reference Vs30 of 760 m/s. The tests check both against hand-computed values. Sources deeper than 50 km (Hindu Kush, Burma slab) lie outside Sharma et al.'s data, so they use hypocentral distance instead.
+
+**Check against recorded motions** (median PGA, g):
+
+| Event at site | Observed | Generic | Indian |
+|---|---|---|---|
+| Gorkha 2015 at Kathmandu, KATNP (soil) | 0.16 | 0.147 | 0.124 |
+| Gorkha 2015 at Kathmandu, KTP (rock) | 0.25 | 0.150 | 0.127 |
+| Bhuj 2001 at Ahmedabad (Passport Office) | 0.11 | 0.040 | 0.032 |
+
+Sources: USGS NetQuakes station NQ.KATNP (pubs.usgs.gov/publication/70160353); Takai et al. (2016), *Earth Planets Space* (241 cm/s² EW at KTP); the Ahmedabad record is the only strong-motion record of the Bhuj event (EERI/NICEE reconnaissance). Both models under-predict Ahmedabad by about 3×. The site is on deep alluvium and the models are evaluated at a rock-like reference, so the single-record check cannot separate model error from site response.
+
+**How trigger levels and spreads move** (2%/yr attachment, 0.5%/yr exhaustion, 3× expected-loss spread):
+
+| Bond | Region | Attach, generic | Attach, Indian | Spread, generic | Spread, Indian |
+|---|---|---|---|---|---|
+| Delhi | active | 0.020 g (floor) | 0.038 g | 249 bp | 316 bp |
+| Guwahati | active | 0.057 g | 0.128 g | 257 bp | 242 bp |
+| Imphal | active | 0.078 g | 0.171 g | 245 bp | 187 bp |
+| Gangtok | active | 0.068 g | 0.166 g | 254 bp | 208 bp |
+| Dehradun | active | 0.039 g | 0.089 g | 273 bp | 256 bp |
+| Srinagar | active | 0.040 g | 0.078 g | 261 bp | 243 bp |
+| Patna | western-central | 0.020 g (floor) | 0.027 g | 105 bp | 176 bp |
+| Ahmedabad | western-central | 0.020 g (floor) | 0.020 g (floor) | 66 bp | 178 bp |
+| Mumbai | southern | 0.020 g (floor) | 0.020 g (floor) | 64 bp | 212 bp |
+
+**Findings.**
+
+1. **Himalayan attachment levels roughly double.** Sharma et al. have weak magnitude scaling (b₂ = 0.10 in log₁₀ units, fitted on M 5.2–6.9 data), so frequent moderate events close to a city produce more shaking than the placeholder predicts. Calibrating to the same 2% probability therefore needs a higher trigger level. Where the 0.02 g floor no longer binds (Delhi), the spread rises. Elsewhere the spread falls slightly, because the extra hazard sits in frequent small events that rarely reach exhaustion.
+2. **Peninsular spreads roughly triple** (Ahmedabad 66 → 178 bp, Mumbai 64 → 212 bp). Raghukanth–Iyengar predict more near-field shaking from M5–6 intraplate events, and the trigger floor keeps attachment fixed.
+3. **The model's magnitude range matters for trigger wording.** Applied below its data range, the Indian model would have paid out on the Delhi bond for the M4.5 Jhajjar event of 10 July 2025 (index 1.5× attachment), and on the Srinagar bond for an M4.8 in February 2026. The engine now pays only for M ≥ 5 events, which matches the sources used to calibrate the trigger. This is a concrete reason why real parametric bonds state a minimum magnitude.
+
+---
+
+## 2. ETAS against Reasenberg–Jones
+
+**Model.** Space-time ETAS (Ogata 1998), fitted by maximum likelihood (`js/etas.js`):
+
+λ(t, x) = ν·u(x) + Σⱼ K·e^{α(Mⱼ−5)}·(t−tⱼ+c)^−p·f(x−xⱼ; σⱼ)
+
+- u(x) is the background density from Frankel-smoothed declustered seismicity.
+- f is a Gaussian with σ = max(10 km, L/2), the same spatial kernel the pricing engine uses.
+- The Omori kernel is truncated at 10 years.
+- The model is fitted on the **raw catalogue** (ETAS models the aftershocks that declustering removes). The README said "declustered catalogue", which was wrong for ETAS.
+- Training data: 3,055 M≥5 events, 1975–2015. Test data: 710 events, 2016 to November 2026. The test events are scored conditionally on all earlier history and were never used in the fit.
+
+| Model | Free parameters | Test log-likelihood | Information gain per event vs Poisson | Expected events (observed 710) | AIC (train) |
+|---|---|---|---|---|---|
+| Poisson (background only) | 1 | −12,652 | 0 | 814 | 105,548 |
+| Reasenberg–Jones, generic | 1 (ν) | −11,311 | 1.89 | 924 | 92,497 |
+| **ETAS, fitted** | 5 | **−11,190** | **2.06** | **744** | **91,228** |
+
+| Parameter | Generic RJ (as ETAS) | Fitted ETAS |
+|---|---|---|
+| K (per day) | 0.0214 | 0.0230 |
+| α | 2.10 | 1.15 |
+| c (days) | 0.05 | 0.0074 |
+| p | 1.08 | 1.00 (at the lower bound p > 1) |
+| Branching ratio n (10-year kernel) | – | 0.60 |
+| Background rate | 36.4 / yr | 36.7 / yr |
+
+**Findings.**
+
+1. **ETAS out-forecasts generic RJ on unseen data** by 121 log-likelihood units (0.17 nats per event), and both far outperform Poisson. RJ over-forecasts the test period by 30%, while ETAS is within 5%.
+2. **The key difference is α.** The fitted α ≈ 1.15 against RJ's 2.10 means large mainshocks in this region trigger far fewer M≥5 aftershocks than the California-derived generic model assumes. Isotropic spatial kernels are known to bias α downwards (Hainzl, Christophersen & Enescu 2008), so the true gap is probably smaller. A next step is an anisotropic, rupture-aligned kernel.
+3. **p converges to 1**, so aftershock rates decay slowly. The fitted c is small, so early aftershock rates are high but short-lived.
+
+**In pricing.** The fit is converted to the Reasenberg–Jones form the engine uses: a = log₁₀(K/(1−n)) to include secondary aftershocks, b = α/ln 10, and c, p as fitted. The aftershock magnitude distribution keeps the catalogue b-value (1.00). Choose *Aftershocks: ETAS fitted to this catalogue* in the app; this is now the default.
+
+---
+
+## 3. Building-portfolio loss model and basis risk per trigger
+
+**What changed.** `js/risk.js` can now measure basis risk against two loss models:
+
+- **City vulnerability curve:** nine exposure points and one composite curve, as before.
+- **RC building portfolio:** the companion Seismic Risk Lab's model. It has 150 buildings within 10 km. Fragility is lognormal with β 0.6 and medians 0.09/0.17/0.32/0.55 g, scaled by code era (×1, ×1.35, ×1.6), height (×0.9 or ×0.85) and irregularity (×0.8). Damage ratios are 2/10/45/100%, soil amplification is 1/1.25/1.5, and replacement cost is ₹28,000/m². Shaking at each building shares the event term and has its own within-event residual, with the GMPE's σ split 0.54 / 0.84 between the two.
+
+A fourth trigger was added: an **ML station index**. It regresses log loss on the four station PGAs, magnitude and distance, a simple stand-in for the SOP's ML trigger. It is fitted on the first half of the simulated years, and every trigger is scored on the **held-out** second half. All triggers are calibrated to the same 2% attachment probability.
+
+Mean held-out hedge effectiveness over the nine bonds (20,000 simulated years each; `data/basis_study.json`):
+
+| GMPE | Loss model | Point PGA | Station network | ML station index | Cat-in-a-box | ML best |
+|---|---|---|---|---|---|---|
+| Generic | City curve | 35% | 77% | 78% | −3% | 5 of 9 |
+| Generic | **Portfolio** | 44% | 63% | **77%** | 0% | **9 of 9** |
+| Indian | City curve | 27% | 74% | 76% | −30% | 6 of 9 |
+| Indian | **Portfolio** | 42% | 56% | **71%** | −27% | **9 of 9** |
+
+**Findings.**
+
+1. **A realistic portfolio rewards the learned trigger.** With one smooth city curve, a plain average of station PGAs is almost as good as the regression. With a heterogeneous portfolio (soft-soil pre-2002 buildings fail first), the ML index wins at every one of the nine cities. It adds 14–15 points of hedge effectiveness over the station average, out of sample. This is direct support for Topic A's ML trigger.
+2. **Station triggers lose 14–18 points when the loss model becomes a portfolio.** The city-curve model understated their basis risk.
+3. **Cat-in-a-box is the worst design under the Indian GMPEs** for Guwahati, Imphal, Gangtok, Dehradun and Srinagar (held-out −41% to −72%). This is likely because Sharma et al.'s flat magnitude scaling makes distance matter more than magnitude, which a magnitude-only box cannot see. Delhi is the exception (+13% to +19%).
+4. Under the Indian GMPEs, Ahmedabad and Mumbai reach 91–96% held-out hedge effectiveness with the station and ML triggers, and 82–92% even with point PGA. Their losses come from a few nearby events, which every ground-motion index ranks correctly.
+
+---
+
+## 4. Backtest of every replay, and real secondary markets
+
+`scripts/backtest.mjs` re-issues the book on the eve of each sequence, using only the catalogue known then. It plays the real USGS events (FDSN, M ≥ 4.5) forward, and records daily prices under four model combinations. Focus-bond results (clean price per 100):
+
+| Sequence | Bond | Model | Day before | Day after | Low | End | Written down |
+|---|---|---|---|---|---|---|---|
+| Gorkha 2015 M7.8 | Patna | Generic · RJ | 99.9 | 11.8 | 0.0 | 0.0 | 100% |
+| | | Generic · ETAS | 99.9 | 21.6 | 0.0 | 0.0 | 100% |
+| | | Indian · RJ | 99.9 | 44.6 | 42.7 | 74.8 | 0% |
+| | | Indian · ETAS | 99.9 | 80.7 | 79.9 | 89.7 | 0% |
+| Bhuj 2001 M7.7 | Ahmedabad | Generic · RJ / ETAS | 99.9 | 0.0 | 0.0 | 0.0 | 100% |
+| | | Indian · RJ | 99.9 | 4.4 | 4.2 | 21.5 | 60% |
+| | | Indian · ETAS | 99.9 | 24.3 | 24.1 | 33.8 | 60% |
+| Kashmir 2005 M7.6 | Srinagar | Generic · RJ / ETAS | 99.8 | 0.0 | 0.0 | 0.0 | 100% |
+| | | Indian · RJ | 99.9 | 0.3 | 0.2 | 19.4 | 15% |
+| | | Indian · ETAS | 99.9 | 16.8 | 16.1 | 47.6 | 15% |
+| Sikkim 2011 M6.9 | Gangtok | Generic · RJ | 99.8 | 93.6 | 92.8 | 98.0 | 0% |
+| | | Indian · ETAS | 99.9 | 98.6 | 98.5 | 99.4 | 0% |
+| Manipur 2016 M6.7 | Imphal | Generic · RJ | 99.8 | 93.0 | 89.6 | 97.8 | 0% |
+| | | Indian · ETAS | 99.9 | 99.8 | 99.8 | 99.9 | 0% |
+| Assam 2021 M6.0 and Dingri 2025 M7.1 | Guwahati, Gangtok | all | ≈99.8 | ≈99.8 | ≥99.7 | ≈99.8 | 0% |
+
+**What real cat bonds did after real earthquakes** (sourced, qualitative):
+
+- **Tohoku 2011, Muteki Ltd** (US$300m, parametric). The notes fell sharply in secondary trading. Moody's cut them from Ba2 to C at the end of March, and the total loss was confirmed in May (index 1,815 against attachment 984 and exhaustion 1,400). Of ten cat bonds worth US$1.7bn exposed to the earthquake, Muteki was the only total loss. Source: [Artemis](https://www.artemis.bm/blog/2011/05/07/muteki-ltd-catastrophe-bond-triggered-by-japan-earthquake-confirmed-as-total-loss/).
+- **Chiapas M8.1, September 2017, IBRD FONDEN 2017 Class A** (US$150m, parametric). Secondary pricing sheets showed bids as low as 5 within days, before the calculation agent reported. The 100% payout was confirmed about five weeks after the quake. Sources: [Artemis, 12 Sep 2017](https://www.artemis.bm/blog/2017/09/12/private-ils-maybe-exposed-to-mexico-quake-fonden-cat-bond-loss-expected/), [Artemis, Oct 2017](https://www.artemis.bm/news/mexico-confirms-150m-cat-bond-payout-for-quake/).
+
+**Findings.**
+
+1. **Clear triggers behave like the market.** When the index is well past exhaustion, the model marks the bond near zero the day after the quake. Bids for Muteki and FONDEN Class A did the same within days. The model has no lag for calculation-agent uncertainty, because its index is known as soon as USGS reports. The app's *live-cat event response* panel is where that uncertainty is priced.
+2. **Near misses are where the clustering model matters most.** Generic RJ priced at 3× expected loss can mark an untriggered bond down by more than half (Patna after Gorkha under the Indian GMPEs: 99.9 → 42.7). The fitted ETAS gives a much smaller markdown (→ 79.9) that heals faster. The 2011 pattern, where nine of ten exposed bonds kept their principal, is the benchmark for these near-miss markdowns.
+3. **The GMPE decides whether the bond triggers at all.** The same Gorkha sequence exhausts Patna under the placeholder (via the M7.3 aftershock on 12 May) but leaves it intact under Raghukanth–Iyengar. At 250+ km from a great Himalayan earthquake, the choice of model is the trigger decision.
+4. **What is missing.** A quantitative comparison needs bond-level secondary prices (broker pricing sheets, Swiss Re cat bond indices or TRACE-style marks). None are bundled here, and no price numbers have been invented.
+
+---
+
+## Limits
+
+- Hypothetical bonds and a USGS catalogue with mixed magnitude types. For the thesis, homogenise to Mw and compare with the NCS catalogue.
+- The Indian GMPEs are evaluated at Vs30 760 m/s with an approximate Joyner–Boore distance. Site response is not modelled in the index, and only in the portfolio loss.
+- The ETAS spatial kernel is isotropic, and edge effects at the region boundary are ignored.
+- The portfolio is synthetic (same generator as the Seismic Risk Lab). The ML index is a linear regression, so a stronger learner and real exposure data would sharpen finding 3.1.
+- Risk-neutral loading is a fixed multiple of expected loss. Market spreads after events also reflect capital and liquidity, which this model does not capture.
+
+## References
+
+Gardner & Knopoff (1974); Aki (1965); Frankel (1995); Reasenberg & Jones (1989); Ogata (1998); Hainzl, Christophersen & Enescu (2008); Wells & Coppersmith (1994); Sharma, Douglas, Bungum & Kotadia (2009); Raghukanth & Iyengar (2007); Lane (2000); Goda (2013); GEM OpenQuake hazardlib (2026).

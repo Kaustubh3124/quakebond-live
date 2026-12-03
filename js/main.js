@@ -5,18 +5,10 @@ import * as Feed from './feed.js';
 import { cssVar, esc, fmtDate, projection, heatImage, hexRgb, priceChart, forecastChart } from './charts.js';
 import * as R from './risk.js';
 import { createLab } from './lab.js';
+import { REPLAYS } from './replays.js';
 
 const $ = (id) => document.getElementById(id);
 const DAY = H.DAY, POLL_MS = 60000;
-const REPLAYS = [
-  { id: 'gorkha', name: 'Gorkha, Nepal 2015 · M7.8', start: '2015-04-18', end: '2015-08-01', focus: 'PAT' },
-  { id: 'bhuj', name: 'Bhuj, Gujarat 2001 · M7.7', start: '2001-01-20', end: '2001-05-01', focus: 'AMD' },
-  { id: 'kashmir', name: 'Kashmir 2005 · M7.6', start: '2005-10-01', end: '2006-01-15', focus: 'SXR' },
-  { id: 'sikkim', name: 'Sikkim 2011 · M6.9', start: '2011-09-10', end: '2011-12-15', focus: 'GTK' },
-  { id: 'manipur', name: 'Manipur 2016 · M6.7', start: '2015-12-26', end: '2016-04-01', focus: 'IMF' },
-  { id: 'assam', name: 'Sonitpur, Assam 2021 · M6.0', start: '2021-04-20', end: '2021-07-15', focus: 'GAU' },
-  { id: 'dingri', name: 'Dingri, Tibet 2025 · M7.1', start: '2025-01-02', end: '2025-04-15', focus: 'GTK' },
-];
 
 // ---------- state ----------
 const store = { get(k, d) { try { const v = localStorage.getItem('qbl.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('qbl.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
@@ -24,7 +16,8 @@ const S = {
   mode: 'live', live: null, eng: null, sel: store.get('sel', 'GAU'), online: null, err: '', lastSync: 0, nextPoll: 0,
   armed: false, newIds: new Set(), replay: null, hist: new Map(), rows: [], lcId: null, pickCb: null,
   custom: store.get('custom', []), alerts: store.get('alerts', false),
-  settings: { ...{ model: DEFAULTS.model, multiple: DEFAULTS.multiple, rf: DEFAULTS.rf }, ...store.get('settings', {}) },
+  settings: { ...{ model: DEFAULTS.model, multiple: DEFAULTS.multiple, rf: DEFAULTS.rf, gmpe: 'india', clustering: 'etas' }, ...store.get('settings', {}) },
+  etas: null, research: null,
 };
 const now = () => (S.mode === 'replay' ? S.replay.t : Date.now());
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,6 +47,7 @@ async function boot() {
   loading('Loading 50 years of USGS earthquakes…');
   let events;
   try { events = await Feed.loadSnapshot(); } catch (e) { loading('Could not load the catalogue snapshot. Serve this folder over HTTP (see README).'); return; }
+  try { const r = await fetch('data/etas_fit.json'); if (r.ok) S.etas = (await r.json()).pricing; } catch { /* falls back to Reasenberg-Jones */ }
   loading('Declustering, smoothing seismicity and structuring the book…'); await frame();
   S.live = new Engine(events, engOpts()).build(); S.eng = S.live;
   loading(); renderAll();
@@ -226,6 +220,7 @@ function renderStats() {
     ['M≥5 events before issue', `${hs.n.toLocaleString()} over ${hs.years.toFixed(0)} yrs`], ['Mainshocks after declustering', hs.nMain.toLocaleString()],
     ['b-value (Aki–Utsu)', `${E.b.b.toFixed(2)} ± ${E.b.se.toFixed(2)}`], ['Regional rate, M≥5', `${(hs.n / hs.years).toFixed(1)} / yr`],
     ['Event–bond pairs with live clustering', clusters.toLocaleString()], ['Events in catalogue', E.events.length.toLocaleString()],
+    ['Ground motion', H.GMPES[H.getGMPE()].name], ['Clustering', H.getClustering() === 'etas' ? `ETAS fit (n = ${S.etas.n.toFixed(2)}, p = ${S.etas.p.toFixed(2)})` : 'Reasenberg–Jones generic'],
     ['Spread model', S.settings.model === 'lane' ? 'Lane (2000)' : `${S.settings.multiple}× expected loss`], ['Model build', `${Math.round(E.buildMs)} ms in your browser`],
   ];
   $('statTab').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('');
@@ -276,7 +271,7 @@ function drawMapBase() {
   for (const r of S.rows) {
     const b = r.x.bond, px = P.x(b.lon), py = P.y(b.lat), sel = b.id === S.sel;
     if (sel) {
-      for (const [m, dash] of [[7.5, []], [6.5, [4, 4]]]) { const rr = H.reachKm(m, r.x.terms.A) * P.kmPx; g.setLineDash(dash); g.strokeStyle = col.ink; g.lineWidth = 1.3; g.beginPath(); g.arc(px, py, rr, 0, 7); g.stroke(); }
+      for (const [m, dash] of [[7.5, []], [6.5, [4, 4]]]) { const rr = H.reachKm(m, r.x.terms.A, 15, r.x.bond.lat, r.x.bond.lon) * P.kmPx; g.setLineDash(dash); g.strokeStyle = col.ink; g.lineWidth = 1.3; g.beginPath(); g.arc(px, py, rr, 0, 7); g.stroke(); }
       g.setLineDash([]);
     }
     g.fillStyle = r.v.writedown > 0 ? col.down : col.ink; g.fillRect(px - 4, py - 4, 8, 8);
@@ -384,9 +379,10 @@ function bindUI() {
     if (hit?.kind === 'city') { S.sel = hit.obj.x.bond.id; store.set('sel', S.sel); renderAll(); }
   };
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.armed) setArmed(false); });
+  $('stGmpe').value = S.settings.gmpe; $('stClust').value = S.settings.clustering;
   $('stModel').value = S.settings.model; $('stMult').value = S.settings.multiple; $('stRf').value = (S.settings.rf * 100).toFixed(2);
   $('stApply').onclick = async () => {
-    S.settings = { model: $('stModel').value, multiple: Math.max(1, +$('stMult').value || 3), rf: Math.max(0, +$('stRf').value || 0) / 100 };
+    S.settings = { model: $('stModel').value, multiple: Math.max(1, +$('stMult').value || 3), rf: Math.max(0, +$('stRf').value || 0) / 100, gmpe: $('stGmpe').value, clustering: $('stClust').value };
     store.set('settings', S.settings);
     loading('Re-structuring the book…'); await frame();
     await rebuildLive();
@@ -415,7 +411,7 @@ function downloadCsv() {
 }
 
 // ---------- custom bonds, live-cat, alerts ----------
-function engOpts() { return { ...S.settings, extra: S.custom }; }
+function engOpts() { return { ...S.settings, clustering: S.etas ? S.settings.clustering : 'rj', etas: S.etas, extra: S.custom }; }
 async function rebuildLive() {
   const sc = S.live.scenarios; S.live = new Engine(S.live.events, engOpts()).build(); S.live.scenarios = sc;
   if (S.mode === 'live') S.eng = S.live;

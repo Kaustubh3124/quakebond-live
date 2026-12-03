@@ -16,7 +16,7 @@ export const BOOK = [
   { id: 'AMD', city: 'Ahmedabad', lat: 23.02, lon: 72.57, zone: 'III', notional: 100, pa: 0.02, pe: 0.005 },
   { id: 'BOM', city: 'Mumbai', lat: 19.08, lon: 72.88, zone: 'III', notional: 200, pa: 0.02, pe: 0.005 },
 ];
-export const DEFAULTS = { rf: 0.0425, model: 'multiple', multiple: 3, issue: Date.UTC(2025, 6, 1), years: 3, memoryYears: 5 };
+export const DEFAULTS = { rf: 0.0425, model: 'multiple', multiple: 3, issue: Date.UTC(2025, 6, 1), years: 3, memoryYears: 5, gmpe: 'generic', clustering: 'rj', etas: null };
 const addYears = (t, y) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear() + y, d.getUTCMonth(), d.getUTCDate()); };
 
 export class Engine {
@@ -30,6 +30,8 @@ export class Engine {
   // Build background hazard from events before the issue date and structure the book.
   build(issue = this.opts.issue) {
     const t0 = performance.now();
+    // Ground-motion and clustering models are module state shared by hazard, pricing and risk code.
+    H.setGMPE(this.opts.gmpe); H.setClustering(this.opts.clustering, this.opts.etas);
     const hist = this.events.filter((e) => e.t < issue && e.mag >= H.MC);
     const years = (issue - hist[0].t) / H.YEAR;
     this.main = H.decluster(hist);

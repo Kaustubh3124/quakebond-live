@@ -1,0 +1,214 @@
+{
+ "generated": "2026-12-03T15:00:53.583Z",
+ "checks": [
+  {
+   "name": "Gorkha 2015 at Kathmandu (KATNP, soil)",
+   "M": 7.8,
+   "repiKm": 82.6,
+   "observedG": 0.16,
+   "source": "USGS NetQuakes station NQ.KATNP (pubs.usgs.gov/publication/70160353)",
+   "generic": 0.147,
+   "india": 0.124
+  },
+  {
+   "name": "Gorkha 2015 at Kathmandu (KTP, rock)",
+   "M": 7.8,
+   "repiKm": 81,
+   "observedG": 0.25,
+   "source": "Takai et al. (2016), Earth Planets Space: 241 cm/s2 EW at rock site KTP",
+   "generic": 0.15,
+   "india": 0.127
+  },
+  {
+   "name": "Bhuj 2001 at Ahmedabad (Passport Office)",
+   "M": 7.7,
+   "repiKm": 243.2,
+   "observedG": 0.11,
+   "source": "Only strong-motion record of the event; EERI/NICEE reconnaissance",
+   "generic": 0.04,
+   "india": 0.032
+  },
+  {
+   "name": "Sikkim 2011 at Gangtok",
+   "M": 6.9,
+   "repiKm": 62.8,
+   "observedG": null,
+   "source": "no single citable record used",
+   "generic": 0.068,
+   "india": 0.102
+  }
+ ],
+ "bonds": [
+  {
+   "id": "DEL",
+   "city": "Delhi NCR",
+   "region": "active",
+   "generic": {
+    "A": 0.02,
+    "E": 0.04,
+    "el": 0.00826,
+    "spread": 0.0249,
+    "issueSpread": 0.0249
+   },
+   "india": {
+    "A": 0.0381,
+    "E": 0.0901,
+    "el": 0.01049,
+    "spread": 0.03165,
+    "issueSpread": 0.03165
+   }
+  },
+  {
+   "id": "GAU",
+   "city": "Guwahati",
+   "region": "active",
+   "generic": {
+    "A": 0.0571,
+    "E": 0.1142,
+    "el": 0.00852,
+    "spread": 0.02567,
+    "issueSpread": 0.02568
+   },
+   "india": {
+    "A": 0.1281,
+    "E": 0.2562,
+    "el": 0.00803,
+    "spread": 0.0242,
+    "issueSpread": 0.02422
+   }
+  },
+  {
+   "id": "IMF",
+   "city": "Imphal",
+   "region": "active",
+   "generic": {
+    "A": 0.0781,
+    "E": 0.1562,
+    "el": 0.00814,
+    "spread": 0.02451,
+    "issueSpread": 0.02452
+   },
+   "india": {
+    "A": 0.1709,
+    "E": 0.3417,
+    "el": 0.0062,
+    "spread": 0.01867,
+    "issueSpread": 0.01877
+   }
+  },
+  {
+   "id": "GTK",
+   "city": "Gangtok",
+   "region": "active",
+   "generic": {
+    "A": 0.0675,
+    "E": 0.1351,
+    "el": 0.00843,
+    "spread": 0.02539,
+    "issueSpread": 0.02556
+   },
+   "india": {
+    "A": 0.1663,
+    "E": 0.3325,
+    "el": 0.00689,
+    "spread": 0.02075,
+    "issueSpread": 0.02085
+   }
+  },
+  {
+   "id": "DDN",
+   "city": "Dehradun",
+   "region": "active",
+   "generic": {
+    "A": 0.0393,
+    "E": 0.0787,
+    "el": 0.00906,
+    "spread": 0.02731,
+    "issueSpread": 0.02731
+   },
+   "india": {
+    "A": 0.0885,
+    "E": 0.177,
+    "el": 0.00851,
+    "spread": 0.02563,
+    "issueSpread": 0.02563
+   }
+  },
+  {
+   "id": "SXR",
+   "city": "Srinagar",
+   "region": "active",
+   "generic": {
+    "A": 0.0404,
+    "E": 0.0807,
+    "el": 0.00866,
+    "spread": 0.0261,
+    "issueSpread": 0.02636
+   },
+   "india": {
+    "A": 0.0783,
+    "E": 0.1566,
+    "el": 0.00806,
+    "spread": 0.02427,
+    "issueSpread": 0.02668
+   }
+  },
+  {
+   "id": "PAT",
+   "city": "Patna",
+   "region": "wc",
+   "generic": {
+    "A": 0.02,
+    "E": 0.04,
+    "el": 0.0035,
+    "spread": 0.01053,
+    "issueSpread": 0.01125
+   },
+   "india": {
+    "A": 0.027,
+    "E": 0.0539,
+    "el": 0.00585,
+    "spread": 0.0176,
+    "issueSpread": 0.0177
+   }
+  },
+  {
+   "id": "AMD",
+   "city": "Ahmedabad",
+   "region": "wc",
+   "generic": {
+    "A": 0.02,
+    "E": 0.04,
+    "el": 0.00219,
+    "spread": 0.00658,
+    "issueSpread": 0.00658
+   },
+   "india": {
+    "A": 0.02,
+    "E": 0.04,
+    "el": 0.00593,
+    "spread": 0.01785,
+    "issueSpread": 0.01785
+   }
+  },
+  {
+   "id": "BOM",
+   "city": "Mumbai",
+   "region": "south",
+   "generic": {
+    "A": 0.02,
+    "E": 0.04,
+    "el": 0.00213,
+    "spread": 0.00639,
+    "issueSpread": 0.00639
+   },
+   "india": {
+    "A": 0.02,
+    "E": 0.04,
+    "el": 0.00704,
+    "spread": 0.0212,
+    "issueSpread": 0.0212
+   }
+  }
+ ]
+}

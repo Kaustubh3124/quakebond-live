@@ -111,3 +111,78 @@ test('event response: a direct hit almost surely pays, a distant event does not'
   const far = R.eventResponse({ lat: 30, lon: 80, mag: 6.0, depth: 15 }, site, 0.06, 0.12);
   assert.ok(hit.pAny > 0.99 && hit.ef > 0.9); assert.equal(far.pAny, 0);
 });
+
+// ---------- extensions: Indian GMPEs, ETAS, portfolio basis risk ----------
+import * as X from '../js/etas.js';
+
+test('Sharma et al. (2009) and Raghukanth & Iyengar (2007) match hand-computed PGA', () => {
+  // log10 y = 1.017 + 0.1046*6 - 1.007*log10(sqrt(30^2 + 15^2)) = 0.10887 -> 1.2850 m/s^2 = 0.1310 g
+  near(Math.exp(H.sharmaLn(6, 30)), 1.2850 / 9.80665, 2e-4);
+  // ln y = 1.7236 - ln 50 - 0.0064*50 + 0.49 (NEHRP B) = -2.01842 -> 0.1329 g
+  near(Math.exp(H.riLn(6, 50, 'wc')), Math.exp(-2.01842), 1e-4);
+});
+
+test('tectonic regions follow the Mmax split and Raghukanth-Iyengar zones', () => {
+  assert.equal(H.tectonicRegion(28.6, 77.2), 'active'); // Delhi
+  assert.equal(H.tectonicRegion(23.0, 72.6), 'wc'); // Ahmedabad
+  assert.equal(H.tectonicRegion(13.0, 77.6), 'south'); // Bengaluru
+  assert.equal(H.tectonicRegion(17.2, 73.8), 'koyna'); // Koyna dam
+  assert.equal(H.tectonicRegion(25.6, 91.9), 'active'); // Shillong (east of 89E)
+});
+
+test('Joyner-Boore approximation is below epicentral distance and converges far away', () => {
+  assert.ok(H.rjbApprox(20, 7.8) < 20);
+  near(H.rjbApprox(500, 6), 500, 6); // within half a rupture length (6.3 km at M6)
+});
+
+test('the GMPE switch is used by the index and can be restored', () => {
+  const ev = { mag: 7, lat: 28, lon: 84, depth: 15 }, site = { lat: 27.7, lon: 85.3 };
+  H.setGMPE('generic'); const g = H.indexPGA(ev, site);
+  H.setGMPE('india'); const i = H.indexPGA(ev, site);
+  H.setGMPE('generic');
+  assert.ok(g !== i && i > 0.02 && i < 1, `${g} ${i}`);
+  near(H.reachKm(7, g, 15, 28, 84), H.distKm(28, 84, 27.7, 85.3), 1);
+});
+
+test('payouts need an event of at least M5, as in the trigger calibration', () => {
+  const bond = { issue: 0, maturity: 1e13, lat: 28.6, lon: 77.2 }, terms = { A: 0.01, E: 0.02 };
+  const small = { t: 10, mag: 4.6, lat: 28.6, lon: 77.2, depth: 10 }, big = { ...small, t: 20, mag: 5.0 };
+  assert.equal(Pr.realised(bond, terms, [small], 100, H.indexPGA).w, 0);
+  assert.ok(Pr.realised(bond, terms, [small, big], 100, H.indexPGA).w > 0);
+});
+
+test('ETAS likelihood reduces to Poisson when K = 0', () => {
+  const u = () => 1e-4, ev = Array.from({ length: 50 }, (_, i) => ({ t: i * 7 * H.DAY, lat: 30, lon: 80, mag: 5.2 }));
+  const D = X.prepare(ev, u), T = 400, nu = 0.12;
+  const ll = X.logLik(D, { nu, K: 0, alpha: 1, c: 0.01, p: 1.1 }, 0, 50, 0, T).ll;
+  near(ll, 50 * Math.log(nu * 1e-4) - nu * T, 1e-9);
+});
+
+test('Nelder-Mead finds the minimum of a shifted quadratic', () => {
+  const r = X.nelderMead(([a, b]) => (a - 1) ** 2 + 3 * (b + 2) ** 2, [0, 0]);
+  near(r.x[0], 1, 1e-3); near(r.x[1], -2, 1e-3);
+});
+
+test('ETAS fit beats Reasenberg-Jones and Poisson on the held-out catalogue', () => {
+  const fit = JSON.parse(fs.readFileSync(new URL('../data/etas_fit.json', import.meta.url), 'utf8'));
+  assert.ok(fit.test.etas.ll > fit.test.rj.ll && fit.test.rj.ll > fit.test.poisson.ll);
+  assert.ok(fit.etas.branching > 0 && fit.etas.branching < 1);
+  H.setClustering('etas', fit.pricing); assert.equal(H.getClustering(), 'etas'); near(H.RJ.p, fit.pricing.p, 1e-9);
+  H.setClustering('rj'); assert.deepEqual({ ...H.RJ }, { ...H.RJ_GENERIC });
+});
+
+test('building damage ratio rises from 0 to 1 and retrofit lowers it', () => {
+  assert.ok(R.bldgMdr(0.01, 1) < 0.01 && R.bldgMdr(5, 1) > 0.95);
+  assert.ok(R.bldgMdr(0.3, 1.6) < R.bldgMdr(0.3, 1));
+  const pf = R.portfolio({ lat: 26.14, lon: 91.74 });
+  assert.equal(pf.B.length, 150); assert.ok(pf.value > 0);
+});
+
+test('portfolio basis study reports four triggers with held-out effectiveness', () => {
+  const E = new Engine(events).build(), bond = E.book[1].bond;
+  const set = R.stochasticSet(E.grid, [bond], E.b.b, 4000, 3);
+  const s = R.basisStudy(R.siteEvents(set, bond, { lossModel: 'portfolio' }), 4000, 0.02, 0.005);
+  assert.deepEqual(Object.keys(s.res), ['point', 'station', 'ml', 'box']);
+  assert.ok(s.res.station.he > s.res.point.he, 'station network beats point PGA');
+  for (const k of Object.keys(s.res)) assert.ok(Number.isFinite(s.res[k].heTest));
+});

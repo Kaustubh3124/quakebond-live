@@ -1,0 +1,1411 @@
+{
+ "generated": "2026-12-03T15:01:47.918Z",
+ "years": 20000,
+ "seed": 5,
+ "results": [
+  {
+   "gmpe": "generic",
+   "lossModel": "composite",
+   "id": "DEL",
+   "city": "Delhi NCR",
+   "events": 4623,
+   "layer": [
+    0.00016,
+    0.00312
+   ],
+   "point": {
+    "he": 0.549,
+    "heTest": 0.606,
+    "corr": 0.578,
+    "missPer100": 0.83,
+    "falsePer100": 0.18
+   },
+   "station": {
+    "he": 0.773,
+    "heTest": 0.798,
+    "corr": 0.799,
+    "missPer100": 0.34,
+    "falsePer100": 0.3
+   },
+   "ml": {
+    "he": 0.778,
+    "heTest": 0.81,
+    "corr": 0.794,
+    "missPer100": 0.32,
+    "falsePer100": 0.32
+   },
+   "box": {
+    "he": 0.273,
+    "heTest": 0.293,
+    "corr": 0.318,
+    "missPer100": 1.4,
+    "falsePer100": 0.1
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "portfolio",
+   "id": "DEL",
+   "city": "Delhi NCR",
+   "events": 4623,
+   "layer": [
+    0.00163,
+    0.01637
+   ],
+   "point": {
+    "he": 0.688,
+    "heTest": 0.685,
+    "corr": 0.688,
+    "missPer100": 0.79,
+    "falsePer100": 0.14
+   },
+   "station": {
+    "he": 0.766,
+    "heTest": 0.732,
+    "corr": 0.774,
+    "missPer100": 0.4,
+    "falsePer100": 0.35
+   },
+   "ml": {
+    "he": 0.859,
+    "heTest": 0.872,
+    "corr": 0.861,
+    "missPer100": 0.3,
+    "falsePer100": 0.3
+   },
+   "box": {
+    "he": 0.278,
+    "heTest": 0.273,
+    "corr": 0.308,
+    "missPer100": 1.39,
+    "falsePer100": 0.08
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "composite",
+   "id": "GAU",
+   "city": "Guwahati",
+   "events": 31177,
+   "layer": [
+    0.01289,
+    0.05015
+   ],
+   "point": {
+    "he": 0.358,
+    "heTest": 0.462,
+    "corr": 0.431,
+    "missPer100": 0.87,
+    "falsePer100": 0.87
+   },
+   "station": {
+    "he": 0.831,
+    "heTest": 0.877,
+    "corr": 0.828,
+    "missPer100": 0.43,
+    "falsePer100": 0.43
+   },
+   "ml": {
+    "he": 0.815,
+    "heTest": 0.856,
+    "corr": 0.816,
+    "missPer100": 0.47,
+    "falsePer100": 0.47
+   },
+   "box": {
+    "he": -0.197,
+    "heTest": -0.22,
+    "corr": 0.063,
+    "missPer100": 1.28,
+    "falsePer100": 1.28
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "portfolio",
+   "id": "GAU",
+   "city": "Guwahati",
+   "events": 31177,
+   "layer": [
+    0.03447,
+    0.09774
+   ],
+   "point": {
+    "he": 0.509,
+    "heTest": 0.549,
+    "corr": 0.527,
+    "missPer100": 0.71,
+    "falsePer100": 0.71
+   },
+   "station": {
+    "he": 0.644,
+    "heTest": 0.568,
+    "corr": 0.645,
+    "missPer100": 0.56,
+    "falsePer100": 0.56
+   },
+   "ml": {
+    "he": 0.763,
+    "heTest": 0.746,
+    "corr": 0.751,
+    "missPer100": 0.43,
+    "falsePer100": 0.43
+   },
+   "box": {
+    "he": -0.119,
+    "heTest": -0.211,
+    "corr": 0.084,
+    "missPer100": 1.21,
+    "falsePer100": 1.21
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "composite",
+   "id": "IMF",
+   "city": "Imphal",
+   "events": 64278,
+   "layer": [
+    0.03021,
+    0.09652
+   ],
+   "point": {
+    "he": 0.289,
+    "heTest": 0.295,
+    "corr": 0.386,
+    "missPer100": 0.95,
+    "falsePer100": 0.95
+   },
+   "station": {
+    "he": 0.808,
+    "heTest": 0.814,
+    "corr": 0.811,
+    "missPer100": 0.49,
+    "falsePer100": 0.49
+   },
+   "ml": {
+    "he": 0.815,
+    "heTest": 0.83,
+    "corr": 0.82,
+    "missPer100": 0.52,
+    "falsePer100": 0.52
+   },
+   "box": {
+    "he": -0.082,
+    "heTest": -0.118,
+    "corr": 0.134,
+    "missPer100": 1.2,
+    "falsePer100": 1.2
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "portfolio",
+   "id": "IMF",
+   "city": "Imphal",
+   "events": 64278,
+   "layer": [
+    0.06911,
+    0.17028
+   ],
+   "point": {
+    "he": 0.439,
+    "heTest": 0.377,
+    "corr": 0.461,
+    "missPer100": 0.73,
+    "falsePer100": 0.73
+   },
+   "station": {
+    "he": 0.52,
+    "heTest": 0.502,
+    "corr": 0.533,
+    "missPer100": 0.63,
+    "falsePer100": 0.63
+   },
+   "ml": {
+    "he": 0.719,
+    "heTest": 0.702,
+    "corr": 0.706,
+    "missPer100": 0.47,
+    "falsePer100": 0.47
+   },
+   "box": {
+    "he": -0.07,
+    "heTest": -0.073,
+    "corr": 0.096,
+    "missPer100": 1.15,
+    "falsePer100": 1.15
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "composite",
+   "id": "GTK",
+   "city": "Gangtok",
+   "events": 24638,
+   "layer": [
+    0.01858,
+    0.07633
+   ],
+   "point": {
+    "he": 0.341,
+    "heTest": 0.352,
+    "corr": 0.409,
+    "missPer100": 0.81,
+    "falsePer100": 0.81
+   },
+   "station": {
+    "he": 0.834,
+    "heTest": 0.828,
+    "corr": 0.825,
+    "missPer100": 0.4,
+    "falsePer100": 0.4
+   },
+   "ml": {
+    "he": 0.822,
+    "heTest": 0.823,
+    "corr": 0.819,
+    "missPer100": 0.44,
+    "falsePer100": 0.44
+   },
+   "box": {
+    "he": -0.126,
+    "heTest": -0.146,
+    "corr": 0.095,
+    "missPer100": 1.17,
+    "falsePer100": 1.17
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "portfolio",
+   "id": "GTK",
+   "city": "Gangtok",
+   "events": 24638,
+   "layer": [
+    0.0525,
+    0.14308
+   ],
+   "point": {
+    "he": 0.465,
+    "heTest": 0.413,
+    "corr": 0.515,
+    "missPer100": 0.69,
+    "falsePer100": 0.69
+   },
+   "station": {
+    "he": 0.65,
+    "heTest": 0.643,
+    "corr": 0.667,
+    "missPer100": 0.61,
+    "falsePer100": 0.61
+   },
+   "ml": {
+    "he": 0.76,
+    "heTest": 0.752,
+    "corr": 0.761,
+    "missPer100": 0.46,
+    "falsePer100": 0.46
+   },
+   "box": {
+    "he": -0.062,
+    "heTest": -0.11,
+    "corr": 0.147,
+    "missPer100": 1.07,
+    "falsePer100": 1.07
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "composite",
+   "id": "DDN",
+   "city": "Dehradun",
+   "events": 13134,
+   "layer": [
+    0.00443,
+    0.0251
+   ],
+   "point": {
+    "he": 0.277,
+    "heTest": 0.288,
+    "corr": 0.39,
+    "missPer100": 0.78,
+    "falsePer100": 0.78
+   },
+   "station": {
+    "he": 0.798,
+    "heTest": 0.804,
+    "corr": 0.805,
+    "missPer100": 0.45,
+    "falsePer100": 0.45
+   },
+   "ml": {
+    "he": 0.799,
+    "heTest": 0.811,
+    "corr": 0.805,
+    "missPer100": 0.46,
+    "falsePer100": 0.46
+   },
+   "box": {
+    "he": -0.205,
+    "heTest": -0.075,
+    "corr": 0.085,
+    "missPer100": 1.19,
+    "falsePer100": 1.19
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "portfolio",
+   "id": "DDN",
+   "city": "Dehradun",
+   "events": 13134,
+   "layer": [
+    0.01546,
+    0.05344
+   ],
+   "point": {
+    "he": 0.537,
+    "heTest": 0.554,
+    "corr": 0.575,
+    "missPer100": 0.7,
+    "falsePer100": 0.7
+   },
+   "station": {
+    "he": 0.66,
+    "heTest": 0.635,
+    "corr": 0.664,
+    "missPer100": 0.56,
+    "falsePer100": 0.56
+   },
+   "ml": {
+    "he": 0.765,
+    "heTest": 0.778,
+    "corr": 0.765,
+    "missPer100": 0.49,
+    "falsePer100": 0.49
+   },
+   "box": {
+    "he": -0.072,
+    "heTest": -0.015,
+    "corr": 0.13,
+    "missPer100": 1.14,
+    "falsePer100": 1.14
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "composite",
+   "id": "SXR",
+   "city": "Srinagar",
+   "events": 27052,
+   "layer": [
+    0.00531,
+    0.02675
+   ],
+   "point": {
+    "he": 0.289,
+    "heTest": 0.243,
+    "corr": 0.397,
+    "missPer100": 0.83,
+    "falsePer100": 0.83
+   },
+   "station": {
+    "he": 0.779,
+    "heTest": 0.78,
+    "corr": 0.784,
+    "missPer100": 0.45,
+    "falsePer100": 0.45
+   },
+   "ml": {
+    "he": 0.76,
+    "heTest": 0.785,
+    "corr": 0.765,
+    "missPer100": 0.47,
+    "falsePer100": 0.47
+   },
+   "box": {
+    "he": -0.288,
+    "heTest": -0.353,
+    "corr": 0.031,
+    "missPer100": 1.33,
+    "falsePer100": 1.33
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "portfolio",
+   "id": "SXR",
+   "city": "Srinagar",
+   "events": 27052,
+   "layer": [
+    0.0178,
+    0.05881
+   ],
+   "point": {
+    "he": 0.441,
+    "heTest": 0.429,
+    "corr": 0.48,
+    "missPer100": 0.73,
+    "falsePer100": 0.73
+   },
+   "station": {
+    "he": 0.601,
+    "heTest": 0.578,
+    "corr": 0.605,
+    "missPer100": 0.58,
+    "falsePer100": 0.58
+   },
+   "ml": {
+    "he": 0.699,
+    "heTest": 0.663,
+    "corr": 0.688,
+    "missPer100": 0.46,
+    "falsePer100": 0.46
+   },
+   "box": {
+    "he": -0.15,
+    "heTest": -0.218,
+    "corr": 0.071,
+    "missPer100": 1.25,
+    "falsePer100": 1.25
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "composite",
+   "id": "PAT",
+   "city": "Patna",
+   "events": 8049,
+   "layer": [
+    0.00008,
+    0.00093
+   ],
+   "point": {
+    "he": 0.335,
+    "heTest": 0.333,
+    "corr": 0.46,
+    "missPer100": 1.58,
+    "falsePer100": 0.07
+   },
+   "station": {
+    "he": 0.708,
+    "heTest": 0.727,
+    "corr": 0.727,
+    "missPer100": 0.77,
+    "falsePer100": 0.17
+   },
+   "ml": {
+    "he": 0.659,
+    "heTest": 0.688,
+    "corr": 0.713,
+    "missPer100": 0.59,
+    "falsePer100": 0.59
+   },
+   "box": {
+    "he": 0.048,
+    "heTest": 0.06,
+    "corr": 0.142,
+    "missPer100": 1.93,
+    "falsePer100": 0.02
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "portfolio",
+   "id": "PAT",
+   "city": "Patna",
+   "events": 8049,
+   "layer": [
+    0.00091,
+    0.00481
+   ],
+   "point": {
+    "he": 0.383,
+    "heTest": 0.391,
+    "corr": 0.538,
+    "missPer100": 1.55,
+    "falsePer100": 0.03
+   },
+   "station": {
+    "he": 0.627,
+    "heTest": 0.664,
+    "corr": 0.64,
+    "missPer100": 0.84,
+    "falsePer100": 0.23
+   },
+   "ml": {
+    "he": 0.775,
+    "heTest": 0.81,
+    "corr": 0.788,
+    "missPer100": 0.47,
+    "falsePer100": 0.47
+   },
+   "box": {
+    "he": 0.055,
+    "heTest": 0.064,
+    "corr": 0.171,
+    "missPer100": 1.93,
+    "falsePer100": 0.02
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "composite",
+   "id": "AMD",
+   "city": "Ahmedabad",
+   "events": 3331,
+   "layer": [
+    0.00002,
+    0.00038
+   ],
+   "point": {
+    "he": 0.255,
+    "heTest": 0.248,
+    "corr": 0.419,
+    "missPer100": 1.62,
+    "falsePer100": 0.01
+   },
+   "station": {
+    "he": 0.561,
+    "heTest": 0.548,
+    "corr": 0.683,
+    "missPer100": 1.16,
+    "falsePer100": 0.01
+   },
+   "ml": {
+    "he": 0.633,
+    "heTest": 0.637,
+    "corr": 0.697,
+    "missPer100": 0.47,
+    "falsePer100": 0.47
+   },
+   "box": {
+    "he": 0.091,
+    "heTest": 0.079,
+    "corr": 0.237,
+    "missPer100": 1.92,
+    "falsePer100": 0
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "portfolio",
+   "id": "AMD",
+   "city": "Ahmedabad",
+   "events": 3331,
+   "layer": [
+    0.00045,
+    0.00316
+   ],
+   "point": {
+    "he": 0.255,
+    "heTest": 0.239,
+    "corr": 0.434,
+    "missPer100": 1.63,
+    "falsePer100": 0.02
+   },
+   "station": {
+    "he": 0.661,
+    "heTest": 0.697,
+    "corr": 0.693,
+    "missPer100": 1.16,
+    "falsePer100": 0.06
+   },
+   "ml": {
+    "he": 0.786,
+    "heTest": 0.78,
+    "corr": 0.8,
+    "missPer100": 0.46,
+    "falsePer100": 0.46
+   },
+   "box": {
+    "he": 0.084,
+    "heTest": 0.088,
+    "corr": 0.222,
+    "missPer100": 1.92,
+    "falsePer100": 0
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "composite",
+   "id": "BOM",
+   "city": "Mumbai",
+   "events": 3029,
+   "layer": [
+    0.00002,
+    0.0004
+   ],
+   "point": {
+    "he": 0.295,
+    "heTest": 0.33,
+    "corr": 0.462,
+    "missPer100": 1.63,
+    "falsePer100": 0.03
+   },
+   "station": {
+    "he": 0.739,
+    "heTest": 0.796,
+    "corr": 0.776,
+    "missPer100": 1.15,
+    "falsePer100": 0
+   },
+   "ml": {
+    "he": 0.72,
+    "heTest": 0.753,
+    "corr": 0.766,
+    "missPer100": 0.53,
+    "falsePer100": 0.53
+   },
+   "box": {
+    "he": 0.128,
+    "heTest": 0.173,
+    "corr": 0.287,
+    "missPer100": 1.85,
+    "falsePer100": 0.01
+   }
+  },
+  {
+   "gmpe": "generic",
+   "lossModel": "portfolio",
+   "id": "BOM",
+   "city": "Mumbai",
+   "events": 3029,
+   "layer": [
+    0.00042,
+    0.00352
+   ],
+   "point": {
+    "he": 0.315,
+    "heTest": 0.321,
+    "corr": 0.5,
+    "missPer100": 1.59,
+    "falsePer100": 0
+   },
+   "station": {
+    "he": 0.631,
+    "heTest": 0.65,
+    "corr": 0.666,
+    "missPer100": 1.13,
+    "falsePer100": 0.05
+   },
+   "ml": {
+    "he": 0.778,
+    "heTest": 0.789,
+    "corr": 0.798,
+    "missPer100": 0.43,
+    "falsePer100": 0.43
+   },
+   "box": {
+    "he": 0.124,
+    "heTest": 0.172,
+    "corr": 0.278,
+    "missPer100": 1.85,
+    "falsePer100": 0.01
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "composite",
+   "id": "DEL",
+   "city": "Delhi NCR",
+   "events": 4623,
+   "layer": [
+    0.00769,
+    0.05397
+   ],
+   "point": {
+    "he": 0.554,
+    "heTest": 0.584,
+    "corr": 0.58,
+    "missPer100": 0.55,
+    "falsePer100": 0.55
+   },
+   "station": {
+    "he": 0.822,
+    "heTest": 0.83,
+    "corr": 0.828,
+    "missPer100": 0.37,
+    "falsePer100": 0.37
+   },
+   "ml": {
+    "he": 0.846,
+    "heTest": 0.855,
+    "corr": 0.846,
+    "missPer100": 0.36,
+    "falsePer100": 0.36
+   },
+   "box": {
+    "he": 0.065,
+    "heTest": 0.133,
+    "corr": 0.061,
+    "missPer100": 1.48,
+    "falsePer100": 0.18
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "portfolio",
+   "id": "DEL",
+   "city": "Delhi NCR",
+   "events": 4623,
+   "layer": [
+    0.02434,
+    0.12351
+   ],
+   "point": {
+    "he": 0.713,
+    "heTest": 0.717,
+    "corr": 0.699,
+    "missPer100": 0.44,
+    "falsePer100": 0.44
+   },
+   "station": {
+    "he": 0.766,
+    "heTest": 0.767,
+    "corr": 0.763,
+    "missPer100": 0.45,
+    "falsePer100": 0.45
+   },
+   "ml": {
+    "he": 0.864,
+    "heTest": 0.868,
+    "corr": 0.858,
+    "missPer100": 0.32,
+    "falsePer100": 0.32
+   },
+   "box": {
+    "he": 0.184,
+    "heTest": 0.186,
+    "corr": 0.175,
+    "missPer100": 1.44,
+    "falsePer100": 0.14
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "composite",
+   "id": "GAU",
+   "city": "Guwahati",
+   "events": 31177,
+   "layer": [
+    0.11307,
+    0.23527
+   ],
+   "point": {
+    "he": 0.085,
+    "heTest": 0.019,
+    "corr": 0.174,
+    "missPer100": 1.03,
+    "falsePer100": 1.03
+   },
+   "station": {
+    "he": 0.696,
+    "heTest": 0.741,
+    "corr": 0.672,
+    "missPer100": 0.52,
+    "falsePer100": 0.52
+   },
+   "ml": {
+    "he": 0.765,
+    "heTest": 0.749,
+    "corr": 0.743,
+    "missPer100": 0.48,
+    "falsePer100": 0.48
+   },
+   "box": {
+    "he": -0.671,
+    "heTest": -0.697,
+    "corr": -0.315,
+    "missPer100": 1.67,
+    "falsePer100": 1.67
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "portfolio",
+   "id": "GAU",
+   "city": "Guwahati",
+   "events": 31177,
+   "layer": [
+    0.19965,
+    0.35453
+   ],
+   "point": {
+    "he": 0.24,
+    "heTest": 0.241,
+    "corr": 0.257,
+    "missPer100": 0.8,
+    "falsePer100": 0.8
+   },
+   "station": {
+    "he": 0.483,
+    "heTest": 0.473,
+    "corr": 0.482,
+    "missPer100": 0.73,
+    "falsePer100": 0.73
+   },
+   "ml": {
+    "he": 0.661,
+    "heTest": 0.7,
+    "corr": 0.64,
+    "missPer100": 0.55,
+    "falsePer100": 0.55
+   },
+   "box": {
+    "he": -0.655,
+    "heTest": -0.675,
+    "corr": -0.327,
+    "missPer100": 1.64,
+    "falsePer100": 1.64
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "composite",
+   "id": "IMF",
+   "city": "Imphal",
+   "events": 64278,
+   "layer": [
+    0.18141,
+    0.31506
+   ],
+   "point": {
+    "he": -0.184,
+    "heTest": -0.046,
+    "corr": -0.024,
+    "missPer100": 1.17,
+    "falsePer100": 1.17
+   },
+   "station": {
+    "he": 0.617,
+    "heTest": 0.626,
+    "corr": 0.582,
+    "missPer100": 0.51,
+    "falsePer100": 0.51
+   },
+   "ml": {
+    "he": 0.711,
+    "heTest": 0.738,
+    "corr": 0.679,
+    "missPer100": 0.47,
+    "falsePer100": 0.47
+   },
+   "box": {
+    "he": -0.706,
+    "heTest": -0.574,
+    "corr": -0.349,
+    "missPer100": 1.7,
+    "falsePer100": 1.7
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "portfolio",
+   "id": "IMF",
+   "city": "Imphal",
+   "events": 64278,
+   "layer": [
+    0.2901,
+    0.44112
+   ],
+   "point": {
+    "he": 0.021,
+    "heTest": -0.012,
+    "corr": 0.093,
+    "missPer100": 0.97,
+    "falsePer100": 0.97
+   },
+   "station": {
+    "he": 0.251,
+    "heTest": 0.227,
+    "corr": 0.271,
+    "missPer100": 0.83,
+    "falsePer100": 0.83
+   },
+   "ml": {
+    "he": 0.521,
+    "heTest": 0.476,
+    "corr": 0.491,
+    "missPer100": 0.63,
+    "falsePer100": 0.63
+   },
+   "box": {
+    "he": -0.715,
+    "heTest": -0.65,
+    "corr": -0.37,
+    "missPer100": 1.71,
+    "falsePer100": 1.71
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "composite",
+   "id": "GTK",
+   "city": "Gangtok",
+   "events": 24638,
+   "layer": [
+    0.17103,
+    0.30989
+   ],
+   "point": {
+    "he": -0.043,
+    "heTest": -0.071,
+    "corr": 0.033,
+    "missPer100": 1,
+    "falsePer100": 1
+   },
+   "station": {
+    "he": 0.7,
+    "heTest": 0.675,
+    "corr": 0.65,
+    "missPer100": 0.45,
+    "falsePer100": 0.45
+   },
+   "ml": {
+    "he": 0.737,
+    "heTest": 0.705,
+    "corr": 0.704,
+    "missPer100": 0.43,
+    "falsePer100": 0.43
+   },
+   "box": {
+    "he": -0.651,
+    "heTest": -0.666,
+    "corr": -0.344,
+    "missPer100": 1.6,
+    "falsePer100": 1.6
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "portfolio",
+   "id": "GTK",
+   "city": "Gangtok",
+   "events": 24638,
+   "layer": [
+    0.27218,
+    0.44989
+   ],
+   "point": {
+    "he": 0.184,
+    "heTest": 0.221,
+    "corr": 0.222,
+    "missPer100": 0.86,
+    "falsePer100": 0.86
+   },
+   "station": {
+    "he": 0.418,
+    "heTest": 0.39,
+    "corr": 0.412,
+    "missPer100": 0.74,
+    "falsePer100": 0.74
+   },
+   "ml": {
+    "he": 0.618,
+    "heTest": 0.619,
+    "corr": 0.586,
+    "missPer100": 0.56,
+    "falsePer100": 0.56
+   },
+   "box": {
+    "he": -0.594,
+    "heTest": -0.615,
+    "corr": -0.286,
+    "missPer100": 1.6,
+    "falsePer100": 1.6
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "composite",
+   "id": "DDN",
+   "city": "Dehradun",
+   "events": 13134,
+   "layer": [
+    0.0629,
+    0.1639
+   ],
+   "point": {
+    "he": 0.307,
+    "heTest": 0.318,
+    "corr": 0.328,
+    "missPer100": 0.83,
+    "falsePer100": 0.83
+   },
+   "station": {
+    "he": 0.745,
+    "heTest": 0.724,
+    "corr": 0.708,
+    "missPer100": 0.42,
+    "falsePer100": 0.42
+   },
+   "ml": {
+    "he": 0.783,
+    "heTest": 0.793,
+    "corr": 0.761,
+    "missPer100": 0.41,
+    "falsePer100": 0.41
+   },
+   "box": {
+    "he": -0.597,
+    "heTest": -0.562,
+    "corr": -0.286,
+    "missPer100": 1.54,
+    "falsePer100": 1.54
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "portfolio",
+   "id": "DDN",
+   "city": "Dehradun",
+   "events": 13134,
+   "layer": [
+    0.12305,
+    0.27252
+   ],
+   "point": {
+    "he": 0.428,
+    "heTest": 0.511,
+    "corr": 0.44,
+    "missPer100": 0.77,
+    "falsePer100": 0.77
+   },
+   "station": {
+    "he": 0.58,
+    "heTest": 0.6,
+    "corr": 0.568,
+    "missPer100": 0.64,
+    "falsePer100": 0.64
+   },
+   "ml": {
+    "he": 0.742,
+    "heTest": 0.757,
+    "corr": 0.728,
+    "missPer100": 0.51,
+    "falsePer100": 0.51
+   },
+   "box": {
+    "he": -0.535,
+    "heTest": -0.41,
+    "corr": -0.245,
+    "missPer100": 1.44,
+    "falsePer100": 1.44
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "composite",
+   "id": "SXR",
+   "city": "Srinagar",
+   "events": 27052,
+   "layer": [
+    0.05767,
+    0.13725
+   ],
+   "point": {
+    "he": 0.169,
+    "heTest": 0.024,
+    "corr": 0.243,
+    "missPer100": 0.98,
+    "falsePer100": 0.98
+   },
+   "station": {
+    "he": 0.727,
+    "heTest": 0.697,
+    "corr": 0.704,
+    "missPer100": 0.48,
+    "falsePer100": 0.48
+   },
+   "ml": {
+    "he": 0.752,
+    "heTest": 0.712,
+    "corr": 0.734,
+    "missPer100": 0.47,
+    "falsePer100": 0.47
+   },
+   "box": {
+    "he": -0.614,
+    "heTest": -0.724,
+    "corr": -0.286,
+    "missPer100": 1.55,
+    "falsePer100": 1.55
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "portfolio",
+   "id": "SXR",
+   "city": "Srinagar",
+   "events": 27052,
+   "layer": [
+    0.10508,
+    0.2156
+   ],
+   "point": {
+    "he": 0.288,
+    "heTest": 0.344,
+    "corr": 0.357,
+    "missPer100": 0.84,
+    "falsePer100": 0.84
+   },
+   "station": {
+    "he": 0.394,
+    "heTest": 0.385,
+    "corr": 0.45,
+    "missPer100": 0.8,
+    "falsePer100": 0.8
+   },
+   "ml": {
+    "he": 0.662,
+    "heTest": 0.657,
+    "corr": 0.669,
+    "missPer100": 0.58,
+    "falsePer100": 0.58
+   },
+   "box": {
+    "he": -0.621,
+    "heTest": -0.637,
+    "corr": -0.259,
+    "missPer100": 1.44,
+    "falsePer100": 1.44
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "composite",
+   "id": "PAT",
+   "city": "Patna",
+   "events": 8049,
+   "layer": [
+    0.00383,
+    0.01288
+   ],
+   "point": {
+    "he": -0.183,
+    "heTest": -0.126,
+    "corr": 0.055,
+    "missPer100": 1.4,
+    "falsePer100": 1.4
+   },
+   "station": {
+    "he": 0.514,
+    "heTest": 0.44,
+    "corr": 0.529,
+    "missPer100": 0.66,
+    "falsePer100": 0.66
+   },
+   "ml": {
+    "he": 0.398,
+    "heTest": 0.378,
+    "corr": 0.45,
+    "missPer100": 0.77,
+    "falsePer100": 0.77
+   },
+   "box": {
+    "he": 0.033,
+    "heTest": 0.047,
+    "corr": 0.078,
+    "missPer100": 1.94,
+    "falsePer100": 0.03
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "portfolio",
+   "id": "PAT",
+   "city": "Patna",
+   "events": 8049,
+   "layer": [
+    0.01288,
+    0.02765
+   ],
+   "point": {
+    "he": -0.094,
+    "heTest": 0.005,
+    "corr": 0.076,
+    "missPer100": 1.31,
+    "falsePer100": 1.31
+   },
+   "station": {
+    "he": 0.265,
+    "heTest": 0.291,
+    "corr": 0.325,
+    "missPer100": 0.9,
+    "falsePer100": 0.9
+   },
+   "ml": {
+    "he": 0.339,
+    "heTest": 0.399,
+    "corr": 0.38,
+    "missPer100": 0.83,
+    "falsePer100": 0.83
+   },
+   "box": {
+    "he": 0.059,
+    "heTest": 0.061,
+    "corr": 0.202,
+    "missPer100": 1.93,
+    "falsePer100": 0.01
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "composite",
+   "id": "AMD",
+   "city": "Ahmedabad",
+   "events": 3331,
+   "layer": [
+    0.00001,
+    0.00044
+   ],
+   "point": {
+    "he": 0.824,
+    "heTest": 0.817,
+    "corr": 0.85,
+    "missPer100": 1.04,
+    "falsePer100": 0.01
+   },
+   "station": {
+    "he": 0.909,
+    "heTest": 0.934,
+    "corr": 0.919,
+    "missPer100": 0.86,
+    "falsePer100": 0
+   },
+   "ml": {
+    "he": 0.915,
+    "heTest": 0.929,
+    "corr": 0.932,
+    "missPer100": 0.21,
+    "falsePer100": 0.21
+   },
+   "box": {
+    "he": 0.117,
+    "heTest": 0.101,
+    "corr": 0.3,
+    "missPer100": 1.92,
+    "falsePer100": 0
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "portfolio",
+   "id": "AMD",
+   "city": "Ahmedabad",
+   "events": 3331,
+   "layer": [
+    0.00026,
+    0.00407
+   ],
+   "point": {
+    "he": 0.859,
+    "heTest": 0.863,
+    "corr": 0.881,
+    "missPer100": 1.05,
+    "falsePer100": 0.01
+   },
+   "station": {
+    "he": 0.912,
+    "heTest": 0.916,
+    "corr": 0.923,
+    "missPer100": 0.9,
+    "falsePer100": 0
+   },
+   "ml": {
+    "he": 0.936,
+    "heTest": 0.934,
+    "corr": 0.941,
+    "missPer100": 0.19,
+    "falsePer100": 0.19
+   },
+   "box": {
+    "he": 0.114,
+    "heTest": 0.096,
+    "corr": 0.297,
+    "missPer100": 1.92,
+    "falsePer100": 0
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "composite",
+   "id": "BOM",
+   "city": "Mumbai",
+   "events": 3029,
+   "layer": [
+    0.00001,
+    0.00096
+   ],
+   "point": {
+    "he": 0.899,
+    "heTest": 0.877,
+    "corr": 0.915,
+    "missPer100": 0.92,
+    "falsePer100": 0.01
+   },
+   "station": {
+    "he": 0.948,
+    "heTest": 0.958,
+    "corr": 0.958,
+    "missPer100": 0.74,
+    "falsePer100": 0
+   },
+   "ml": {
+    "he": 0.94,
+    "heTest": 0.939,
+    "corr": 0.959,
+    "missPer100": 0.18,
+    "falsePer100": 0.18
+   },
+   "box": {
+    "he": 0.175,
+    "heTest": 0.249,
+    "corr": 0.382,
+    "missPer100": 1.84,
+    "falsePer100": 0
+   }
+  },
+  {
+   "gmpe": "india",
+   "lossModel": "portfolio",
+   "id": "BOM",
+   "city": "Mumbai",
+   "events": 3029,
+   "layer": [
+    0.00022,
+    0.00731
+   ],
+   "point": {
+    "he": 0.916,
+    "heTest": 0.92,
+    "corr": 0.927,
+    "missPer100": 0.92,
+    "falsePer100": 0.01
+   },
+   "station": {
+    "he": 0.951,
+    "heTest": 0.952,
+    "corr": 0.957,
+    "missPer100": 0.77,
+    "falsePer100": 0.01
+   },
+   "ml": {
+    "he": 0.961,
+    "heTest": 0.962,
+    "corr": 0.967,
+    "missPer100": 0.21,
+    "falsePer100": 0.21
+   },
+   "box": {
+    "he": 0.17,
+    "heTest": 0.233,
+    "corr": 0.377,
+    "missPer100": 1.84,
+    "falsePer100": 0
+   }
+  }
+ ]
+}

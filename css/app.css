@@ -197,3 +197,7 @@ button.pri { background: var(--accent); border-color: var(--accent); color: #fff
   .fig { height: 240px; }
 }
 @media (prefers-reduced-motion: reduce) { .dot.live { animation: none; } }
+.hd-ctl { display: flex; flex-wrap: wrap; gap: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.facts { padding-left: 18px; margin: 0 0 10px; } .facts li { margin-bottom: 8px; }
+#tab-research table { font-size: 13px; }

@@ -1,0 +1,74 @@
+{
+ "generated": "2026-12-03T15:00:55.225Z",
+ "data": {
+  "source": "USGS ComCat via data/catalogue.csv",
+  "mc": 5,
+  "train": [
+   "1975-01-04",
+   "2015-12-31"
+  ],
+  "test": [
+   "2016-01-01",
+   "2026-11-30"
+  ],
+  "nTrain": 3055,
+  "nTest": 710,
+  "bDeclustered": 0.997
+ },
+ "etas": {
+  "nu": 0.1003,
+  "K": 0.02297,
+  "alpha": 1.153,
+  "c": 0.007439,
+  "p": 1,
+  "nuPerYear": 36.65,
+  "branching": 0.604,
+  "llTrain": -45609
+ },
+ "rj": {
+  "K": 0.021379620895022326,
+  "alpha": 2.0953524346245818,
+  "c": 0.05,
+  "p": 1.08,
+  "nuPerYear": 36.4,
+  "llTrain": -46247.4
+ },
+ "poisson": {
+  "nuPerYear": 74.58,
+  "llTrain": -52773.1
+ },
+ "test": {
+  "etas": {
+   "ll": -11189.5,
+   "expected": 744.3,
+   "observed": 710,
+   "gainPerEvent": 2.06
+  },
+  "rj": {
+   "ll": -11310.8,
+   "expected": 923.9,
+   "observed": 710,
+   "gainPerEvent": 1.89
+  },
+  "poisson": {
+   "ll": -12652.4,
+   "expected": 813.9,
+   "observed": 710,
+   "gainPerEvent": 0
+  }
+ },
+ "pricing": {
+  "a": -1.236,
+  "b": 0.5005,
+  "c": 0.007439,
+  "p": 1,
+  "n": 0.6043,
+  "bgr": 0.9969
+ },
+ "aic": {
+  "etas": 91227.9,
+  "rj": 92496.8,
+  "poisson": 105548.2
+ },
+ "seconds": 0.8
+}
