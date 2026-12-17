@@ -134,12 +134,12 @@ export function createLab(ctx) {
       if (rsLoading) return; rsLoading = true;
       try {
         const get = async (f) => { const r = await fetch('data/' + f); if (!r.ok) throw new Error(f); return r.json(); };
-        const [gm, etas, bt] = await Promise.all([get('gmpe_compare.json'), get('etas_fit.json'), get('backtest.json')]);
-        RS = { gm, etas, bt };
+        const [gm, etas, bt, sm, lt, rf] = await Promise.all(['gmpe_compare.json', 'etas_fit.json', 'backtest.json', 'gmpe_residuals.json', 'logic_tree.json', 'retrofit_study.json'].map(get));
+        RS = { gm, etas, bt, sm, lt, rf };
       } catch (e) { $('rsOut').innerHTML = `<p class="down">Could not load the research results (${esc(e.message)}).</p>`; rsLoading = false; return; }
       rsLoading = false;
     }
-    const { gm, etas, bt } = RS, g3 = (v) => v.toFixed(3);
+    const { gm, etas, bt, sm, lt, rf } = RS, g3 = (v) => v.toFixed(3), sg = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
     const cfgName = { 'generic-rj': 'Generic GMPE · RJ', 'generic-etas': 'Generic GMPE · ETAS', 'india-rj': 'Indian GMPEs · RJ', 'india-etas': 'Indian GMPEs · ETAS' };
     const p = bt.replays.find((r) => r.id === rsReplay) || bt.replays[0];
     const main = p.mainshock, mDay = main ? Math.round((Date.parse(main.t) - Date.parse(p.start)) / 864e5) : null;
@@ -166,6 +166,18 @@ export function createLab(ctx) {
         <div class="fig" id="rsChart"></div><div id="rsLegend"></div>
         ${T(['Model', 'Day before', 'Day after', '7 days after', 'Low', 'End', 'Written down', 'Max index / attach', 'Peak 30-day uplift'], Object.entries(p.results).map(([k, bs]) => { const b = bs.find((x) => x.id === p.focus); return [cfgName[k], b.pre.toFixed(1), b.post1d.toFixed(1), b.post7d.toFixed(1), b.low.toFixed(1), b.end.toFixed(1), pct(b.writedown, 0), b.maxIndexOverA.toFixed(2), b.peakUplift30d >= 10 ? '×' + Math.round(b.peakUplift30d + 1) : pct(b.peakUplift30d, 0)]; }))}
       </section>
+      <div class="lab-grid" style="margin-top:16px">
+        <section class="card"><div class="card-hd"><h2>5 · Ground motion against ${sm.nRecords} recorded PGAs</h2></div>
+          <p class="small">Instrumental records from ${sm.nEvents} M5.5+ earthquakes (USGS ShakeMap station lists, within 300 km). Bias is the mean ln(recorded / predicted) after correcting records to Vs30 760 m/s.</p>
+          ${T(['Model', 'Bias, all', 'Bias, M≥6.5', 'LLH (bits)'], [['Generic placeholder', 'generic'], ['Indian GMPEs', 'india'], ['Indian, recalibrated (LOEO)', 'cal']].map(([lab, k]) => k === 'cal' ? [lab, sg(sm.calibration.loeo.india.mean), sg(sm.calibration.loeo.india.meanLarge), sm.calibration.loeo.india.llh.toFixed(2)] : [lab, sg(sm.subsets.all.models[k].bias), sg(sm.subsets.large.models[k].bias), sm.subsets.all.models[k].llh.toFixed(2)]))}
+          <p class="small muted">The Indian models are unbiased for the great earthquakes that trigger bonds but over-predict M5.5–6.4 shaking about ${Math.round(Math.exp(-sm.subsets.all.models.india.bias))}-fold. The recalibrated model (choose it in Settings) is scored leaving each earthquake out in turn.</p>
+        </section>
+        <section class="card"><div class="card-hd"><h2>6 · Price uncertainty and retrofit</h2></div>
+          <p class="small">A ${lt.nBranches}-branch logic tree re-prices the issued contracts: book spread ${bp(lt.book.base)} at issue, ${bp(lt.book.p5)}–${bp(lt.book.p95)} (5–95%). The background-rate floor explains ${pct(lt.varShare[0].share, 0)} of the variance.</p>
+          ${T(['City', 'Spread range', 'Retrofit break-even'], lt.bonds.map((b, i) => [esc(b.city), `${bp(b.spread.p5)}–${bp(b.spread.p95)}`, pct(rf.models.indiacal.cities[i].breakEven8.p50, 2)]))}
+          <p class="small muted">Break-even: the most a retrofit of a pre-2016 RC building can cost (share of its value, 8%, 50 years, direct losses only) and still pay for itself, with recalibrated ground motion. Full analysis in the <a href="paper.html">research paper</a>.</p>
+        </section>
+      </div>
       <section class="card" style="margin-top:16px"><div class="card-hd"><h2>4 · How real cat bonds traded after real quakes</h2></div>
         <ul class="small facts">
           <li><b>Tohoku 2011, Muteki Ltd (US$300m, parametric).</b> Notes fell sharply in secondary trading; Moody's cut them from Ba2 to C at the end of March and the total loss was confirmed in May (index 1,815 against attachment 984 and exhaustion 1,400). Of ten cat bonds worth US$1.7bn exposed to the quake, Muteki was the only total loss. <a href="https://www.artemis.bm/blog/2011/05/07/muteki-ltd-catastrophe-bond-triggered-by-japan-earthquake-confirmed-as-total-loss/" rel="noopener">Artemis</a></li>

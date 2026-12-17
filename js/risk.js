@@ -117,35 +117,62 @@ export function bldgMdr(pga, mult) {
 // Trigger indices and simulated "true" loss ratio for each synthetic event near a site.
 // lossModel 'composite': one city-wide vulnerability curve on nine exposure points.
 // lossModel 'portfolio': building-by-building loss of a synthetic RC portfolio.
-export function siteEvents(set, site, { boxKm = 100, seed = 11, rmax = 300, lossModel = 'composite' } = {}) {
+// truth: ground-motion model that generates the shaking buildings and stations actually feel (defaults to
+// the contract model). The point index always uses the contract (active) model, so truth != active measures
+// the basis risk of a mis-specified index GMPE.
+export function siteEvents(set, site, { boxKm = 100, seed = 11, rmax = 300, lossModel = 'composite', truth } = {}) {
+  const T = truth || H.getGMPE();
   const r = rng(seed), pts = exposure(site), out = [];
   const pf = lossModel === 'portfolio' ? portfolio(site) : null;
   const stations = [0, 2, 4, 6].map((j) => pts[j]);
   for (const e of set.events) {
     const d0 = H.distKm(e.lat, e.lon, site.lat, site.lon); if (d0 > rmax) continue;
-    const muC = H.gm(e.mag, d0, e.depth, e.lat, e.lon), point = Math.exp(muC);
+    const point = Math.exp(H.gm(e.mag, d0, e.depth, e.lat, e.lon)), muC = H.gm(e.mag, d0, e.depth, e.lat, e.lon, T);
     // Shaking shares the event term; total sigma split between-event 0.54 / within-event 0.84
     // (0.35 / 0.55 of 0.65 for the generic model).
-    const sg = H.gmSigma(e.lat, e.lon), eta = 0.54 * sg * gauss(r), sw = 0.84 * sg;
-    const st = stations.map((p) => Math.exp(H.gm(e.mag, H.distKm(e.lat, e.lon, p.lat, p.lon), e.depth, e.lat, e.lon) + eta + sw * gauss(r)));
+    const sg = H.gmSigma(e.lat, e.lon, T), eta = 0.54 * sg * gauss(r), sw = 0.84 * sg;
+    const st = stations.map((p) => Math.exp(H.gm(e.mag, H.distKm(e.lat, e.lon, p.lat, p.lon), e.depth, e.lat, e.lon, T) + eta + sw * gauss(r)));
     let loss = 0;
     if (pf) {
       if (muC + eta + 3 * sw > Math.log(0.02)) {
         for (const q of pf.B) {
-          const sa = Math.exp(H.gm(e.mag, H.distKm(e.lat, e.lon, q.lat, q.lon), e.depth, e.lat, e.lon) + eta + sw * gauss(r)) * FRAG.amp[q.soil];
+          const sa = Math.exp(H.gm(e.mag, H.distKm(e.lat, e.lon, q.lat, q.lon), e.depth, e.lat, e.lon, T) + eta + sw * gauss(r)) * FRAG.amp[q.soil];
           loss += q.value * bldgMdr(Math.min(sa, 3), q.mult);
         }
         loss /= pf.value;
       }
     } else {
       pts.forEach((p, j) => {
-        const sa = j % 2 === 0 && j <= 6 ? st[j / 2] : Math.exp(H.gm(e.mag, H.distKm(e.lat, e.lon, p.lat, p.lon), e.depth, e.lat, e.lon) + eta + sw * gauss(r));
+        const sa = j % 2 === 0 && j <= 6 ? st[j / 2] : Math.exp(H.gm(e.mag, H.distKm(e.lat, e.lon, p.lat, p.lon), e.depth, e.lat, e.lon, T) + eta + sw * gauss(r));
         loss += p.w * mdr(sa);
       });
     }
     out.push({ e, d0, point, st, station: st.reduce((a, v) => a + v, 0) / 4, box: d0 <= boxKm ? e.mag : 0, loss });
   }
   return out;
+}
+
+// ---------- retrofit (Topic B) ----------
+// Annual losses of a city's RC portfolio as built and after retrofitting every pre-2016 building to
+// current-code fragility (its era multiplier raised to that of post-2016 buildings). Both states see
+// the same simulated shaking (common random numbers), so the loss difference has little Monte Carlo noise.
+export const retrofitMult = (q) => (q.era < 2 ? q.mult * (FRAG.era[2] / FRAG.era[q.era]) : q.mult);
+export function retrofitLosses(set, site, { seed = 13, rmax = 300, pf = portfolio(site) } = {}) {
+  const r = rng(seed), nB = pf.B.length, Y = set.years;
+  const asIs = new Float64Array(nB), retro = new Float64Array(nB), yAsIs = new Float64Array(Y), yRetro = new Float64Array(Y);
+  const rm = pf.B.map(retrofitMult);
+  for (const e of set.events) {
+    const d0 = H.distKm(e.lat, e.lon, site.lat, site.lon); if (d0 > rmax) continue;
+    const muC = H.gm(e.mag, d0, e.depth, e.lat, e.lon), sg = H.gmSigma(e.lat, e.lon), eta = 0.54 * sg * gauss(r), sw = 0.84 * sg;
+    if (muC + eta + 3 * sw < Math.log(0.02)) continue;
+    pf.B.forEach((q, i) => {
+      const sa = Math.min(3, Math.exp(H.gm(e.mag, H.distKm(e.lat, e.lon, q.lat, q.lon), e.depth, e.lat, e.lon) + eta + sw * gauss(r)) * FRAG.amp[q.soil]);
+      const l0 = q.value * bldgMdr(sa, q.mult), l1 = q.value * bldgMdr(sa, rm[i]);
+      asIs[i] += l0; retro[i] += l1; yAsIs[e.year] += l0; yRetro[e.year] += l1;
+    });
+  }
+  for (let i = 0; i < nB; i++) { asIs[i] /= Y; retro[i] /= Y; }
+  return { pf, eal: asIs, ealRetro: retro, yAsIs, yRetro, years: Y };
 }
 
 // Ordinary least squares via normal equations (small k), with a ridge for stability.

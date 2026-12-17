@@ -1,4 +1,8 @@
-# Research notes: four extensions for the SOP
+# Research notes
+
+The final results are written up in the research paper (`paper.html`, `paper.pdf`). Sections 1–6 below are the phase-2 notes; sections 7–10 summarise the final phase.
+
+## Phase 2: four extensions for the SOP
 
 These notes cover the four extensions listed in the README: an ETAS fit, published Indian GMPEs, a building-portfolio loss model and a backtest of every replay. Each result can be regenerated from the bundled USGS snapshot:
 
@@ -200,6 +204,35 @@ Mean held-out hedge effectiveness over the nine bonds (20,000 simulated years pe
 1. **High-hazard cities are priced by data; low-hazard cities are priced by assumptions.** Guwahati's spread stays within ±6% under every change. Mumbai's moves by a factor of four with the background-rate floor alone, an assumption about earthquakes the 50-year catalogue has never recorded nearby. For Mumbai, Ahmedabad and Patna, the floor and smoothing choices need their own justification, for example from the BIS IS 1893 zone map or the NDMA probabilistic hazard map.
 2. **Mmax barely matters** (±1%) for 2%/yr triggers. The attachment layer is driven by frequent M5–7 events, not the rare largest ones.
 3. **The trigger floor is a design choice that acts like a pricing assumption.** For Mumbai, moving it from 0.01 g to 0.03 g cuts the spread from 294 to 114 bp. It should be set from the damage threshold of the exposed buildings, not chosen for convenience.
+
+## 7. Ground-motion models against recorded PGA
+
+`scripts/fetch_strong_motion.mjs` downloads USGS ShakeMap station lists for every M ≥ 5.5 event since 2000 in 6–38°N, 66–98°E (311 events) and keeps instrumental, unflagged PGA within 300 km rupture distance: **86 records from 38 earthquakes** (`data/strong_motion.json`). `scripts/gmpe_residuals.mjs` corrects records to Vs30 760 m/s (Boore et al. 2014 linear term), splits residuals into bias, τ and φ (Abrahamson & Youngs 1992) and scores models with LLH (Scherbaum et al. 2009).
+
+| Records | Model | Bias (ln) | φ | LLH (bits) |
+|---|---|---|---|---|
+| All (86) | Generic | −1.13 ± 0.15 | 0.70 | 3.95 |
+| All (86) | Indian GMPEs | −1.87 ± 0.19 | 0.75 | 6.28 |
+| All, leave-one-event-out | Indian, recalibrated | −0.03 | – | 2.35 |
+| M ≥ 6.5 (30) | Generic | −0.19 ± 0.17 | 0.63 | 1.62 |
+| M ≥ 6.5 (30) | Indian GMPEs | −0.10 ± 0.14 | 0.75 | 2.12 |
+| M ≥ 6.5 (30) | Indian, rupture distance | −0.39 ± 0.11 | 0.52 | 1.81 |
+
+Recalibration: δ = −1.94 + 1.16 (M − 6) + 0.09 ln(R/100), M clamped to 5.5–7.8. It is available in the app as "Indian GMPEs recalibrated to recorded PGA" (σ = 0.94, measured).
+
+## 8. Logic tree for the issued contracts
+
+`scripts/logic_tree.mjs` holds A, E and the index formula fixed and re-prices them under 729 hazard branches (background floor, smoothing, b, Mmax, catalogue window, index revision σ). Book spread: 229 bp at issue, mean 279 bp, 5–95% 166–445 bp. Variance shares: floor 79%, index σ 8%, smoothing 6%, catalogue window 4%, b 2%, Mmax 0%. Delhi, Srinagar and Ahmedabad are underpriced under 64–73% of the weight.
+
+The same script measures index-vs-shaking disagreement with the residual σ: an epicentral index misses 76% of true exceedances of the attachment and 40% of its payouts coincide with sub-attachment shaking; a rupture-distance index misses 63%.
+
+## 9. Basis risk with a mis-specified index
+
+`scripts/basis_study.mjs` adds a configuration with the index from the published Indian GMPEs and shaking from the recalibrated model. Mean held-out hedge effectiveness (city curve / RC portfolio): point −38% / −27%, station 55% / 46%, ML 51% / 59%, box −13% / −7%. In Ahmedabad and Mumbai the ML index has very few training events: it degenerates to zero in Mumbai and is unstable across seeds in Ahmedabad (24% ± 32%).
+
+## 10. Retrofit versus risk transfer (Topic B)
+
+`scripts/retrofit_study.mjs` retrofits every pre-2016 building to post-2016 fragility and simulates both states on the same shaking (20,000 years). With recalibrated ground motion: EAL 0.03–2.78‰ of value per year, cut 35–48% by retrofit; median break-even retrofit cost 0.02–1.77% of value (8%, 50 years, direct losses only; maximum 4.9%, Imphal); layer expected loss down 29–44%. With the published GMPEs the median break-even is 8–41% in the north-eastern and Himalayan cities. Retrofit there must be justified by life safety, not direct losses.
 
 ## Limits
 

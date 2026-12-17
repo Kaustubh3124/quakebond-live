@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuakeBond Research Paper</title>
+<meta name="description" content="Research paper: parametric earthquake catastrophe bonds for Indian cities, with ground-motion models tested on recorded data, fitted ETAS clustering, logic-tree pricing uncertainty, trigger basis risk and a retrofit cost-benefit comparison.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/article.css">
+</head>
+<body>
+<nav class="top" aria-label="Site"><div class="top-in">
+  <a class="brand" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13h5l2-6 4 12 3-9 2 3h6"/></svg>QuakeBond Live</a>
+  <a href="./">Live app</a><a href="paper.html" aria-current="page">Paper</a><a href="paper.pdf">PDF</a><a href="report.html">Technical report</a><a href="journey.html">How I built it</a><a href="https://github.com/Kaustubh3124/quakebond-live">Code</a>
+</div></nav>
+<main class="doc">
+<p class="kicker">Research paper · SOP Topics A and B · December 2026</p>
+<h1>Parametric earthquake catastrophe bonds for Indian cities: testing the trigger against recorded ground motion, pricing under model uncertainty, and weighing risk transfer against retrofit</h1>
+<p class="meta">Prepared for supervisor review · Live model: <a href="./">kaustubh3124.github.io/quakebond-live</a> · Code, data and tests: <a href="https://github.com/Kaustubh3124/quakebond-live">github.com/Kaustubh3124/quakebond-live</a></p>
+
+<div class="box abstract">
+  <h3>Abstract</h3>
+  <p>India has never issued an earthquake catastrophe bond, though its cities carry large seismic risk. This paper builds an open, browser-based model that prices nine hypothetical parametric bonds on Indian cities from the live USGS catalogue, and then asks how far the model's key inputs can be trusted. Five findings follow.</p>
+  <ul>
+    <li><b>Ground motion.</b> I tested the published Indian ground-motion models (Sharma et al. 2009; Raghukanth &amp; Iyengar 2007) against 86 instrumental PGA records from 38 earthquakes (USGS ShakeMap, 2001–2026).
+      <ul>
+        <li>For the M ≥ 6.5 events that drive bond payouts, they are unbiased within sampling error (−0.10 ± 0.14 ln units).</li>
+        <li>For M5.5–6.4 they over-predict by a factor of about 6.5.</li>
+        <li>A two-parameter magnitude correction, checked by leaving one event out at a time, cuts the log-likelihood score from 6.3 to 2.3 bits per record.</li>
+      </ul>
+    </li>
+    <li><b>Aftershocks.</b> A space-time ETAS model fitted to the regional catalogue out-forecasts the generic Reasenberg–Jones model on ten unseen years, by 122 log-likelihood units.</li>
+    <li><b>Pricing uncertainty.</b> A 729-branch logic tree, holding each bond's contract terms fixed, puts the book's fair spread at 166–445 bp (5–95%) against 229 bp at issue. The background-rate floor in low-seismicity regions explains 79% of the variance.</li>
+    <li><b>Basis risk.</b> Against a simulated building portfolio, a regression index on four strong-motion stations hedges best in every city. When the contract's ground-motion model is wrong in the way the data show, a point-PGA trigger hedges worse than no trigger at all (held-out hedge effectiveness −27% to −38%), while station-based triggers keep 46–59%.</li>
+    <li><b>Retrofit (Topic B).</b> With the recalibrated ground motion, retrofitting pre-2016 RC buildings to current-code fragility cuts expected annual loss by about 40%. Counting direct building losses only, it would pay for itself only if it cost under 0.02–1.8% of building value (city medians). The published models would put that break-even about 20 times higher in the Himalayan and north-eastern cities.</li>
+  </ul>
+  <p>The economics of both risk transfer and retrofit therefore hinge on ground-motion calibration, and the paper ends with concrete design recommendations for an Indian parametric bond.</p>
+  <p class="cap" style="margin:8px 0 0"><b>Keywords:</b> catastrophe bonds · parametric triggers · basis risk · ground-motion models · ETAS · logic tree · seismic retrofit · India</p>
+</div>
+
+<h2>Contents</h2>
+<ol class="toc">
+  <li><a href="#intro">Introduction</a></li><li><a href="#data">Data</a></li><li><a href="#methods">Methods</a></li>
+  <li><a href="#r-gm">Results: ground motion vs records</a></li><li><a href="#r-etas">Results: aftershock clustering</a></li><li><a href="#r-lt">Results: pricing uncertainty</a></li>
+  <li><a href="#r-basis">Results: trigger basis risk</a></li><li><a href="#r-retro">Results: retrofit vs risk transfer</a></li><li><a href="#r-bt">Results: backtest</a></li>
+  <li><a href="#disc">Discussion and recommendations</a></li><li><a href="#limits">Limitations</a></li><li><a href="#concl">Conclusions</a></li><li><a href="#refs">References</a></li>
+</ol>
+
+<h2 id="intro">1. Introduction</h2>
+<p>A parametric catastrophe bond pays investors' principal to a sponsor when a physical index, such as the modelled peak ground acceleration (PGA) at a city, crosses agreed levels. Sovereigns have used parametric earthquake bonds through the World Bank (Mexico, Chile, Peru, Colombia, the Philippines), because they pay within weeks and need no loss adjustment. Their weakness is <i>basis risk</i>: the index can miss a damaging event or pay for a harmless one (Franco 2010; Goda 2013). As of this writing, India has not issued one.</p>
+<p>Pricing such a bond requires a chain of models: seismicity rates, ground motion, aftershock clustering, and a link from the index to real losses. Each link is uncertain, and for India several links are usually taken from other regions. This paper builds that chain openly and then tests each link against data. It makes five contributions:</p>
+<ol>
+  <li><b>A live pricing model.</b> It runs entirely in the browser on the USGS real-time feed and re-marks nine hypothetical bonds as earthquakes occur.</li>
+  <li><b>A test of the Indian ground-motion models</b> against recorded PGA, with a cross-validated recalibration. This is, to my knowledge, the first such test aimed at a cat bond trigger.</li>
+  <li><b>A fitted ETAS clustering model</b> with a parameter-recovery study and an out-of-sample forecast test.</li>
+  <li><b>A logic tree that separates two kinds of uncertainty.</b> Uncertainty in payout <i>frequency</i> (hazard) is kept apart from uncertainty in the <i>index-to-loss link</i> (basis risk). The paper argues that under a modelled-index trigger, ground-motion error belongs to the second kind.</li>
+  <li><b>A retrofit cost-benefit analysis (SOP Topic B)</b> on the same building portfolio and hazard as the bonds, so that risk transfer and risk reduction are compared on one footing.</li>
+</ol>
+
+<h2 id="data">2. Data</h2>
+<h3>2.1 Earthquake catalogue</h3>
+<p>The catalogue is USGS ComCat for 5–40°N, 60–100°E: all M ≥ 5.0 events since 1975, plus M ≥ 4.5 for the last six years. It is bundled as a weekly-refreshed snapshot and topped up live in the browser. About 3,650 M ≥ 5 events precede the 1 July 2025 issue date. Gardner–Knopoff declustering leaves about 1,790 mainshocks, with an Aki–Utsu b-value of 1.03 ± 0.02. Magnitude types (mb, Ms, Mw) are mixed and not homogenised.</p>
+<h3>2.2 Strong-motion records</h3>
+<p>I queried every M ≥ 5.5 event since 2000 in 6–38°N, 66–98°E that has a USGS ShakeMap (311 events). From each ShakeMap station list I kept only instrumental (<i>seismic</i>) stations, dropped amplitudes that ShakeMap flags as outliers, and kept records within 300 km rupture distance, the range that matters for the triggers. That leaves <b>86 PGA records from 38 earthquakes</b> (M5.5–7.8, 2001–2026). Each record carries ShakeMap's distances (epicentral, hypocentral, Joyner–Boore, rupture) and a Vs30 estimated from topographic slope (Wald &amp; Allen 2007).</p>
+<p>The dataset is small and uneven, and that should be said up front:</p>
+<ul>
+  <li>Three great earthquakes supply 27 records: Bhuj 2001 (14 records), Gorkha 2015 (9) and Mandalay 2025 (4).</li>
+  <li>Most moderate events have one to four distant records.</li>
+  <li>Only 14 records come from the stable peninsula, all of them from Bhuj.</li>
+</ul>
+<div data-fill="sm-events"></div>
+<p class="cap">Table 1. Earthquakes contributing the most records, and every event of M ≥ 6.5. Source: USGS ShakeMap station lists (instrumental stations only); "?" characters in USGS place names removed.</p>
+
+<h2 id="methods">3. Methods</h2>
+<h3>3.1 Hazard and trigger</h3>
+<p><b>Hazard.</b> Declustered mainshocks are smoothed onto a 0.2° grid with a 50 km Gaussian kernel (Frankel 1995), plus a uniform floor of 5% of the mean rate. Each cell carries a truncated Gutenberg–Richter distribution, with Mmax 8.6 on Himalayan, Indo-Burman and Tibetan sources and 7.8 in the stable interior.</p>
+<p><b>Index.</b> A bond's index is the median PGA at the city centre, computed from the USGS magnitude and location with a ground-motion model written into the contract. The default is Sharma et al. (2009) for active sources and Raghukanth &amp; Iyengar (2007) for the peninsula, at Vs30 760 m/s. A lognormal revision term (σ = 0.25) represents later changes to the reported magnitude and location. Only M ≥ 5 events count.</p>
+<p><b>Trigger and price.</b> Attachment A and exhaustion E are set at 2% and 0.5% annual exceedance, with A ≥ 0.02 g, and the payout is linear between them. The bond is valued with a risk-neutral survival measure, θ·λ(t), where θ = 3 makes the spread three times the expected loss. Each bond is issued at par.</p>
+<p class="eq">price = Σ coupon·D(t)·exp(−θ∫λ) + 100·D(T)·exp(−θ∫λ)</p>
+
+<h3>3.2 Aftershock clustering</h3>
+<p>Each M ≥ 5 event of the last five years adds a decaying payout intensity, spread over its rupture length (Wells &amp; Coppersmith 1994). Its parameters come from a space-time ETAS model (Ogata 1998) fitted by maximum likelihood to the raw 1975–2015 catalogue, with standard errors from the observed information matrix. The model is tested on 2016–2026 events.</p>
+<p class="eq">λ(t,x) = ν·u(x) + Σ K·e^{α(Mⱼ−5)}·(t−tⱼ+c)^−p·f(x−xⱼ)</p>
+
+<h3>3.3 Testing ground motion against records</h3>
+<p><b>Residuals.</b> For each record, the residual is ln(recorded PGA) − ln(predicted PGA). The prediction uses exactly the code path that sets bond prices: epicentral distance and depth, with Joyner–Boore distance approximated inside the Indian model. Recorded values are first corrected to Vs30 760 m/s with the linear PGA site term of Boore et al. (2014): ln F = −0.6 ln(min(Vs30, 1500)/760).</p>
+<p><b>Splitting the scatter.</b> Residuals are split into a mean bias, a between-event term (τ) and a within-event term (φ) with the random-effects algorithm of Abrahamson &amp; Youngs (1992).</p>
+<p><b>Scoring.</b> Models are ranked by the log-likelihood score LLH of Scherbaum et al. (2009): the average number of bits needed to encode a record under the model's own published σ. Lower is better, and 2<sup>−LLH</sup> gives data-driven logic-tree weights. I also refit with ShakeMap's recorded finite-fault distances (Rrup, Rjb) to see what an index aware of rupture geometry would gain.</p>
+<p><b>Recalibration.</b> I fit δ(M, R) = c₀ + c₁(M − 6) + c₂ ln(R/100) in two stages: c₂ from the within-event residuals, then c₀ and c₁ by weighted least squares on the event means. Magnitude is clamped to 5.5–7.8 and distance to 10–300 km. The out-of-sample skill of the correction is scored by leaving one earthquake out at a time (LOEO). The recalibrated model is available in the app as "Indian GMPEs recalibrated to recorded PGA". Its σ (0.94) is the total residual σ measured on the records.</p>
+
+<h3>3.4 Logic tree for payout frequency</h3>
+<p>The contract fixes A, E and the index formula. What investors cannot know is how often that index will cross A. I enumerate 729 branches (3<sup>6</sup>) and, for each, rebuild the hazard and re-price the <i>same</i> contract terms. The six branch sets are:</p>
+<ul>
+  <li>background floor (1, 5, 15%);</li>
+  <li>smoothing kernel (30, 50, 75 km);</li>
+  <li>b-value (fitted ± 0.1);</li>
+  <li>Mmax (± 0.3);</li>
+  <li>catalogue window (full, from 1990, from 2000);</li>
+  <li>index revision σ (0.15, 0.25, 0.35).</li>
+</ul>
+<p>Weights are 0.25/0.5/0.25, or 0.2/0.6/0.2 for b and Mmax. These are judgement weights, as is usual in hazard logic trees (Bommer &amp; Scherbaum 2008).</p>
+<p>Ground motion is deliberately <i>not</i> a branch. Under a modelled-index trigger, the GMPE is part of the contract: if it is wrong, the index still fires exactly as modelled, and the error shows up as a gap between payout and damage. That gap is basis risk, and §3.5 measures it.</p>
+
+<h3>3.5 Basis risk</h3>
+<p><b>Index vs shaking.</b> Recorded motion scatters around the index median with the residual σ of §3.3. For each bond I integrate over the hazard to get three rates: the index exceeding A, true shaking exceeding A, and both together. From these I report the share of index triggers in which shaking stayed below A (false triggers) and the share of true exceedances the index missed. I do this for the epicentral index (σ from the M ≥ 6.5 Indian-model residuals) and for a rupture-distance index.</p>
+<p><b>Trigger designs.</b> 20,000-year synthetic catalogues are drawn from the hazard model (5 random seeds). Losses come from either a single city vulnerability curve or a synthetic 150-building RC portfolio. The portfolio includes code-era, height and irregularity fragility modifiers, soil amplification, and HAZUS-style damage ratios, as in the companion Seismic Risk Lab. Four triggers are calibrated to the same 2% attachment probability:</p>
+<ul>
+  <li>point PGA at the city centre;</li>
+  <li>the mean of four station PGAs;</li>
+  <li>an ML index, an OLS regression of log loss on station PGAs, magnitude and distance, trained on the first half of the years;</li>
+  <li>cat-in-a-box (magnitude within 100 km).</li>
+</ul>
+<p>Hedge effectiveness, HE = 1 − Σ(loss − payout)²/Σ loss², is scored on the held-out half. A third configuration uses the published Indian GMPEs for the contract index but generates real shaking from the recalibrated model. This is the mis-specification the records reveal.</p>
+
+<h3>3.6 Retrofit cost-benefit (Topic B)</h3>
+<p>For each city's portfolio, every pre-2016 building is retrofitted to current-code fragility: its era multiplier is raised to the post-2016 value, 1.6× the pre-2002 medians. As-built and retrofitted losses are simulated on the same shaking draws over 20,000 years. The break-even retrofit cost of a building, as a share of its value, is the present value of its reduction in expected annual loss (EAL):</p>
+<p class="eq">break-even = ΔEAL × [1 − (1 + r)^−50] / r ÷ value,   r = 8% (4% and 12% as sensitivities)</p>
+<p>I also price a risk-transfer layer fixed in rupees, attaching at the as-built 1-in-50 portfolio loss and exhausting at the 1-in-250 loss, at three times its expected loss. Its cost falls when the stock is retrofitted. Benefits count direct building damage only: no contents, downtime, injuries or deaths. Retrofit benefits are therefore understated (Smyth et al. 2004).</p>
+
+<h3>3.7 Backtest</h3>
+<p>For seven historical sequences, the book is re-issued on the eve of the mainshock using only the catalogue known then. The real USGS events are then replayed, under the generic or Indian GMPE and Reasenberg–Jones or ETAS clustering.</p>
+
+<h3>3.8 Software and testing</h3>
+<p>The model is about 2,000 lines of dependency-free JavaScript, shared by the web app, the research scripts and the tests:</p>
+<ul>
+  <li>29 unit and model tests, for example: triggers hit their target probabilities, ETAS recovers simulated parameters, the recalibration matches its data file, and retrofit never increases a loss;</li>
+  <li>8 end-to-end browser tests;</li>
+  <li>both suites run on every push before the site deploys.</li>
+</ul>
+<p>Every table and figure in this paper is drawn from the scripts' JSON output when the page loads.</p>
+
+<h2 id="r-gm">4. Results: the ground-motion models against recorded data</h2>
+<figure><div class="fig" data-fig="resid"></div><figcaption class="cap">Figure 1. Event-average residual of each earthquake against magnitude. Below about M6.5, both models predict far more shaking than was recorded; for great earthquakes the Indian models are close to unbiased. Lines: fitted correction at 100 km.</figcaption></figure>
+<div data-fill="sm-resid"></div>
+<p class="cap">Table 2. Residual statistics. Bias is the mean of ln(recorded/predicted) ± 1 s.e.; τ and φ are the between- and within-event standard deviations; σ in brackets is the model's published value. LLH is the Scherbaum et al. (2009) score in bits per record (lower is better).</p>
+<p>Three results stand out.</p>
+<ol>
+  <li><b>Great earthquakes, the events that pay bonds: both models are adequate.</b> Over the 30 records from six M ≥ 6.5 events, the Indian models' bias is −0.10 ± 0.14 ln units and the generic placeholder's is −0.19 ± 0.17. The near field at Bhuj is reproduced remarkably well: Raghukanth &amp; Iyengar predict 0.66 g at Anjar, which recorded 0.65 g. On LLH the generic model scores slightly better (1.62 vs 2.12 bits), mainly because the Indian models' published σ is too small for these records. The implied weights are 0.59 generic and 0.41 Indian.</li>
+  <li><b>Moderate earthquakes: both models over-predict heavily, and the Indian models more so.</b> Over all 86 records the Indian models' bias is −1.87 (a factor of 6.5) and the event terms climb by about one ln unit per magnitude unit (Figure 1). Mixed magnitude types (several M5.5 events are mb) and distant records explain part of this, but not a factor of six. The data say the published models scale too weakly with magnitude for this region, consistent with Sharma et al.'s small b₂ coefficient.</li>
+  <li><b>Distance from the rupture matters more than distance from the epicentre for great earthquakes.</b> Using ShakeMap's rupture distances cuts the within-event scatter for M ≥ 6.5 events by about a third (φ 0.75 → 0.52 for the Indian models, 0.63 → 0.40 for the generic). The clearest case is the Naypyidaw station in the 2025 Mandalay earthquake: 249 km from the epicentre but within 3 km of the surface projection of the rupture, it recorded 0.62 g against an epicentral prediction of 0.04 g.</li>
+</ol>
+<div data-fill="sm-cal"></div>
+<p class="cap">Table 3. Recalibration coefficients and log-likelihood scores. "LOEO" scores each earthquake's records with a correction fitted without that earthquake.</p>
+<p>The recalibration is not just in-sample curve fitting. Leaving each earthquake out in turn, the Indian models' score improves from 6.28 to 2.35 bits per record and the mean bias falls to −0.03. For M ≥ 6.5 events the LOEO bias is −0.25: the correction slightly over-corrects great earthquakes, because it is a straight line in magnitude fitted mostly to moderate events.</p>
+
+<h2 id="r-etas">5. Results: aftershock clustering</h2>
+<div data-fill="etas-test"></div>
+<p class="cap">Table 4. Forecast test on 2016–2026 events, conditional on all earlier history.</p>
+<div data-fill="etas-params"></div>
+<p class="cap">Table 5. Fitted ETAS parameters (± 1 s.e. from the observed information).</p>
+<p>The fitted ETAS model forecasts the unseen decade far better than generic Reasenberg–Jones, which over-forecasts the event count by 30%. The decisive parameter is magnitude scaling: α = 1.15 ± 0.05 against the generic 2.10. Large mainshocks in this region trigger far fewer M ≥ 5 aftershocks than the California-derived default assumes.</p>
+<div data-fill="recovery"></div>
+<p class="cap">Table 6. Parameter recovery from 20 simulated catalogues per scenario.</p>
+<p>The fitting code recovers known parameters to within 3%, including a high α of 1.8, so the low α is not an artefact of the code. Hessian standard errors are somewhat optimistic (coverage 0.7–0.8). Isotropic spatial kernels are known to bias α low (Hainzl et al. 2008), so part of the gap may come from the model's shape.</p>
+
+<h2 id="r-lt">6. Results: how uncertain is the price?</h2>
+<figure><div class="fig tall" data-fig="lt"></div><figcaption class="cap">Figure 2. Fair spread of each issued bond across the 729-branch logic tree (contract terms held fixed), against the spread set at issue.</figcaption></figure>
+<div data-fill="lt-bonds"></div>
+<p class="cap">Table 7. Logic-tree distribution of the fair long-run spread. "P(coupon too low)" is the weight of branches under which the fair spread exceeds the issue spread.</p>
+<div data-fill="lt-var"></div>
+<p class="cap">Table 8. Contribution of each branch set to the variance of the book spread (variance of the conditional mean, first order).</p>
+<p>The book's fair spread has a 90% range of 166–445 bp around an issue spread of 229 bp, and its weighted mean (279 bp) is above the issue spread. The distribution is skewed because a higher background floor adds far more hazard than a lower one removes.</p>
+<p>The bonds split into two groups:</p>
+<ul>
+  <li><b>Priced by data.</b> Gangtok, Dehradun, Imphal and Guwahati sit in the most active zones. Their 90% ranges are about as wide as their spread (0.8–1.1 times), and Guwahati and Dehradun are slightly more likely to be overpriced than underpriced.</li>
+  <li><b>Priced by assumption.</b> Patna, Ahmedabad and Mumbai have ranges 2.3–2.6 times their spread. Delhi, Srinagar and Ahmedabad are more likely than not to be underpriced: under 64–73% of the weight, their fair spread exceeds the coupon.</li>
+</ul>
+<p>The background-rate floor alone explains 79% of the variance. Mmax explains essentially none: for a 2%-a-year trigger, the largest possible earthquake hardly matters.</p>
+
+<h2 id="r-basis">7. Results: trigger basis risk</h2>
+<h3>7.1 How often does the index disagree with the shaking?</h3>
+<div data-fill="idx-basis"></div>
+<p class="cap">Table 9. Disagreement between a modelled-PGA index and true shaking at the city centre, using the residual σ measured in §4 (0.75 for an epicentral index, 0.54 for a rupture-distance index).</p>
+<p>A median-based index removes ground-motion variability, so it fires less often than the shaking it stands for. With the trigger set at the 2% level, true exceedances of A are on average about three times as frequent as index exceedances (1.6–4.9 times by city), and 76% of them are missed. Meanwhile, about 40% of index payouts coincide with shaking below A. A rupture-distance index, which needs the fault geometry ShakeMap publishes within hours, lowers missed exceedances from 76% to 63%.</p>
+<h3>7.2 Which trigger design hedges real losses best?</h3>
+<figure><div class="fig" data-fig="basis"></div><figcaption class="cap">Figure 3. Mean held-out hedge effectiveness over the nine cities. "Mis-specified": index from the published Indian GMPEs, shaking from the recalibrated model (5 seeds × 20,000 years).</figcaption></figure>
+<div data-fill="basis-summary"></div>
+<p class="cap">Table 10. Mean held-out hedge effectiveness by trigger design. "ML best": cities where the ML index has the highest hedge effectiveness.</p>
+<p>When the index and the shaking come from the same model, the ML station index hedges the building portfolio best in every city, and cat-in-a-box often hedges worse than nothing in the north-east and the Himalaya.</p>
+<p>The mis-specified case is the more realistic one, and it changes the ranking sharply:</p>
+<ul>
+  <li><b>The point-PGA trigger becomes harmful.</b> Its hedge effectiveness falls to −27% (portfolio) and −38% (city curve). It pays on moderate earthquakes that the published model thinks are damaging but that actually shake the city far less.</li>
+  <li><b>Station-based triggers are robust.</b> They measure the shaking rather than model it, and keep 46–59%.</li>
+</ul>
+<p>In Ahmedabad and Mumbai, so little simulated shaking reaches the stations that the regression has very few training events. In Mumbai the ML index degenerates to zero, and in Ahmedabad it is unstable across seeds (24% ± 32%, Table 11). An ML trigger needs a long, rich training set.</p>
+<div data-fill="basis-cities" data-truth="indiacal"></div>
+<p class="cap">Table 11. Held-out hedge effectiveness by city in the mis-specified case (Indian index, recalibrated shaking, RC portfolio; mean ± s.d. over 5 seeds).</p>
+
+<h2 id="r-retro">8. Results: retrofit versus risk transfer (Topic B)</h2>
+<figure><div class="fig" data-fig="retro"></div><figcaption class="cap">Figure 4. Median break-even retrofit cost of the eligible (pre-2016) buildings in each city, under the recalibrated and the published ground-motion models (8%, 50 years, direct building losses only). Log scale.</figcaption></figure>
+<div data-fill="retro-cities"></div>
+<p class="cap">Table 12. Portfolio losses and retrofit economics with the recalibrated Indian GMPEs (EAL in ‰ of portfolio value per year). The last column repeats the break-even under the published models.</p>
+<div data-fill="retro-groups"></div>
+<p class="cap">Table 13. Break-even retrofit cost by building group, pooled over the nine cities.</p>
+<p><b>Retrofit is effective.</b> Upgrading pre-2016 buildings to current-code fragility cuts EAL by 35–48% and the 1-in-250 loss by roughly 40%. It also lowers the expected loss of a fixed risk-transfer layer by 29–44%, so a retrofitted city would pay a noticeably smaller premium for the same cover.</p>
+<p><b>On direct building losses alone, it rarely pays for itself.</b> With the recalibrated ground motion, the median break-even cost is below 2% of building value in every city, and the highest for any building is 4.9% (Imphal). Adding the present value of the cheaper risk-transfer layer lifts Imphal's figure only to about 3%. At a 4% discount rate the break-even rises by a factor of 1.76: then 13% of Imphal's eligible buildings clear a 5% cost, and none elsewhere.</p>
+<p><b>The answer depends on the ground-motion model.</b> Under the published models, which over-predict moderate shaking, the same calculation gives median break-even costs of 8–41% in the north-eastern and Himalayan cities. A majority of eligible buildings in Guwahati, Imphal, Gangtok and Srinagar would then appear to justify a retrofit costing 10% of their value on direct losses alone. The ground-motion calibration of §4 thus moves the Topic B conclusion from "retrofit pays" to "retrofit must be justified by life safety". This is why the hazard inputs of a retrofit study should be tested against recorded motion first.</p>
+<p><b>Which buildings to target.</b> Among building types, pre-2002 construction, soft soil and irregular plans have the highest break-even costs (Table 13). These are the obvious first targets once life-safety benefits are included.</p>
+
+<h2 id="r-bt">9. Results: backtest against real sequences</h2>
+<figure><div class="fig" data-fig="backtest" data-replay="gorkha"></div><figcaption class="cap">Figure 5. Patna bond through the 2015 Gorkha sequence under four model combinations.</figcaption></figure>
+<div data-fill="backtest"></div>
+<p class="cap">Table 14. Focus-bond prices through each replay (clean price per 100).</p>
+<p>Clear triggers are marked near zero within a day. That is consistent with how the Muteki notes (Tohoku 2011) and IBRD FONDEN 2017 Class A (Chiapas 2017) traded before their losses were confirmed. Near misses depend on the clustering model: after Gorkha, Patna falls to 43 under Reasenberg–Jones but only to 80 under the fitted ETAS model. The 2011 experience, where nine of ten exposed bonds kept their principal, favours the smaller markdown. A quantitative test needs bond-level secondary prices, which this study does not have.</p>
+
+<h2 id="disc">10. Discussion and recommendations</h2>
+<p>Taken together, the results point to a specific design for a first Indian parametric earthquake bond:</p>
+<ol>
+  <li><b>Use station-based triggers, ideally a fitted multi-station index, instead of a modelled point index.</b> The modelled index is only as good as its GMPE. The records show the published Indian models are biased by a factor of six for moderate events, and in that realistic case a point index hedges worse than nothing. India's strong-motion networks are the natural basis; the PESMOS and IIT Roorkee networks already contribute records to this study's dataset.</li>
+  <li><b>If a modelled index is used, calibrate it on regional records and use rupture distance for large events.</b> A two-parameter correction removes most of the bias out of sample, and rupture distance cuts within-event scatter by a third.</li>
+  <li><b>Require a minimum magnitude around 6.</b> Moderate events are where the models are least reliable. A floor also removes the spurious trigger by an M4.5 event, which the model would otherwise have paid on Delhi in July 2025.</li>
+  <li><b>Start with the north-east and the Himalaya.</b> There, prices are driven by data rather than by assumptions. For Delhi, Mumbai and Ahmedabad, the background-rate floor dominates the price. Investors would demand an ambiguity premium, and a sponsor should expect the 166–445 bp range of Table 7 rather than a point estimate.</li>
+  <li><b>Combine retrofit with risk transfer, and argue retrofit on life safety.</b> Retrofit cuts the expected loss of a risk-transfer layer by roughly 30–45%, so the two are complements. Its direct-loss payback is weak, though, so public retrofit programmes need the life-safety case. A bond can fund recovery while retrofit proceeds.</li>
+</ol>
+
+<h2 id="limits">11. Limitations</h2>
+<ul>
+  <li><b>Hypothetical bonds and portfolio.</b> Notionals, terms and the 150-building portfolios are illustrative, and retrofit cost data for Indian buildings were not available. The study therefore reports break-even costs rather than NPVs at assumed costs.</li>
+  <li><b>Small strong-motion set.</b> There are 86 records, three great earthquakes supply a third of them, and the peninsula is represented by Bhuj alone. Vs30 is a slope proxy, and magnitudes mix mb and Mw. The recalibration is a first estimate, not a new GMPE.</li>
+  <li><b>Ground-motion structure.</b> A single PGA, reference-site index, an approximate Joyner–Boore distance and a fixed between/within split are used in the simulations.</li>
+  <li><b>ETAS.</b> Isotropic spatial kernel, no edge correction, catalogue not homogenised to Mw.</li>
+  <li><b>Pricing.</b> A fixed multiple of expected loss, with no capital, liquidity or ambiguity loading. The logic-tree weights are judgement weights.</li>
+  <li><b>Losses.</b> Direct building damage only, so retrofit benefits are understated.</li>
+</ul>
+
+<h2 id="concl">12. Conclusions</h2>
+<p>An open, live pricing model for Indian parametric earthquake bonds is feasible with public data. Testing each model link against data changes the answers that matter:</p>
+<ul>
+  <li><b>Ground motion.</b> The published Indian models are adequate for the great earthquakes that trigger bonds but over-predict moderate events about six-fold. This turns a modelled point trigger from a mediocre hedge into a harmful one, and inflates the apparent value of retrofit by an order of magnitude.</li>
+  <li><b>Clustering.</b> A fitted ETAS model replaces the generic aftershock assumption with one that forecasts better and marks bonds down less after near misses.</li>
+  <li><b>Pricing uncertainty.</b> The logic tree shows which bonds can be priced from data (the north-east and the Himalaya) and which rest on assumptions (low-seismicity cities).</li>
+</ul>
+<p>The next steps are to expand the strong-motion set with Indian network data, homogenise the catalogue, replace the synthetic portfolio with census-based exposure, and add life-safety benefits to the retrofit analysis.</p>
+
+<h2>Data and code availability</h2>
+<p>All code, data snapshots and scripts are at <a href="https://github.com/Kaustubh3124/quakebond-live">github.com/Kaustubh3124/quakebond-live</a>. Every table and figure here is regenerated by the scripts listed below and drawn from their JSON output.</p>
+<pre>npm test                                             # 29 unit and model tests
+npm run e2e                                          # 8 browser tests
+NODE_USE_ENV_PROXY=1 node scripts/fetch_strong_motion.mjs   # strong-motion records (network)
+node scripts/gmpe_residuals.mjs                      # §4 residuals and recalibration
+node scripts/logic_tree.mjs                          # §6 and §7.1 (about 5 minutes)
+node scripts/basis_study.mjs 5                       # §7.2 (about 3 minutes)
+node scripts/retrofit_study.mjs                      # §8
+npm run research                                     # everything else (ETAS, sensitivity, backtest)</pre>
+
+<h2>Acknowledgements and tools</h2>
+<p>Prepared for supervisor review as part of a statement-of-purpose research project. I built the model and the analyses with the help of an AI coding assistant (Claude Code), which wrote much of the code under my direction. Every result was checked by the automated tests described in §3.8, and every external fact is cited. Earthquake data are from the U.S. Geological Survey. The Indian GMPE coefficients follow the OpenQuake hazardlib implementations (GEM Foundation).</p>
+
+<h2 id="refs">References</h2>
+<ul class="cap" style="font-size:14px">
+  <li>Abrahamson, N. A. &amp; Youngs, R. R. (1992). A stable algorithm for regression analyses using the random effects model. <i>Bulletin of the Seismological Society of America</i> 82(1), 505–510.</li>
+  <li>Aki, K. (1965). Maximum likelihood estimate of b in the formula log N = a − bM and its confidence limits. <i>Bull. Earthq. Res. Inst.</i> 43, 237–239.</li>
+  <li>Bommer, J. J. &amp; Scherbaum, F. (2008). The use and misuse of logic trees in probabilistic seismic hazard analysis. <i>Earthquake Spectra</i> 24(4), 997–1009.</li>
+  <li>Boore, D. M., Stewart, J. P., Seyhan, E. &amp; Atkinson, G. M. (2014). NGA-West2 equations for predicting PGA, PGV, and 5% damped PSA for shallow crustal earthquakes. <i>Earthquake Spectra</i> 30(3), 1057–1085.</li>
+  <li>Franco, G. (2010). Minimization of trigger error in cat-in-a-box parametric earthquake catastrophe bonds with an application to Costa Rica. <i>Earthquake Spectra</i> 26(4), 983–998.</li>
+  <li>Frankel, A. (1995). Mapping seismic hazard in the central and eastern United States. <i>Seismological Research Letters</i> 66(4), 8–21.</li>
+  <li>Gardner, J. K. &amp; Knopoff, L. (1974). Is the sequence of earthquakes in Southern California, with aftershocks removed, Poissonian? <i>BSSA</i> 64(5), 1363–1367.</li>
+  <li>Goda, K. (2013). Basis risk of earthquake catastrophe bond trigger using scenario-based versus station intensity-based approaches: a case study for southwestern British Columbia. <i>Earthquake Spectra</i> 29(3), 757–775.</li>
+  <li>Hainzl, S., Christophersen, A. &amp; Enescu, B. (2008). Impact of earthquake rupture extensions on parameter estimations of point-process models. <i>BSSA</i> 98(4), 2066–2072.</li>
+  <li>Lane, M. N. (2000). Pricing risk transfer transactions. <i>ASTIN Bulletin</i> 30(2), 259–293.</li>
+  <li>Ogata, Y. (1998). Space-time point-process models for earthquake occurrences. <i>Annals of the Institute of Statistical Mathematics</i> 50(2), 379–402.</li>
+  <li>Raghukanth, S. T. G. &amp; Iyengar, R. N. (2007). Estimation of seismic spectral acceleration in peninsular India. <i>Journal of Earth System Science</i> 116(3), 199–214.</li>
+  <li>Reasenberg, P. A. &amp; Jones, L. M. (1989). Earthquake hazard after a mainshock in California. <i>Science</i> 243, 1173–1176.</li>
+  <li>Scherbaum, F., Delavaud, E. &amp; Riggelsen, C. (2009). Model selection in seismic hazard analysis: an information-theoretic perspective. <i>BSSA</i> 99(6), 3234–3247.</li>
+  <li>Sharma, M. L., Douglas, J., Bungum, H. &amp; Kotadia, J. (2009). Ground-motion prediction equations based on data from the Himalayan and Zagros regions. <i>Journal of Earthquake Engineering</i> 13(8), 1191–1210.</li>
+  <li>Smyth, A. W., Altay, G., Deodatis, G., Erdik, M., Franco, G., Gülkan, P., Kunreuther, H., Luş, H., Mete, E., Seeber, N. &amp; Yüzügüllü, Ö. (2004). Probabilistic benefit-cost analysis for earthquake damage mitigation: evaluating measures for apartment houses in Turkey. <i>Earthquake Spectra</i> 20(1), 171–203.</li>
+  <li>Wald, D. J. &amp; Allen, T. I. (2007). Topographic slope as a proxy for seismic site conditions and amplification. <i>BSSA</i> 97(5), 1379–1395.</li>
+  <li>Wells, D. L. &amp; Coppersmith, K. J. (1994). New empirical relationships among magnitude, rupture length, rupture width, rupture area, and surface displacement. <i>BSSA</i> 84(4), 974–1002.</li>
+  <li>U.S. Geological Survey, Earthquake Hazards Program: ComCat and FDSN event web service; ShakeMap station lists. GEM Foundation: OpenQuake engine hazardlib.</li>
+  <li>Artemis.bm: Muteki Ltd total loss (May 2011); IBRD FONDEN 2017 pricing and payout (September–October 2017).</li>
+</ul>
+</main>
+<script type="module" src="js/article.js"></script>
+</body>
+</html>

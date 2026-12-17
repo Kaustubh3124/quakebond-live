@@ -46,7 +46,16 @@ export const hypo = (epiKm, depthKm) => Math.hypot(epiKm, depthKm);
 export const GMPES = {
   generic: { name: 'Generic placeholder', short: 'Generic' },
   india: { name: 'Sharma et al. (2009) + Raghukanth & Iyengar (2007)', short: 'Indian GMPEs' },
+  indiacal: { name: 'Indian GMPEs recalibrated to recorded PGA', short: 'Indian GMPEs (recalibrated)' },
 };
+// Recalibration of the Indian GMPEs to 86 instrumental PGA records (38 events, M5.5-7.8, 2001-2025) from
+// USGS ShakeMap station lists: ln PGA += c0 + c1 (M - 6) + c2 ln(R / 100), with M clamped to 5.5-7.8 and
+// hypocentral R to 10-300 km. Fitted by scripts/gmpe_residuals.mjs (data/gmpe_residuals.json); a unit test
+// checks these numbers match the data file. Corrects the published models' over-prediction for M < 6.5.
+export const INDIA_CAL = { c0: -1.9442, c1: 1.1635, c2: 0.0893 };
+// Total sigma of the recalibrated model, measured on the same records (between- and within-event).
+export const CAL_SIGMA = 0.94;
+export const calDelta = (M, rHypo, c = INDIA_CAL) => c.c0 + c.c1 * (Math.min(7.8, Math.max(5.5, M)) - 6) + c.c2 * Math.log(Math.min(300, Math.max(10, rHypo)) / 100);
 let ACTIVE = 'generic';
 export const setGMPE = (k) => { if (GMPES[k]) ACTIVE = k; return ACTIVE; };
 export const getGMPE = () => ACTIVE;
@@ -78,6 +87,7 @@ export function rjbApprox(repi, M) {
 const LNG = Math.log(9.80665);
 // ln median PGA (g) at a site at epicentral distance repi from a source at (lat, lon).
 export function gm(M, repi, depth, lat, lon, model = ACTIVE) {
+  if (model === 'indiacal') return gm(M, repi, depth, lat, lon, 'india') + calDelta(M, hypo(repi, depth));
   if (model !== 'india') return lnPGA(M, hypo(repi, depth));
   const reg = tectonicRegion(lat, lon);
   // Intermediate-depth sources (Hindu Kush, Burma slab) are outside Sharma et al.'s data; use hypocentral distance there.
@@ -96,6 +106,7 @@ export function riLn(M, rHypo, reg = 'wc') {
 }
 // Total aleatory sigma (ln units) of the active model for a source location.
 export function gmSigma(lat, lon, model = ACTIVE) {
+  if (model === 'indiacal') return CAL_SIGMA;
   if (model !== 'india') return GMPE.sigma;
   const reg = tectonicRegion(lat, lon);
   return reg === 'active' ? SHARMA09.sigma * Math.LN10 : Math.hypot(RI07[reg].s, RI07.siteB.s);

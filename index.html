@@ -21,7 +21,7 @@
     </nav>
     <div class="status"><span class="dot" id="dot"></span><span id="statusText">Loading catalogue…</span></div>
     <div class="clock" id="clock"></div>
-    <a class="hdr-link" href="report.html">Research report</a>
+    <a class="hdr-link" href="paper.html">Research paper</a>
   </div>
   <div class="replay" id="replayBar" hidden>
     <div class="bar-in">
@@ -91,7 +91,7 @@
         <h3>Scenario events</h3>
         <ul class="scnlist" id="scnList"><li class="muted">None. Use “Drop a quake” on the map to stress the book.</li></ul>
         <details class="settings"><summary>Model and pricing settings</summary>
-          <div class="row"><label for="stGmpe">Ground motion</label><select id="stGmpe"><option value="india">Indian GMPEs (Sharma 2009 + Raghukanth &amp; Iyengar 2007)</option><option value="generic">Generic placeholder</option></select></div>
+          <div class="row"><label for="stGmpe">Ground motion</label><select id="stGmpe"><option value="india">Indian GMPEs (Sharma 2009 + Raghukanth &amp; Iyengar 2007)</option><option value="indiacal">Indian GMPEs recalibrated to recorded PGA</option><option value="generic">Generic placeholder</option></select></div>
           <div class="row"><label for="stClust">Aftershocks</label><select id="stClust"><option value="etas">ETAS fitted to this catalogue</option><option value="rj">Reasenberg–Jones generic</option></select></div>
           <div class="row"><label for="stModel">Spread model</label><select id="stModel"><option value="multiple">Multiple of expected loss</option><option value="lane">Lane (2000)</option></select></div>
           <div class="row"><label for="stMult">EL multiple</label><input id="stMult" type="number" min="1" max="10" step="0.1"></div>
@@ -160,7 +160,7 @@
     <ol class="steps">
       <li><b>Catalogue.</b> USGS ComCat, M≥5.0 since 1975 within 5–40°N, 60–100°E, bundled as a snapshot and topped up live from the FDSN API and the real-time feed every 60 seconds.</li>
       <li><b>Background hazard.</b> Gardner–Knopoff declustering, Aki–Utsu b-value, then Frankel-style Gaussian smoothing (50 km) onto a 0.2° grid. Each cell gets a truncated Gutenberg–Richter distribution, with Mmax 8.6 on the Himalayan and Indo-Burman arcs and 7.8 elsewhere.</li>
-      <li><b>Ground motion.</b> By default, Sharma et al. (2009) for Himalayan, Indo-Burman and Tibetan sources and Raghukanth &amp; Iyengar (2007) regional tables for the peninsula, with coefficients as in OpenQuake, at Vs30 760 m/s. A generic placeholder (ln PGA = −3.5 + 0.9M − 1.2 ln(R+10)) is available in the settings for comparison.</li>
+      <li><b>Ground motion.</b> By default, Sharma et al. (2009) for Himalayan, Indo-Burman and Tibetan sources and Raghukanth &amp; Iyengar (2007) regional tables for the peninsula, with coefficients as in OpenQuake, at Vs30 760 m/s. A generic placeholder (ln PGA = −3.5 + 0.9M − 1.2 ln(R+10)) and a version of the Indian models recalibrated to 86 recorded PGAs are available in the settings for comparison.</li>
       <li><b>Parametric trigger.</b> The index is the modelled PGA at the city centre from the reported magnitude and location; only M≥5 events count, as in the calibration. The attachment is set so the index exceeds it with the target annual probability (2%), and exhaustion at 0.5%, with a 0.02 g floor. Payout is linear between them.</li>
       <li><b>Clustering.</b> Every M≥5 event in the last five years adds aftershock intensity 10^(a+b(Mm−M))·(t+c)^−p, spread over its rupture length and passed through the trigger. By default the parameters come from a space-time ETAS model fitted to this catalogue (1975–2015), which beat the generic Reasenberg–Jones values (a = −1.67, b = 0.91, c = 0.05, p = 1.08) on 2016–2026 data. See Research findings.</li>
       <li><b>Valuation.</b> Quarterly coupons and principal are discounted at the collateral yield and weighted by the risk-neutral survival exp(−θ∫λ), where θ is fixed at issue by the spread model. The issue coupon prices each bond at par. Realised triggers write principal down immediately.</li>
@@ -168,7 +168,7 @@
       <li><b>Event response.</b> After a quake the final index is uncertain while USGS revises it. 3,000 draws with σ 0.2 in magnitude and 10 km in location give the chance and size of a payout.</li>
       <li><b>Limits.</b> The bonds are hypothetical, the catalogue is USGS with mixed magnitude types, and the GMPEs are used at a reference site without site response in the index. Use the app to study methods and sensitivities, not to quote prices. RESEARCH.md in the repository lists the limits of each extension.</li>
     </ol>
-    <p class="muted small">Data: U.S. Geological Survey Earthquake Hazards Program, ComCat. Coastlines: Natural Earth. Built as part of an SOP on parametric earthquake insurance and cat bond pricing. Read the <a href="report.html">research report</a> (<a href="report.pdf">PDF</a>) and <a href="journey.html">how it was built</a>.</p>
+    <p class="muted small">Data: U.S. Geological Survey Earthquake Hazards Program, ComCat. Coastlines: Natural Earth. Built as part of an SOP on parametric earthquake insurance and cat bond pricing. Read the <a href="paper.html">research paper</a> (<a href="paper.pdf">PDF</a>), the <a href="report.html">technical report</a> and <a href="journey.html">how it was built</a>.</p>
   </div>
 </section>
 <script type="module" src="js/main.js"></script>

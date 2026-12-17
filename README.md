@@ -4,7 +4,7 @@ A live trading-desk view of a book of **hypothetical parametric earthquake catas
 
 It is a static website: all modelling runs in the browser, and the USGS feeds allow cross-origin requests, so it needs no server and can be hosted free on GitHub Pages.
 
-**Write-ups:** [technical report](https://kaustubh3124.github.io/quakebond-live/report.html) ([PDF](https://kaustubh3124.github.io/quakebond-live/report.pdf)) · [project journey](https://kaustubh3124.github.io/quakebond-live/journey.html) · detailed numbers in [RESEARCH.md](RESEARCH.md).
+**Write-ups:** [research paper](https://kaustubh3124.github.io/quakebond-live/paper.html) ([PDF](https://kaustubh3124.github.io/quakebond-live/paper.pdf)) · [technical report](https://kaustubh3124.github.io/quakebond-live/report.html) ([PDF](https://kaustubh3124.github.io/quakebond-live/report.pdf)) · [project journey](https://kaustubh3124.github.io/quakebond-live/journey.html) · detailed numbers in [RESEARCH.md](RESEARCH.md).
 
 ## What it does
 
@@ -39,11 +39,11 @@ Then open <http://localhost:8000>. A local server is needed because browsers blo
 ## Tests
 
 ```bash
-npm test        # 27 unit and model tests
-npm run e2e     # 7 browser tests (Playwright, headless Chromium)
+npm test        # 29 unit and model tests
+npm run e2e     # 8 browser tests (Playwright, headless Chromium)
 ```
 
-`npm run research` regenerates the GMPE comparison, the ETAS fit (with standard errors), the ETAS recovery study, the sensitivity study and the replay backtest (the backtest needs network access to earthquake.usgs.gov); `node scripts/basis_study.mjs` reruns the basis-risk study (averaged over 5 seeds); `node scripts/make_pdf.cjs` rebuilds report.pdf.
+`npm run research` regenerates the GMPE comparison, the ETAS fit (with standard errors), the ETAS recovery study, the sensitivity study and the replay backtest (the backtest needs network access to earthquake.usgs.gov); `node scripts/basis_study.mjs` reruns the basis-risk study (averaged over 5 seeds); `npm run research:final` reruns the final-phase studies (strong-motion download and GMPE test, logic tree, basis risk, retrofit; about 10 minutes); `node scripts/make_pdf.cjs` rebuilds paper.pdf and report.pdf from a local server on port 8765.
 
 The tests check the maths (normal CDF, distances, b-value recovery, declustering, the Reasenberg–Jones integral, payout bounds, the Lane formula) and the model's behaviour: triggers hit their target probability, bonds price at par on issue, a nearby quake lowers the price and it recovers, and a direct hit writes the bond down.
 
@@ -86,9 +86,17 @@ tests/                node:test suite
 - **The 0.02 g trigger floor** makes low-hazard cities (Patna, Ahmedabad, Mumbai) pay on distant large quakes. That is a useful way to discuss basis risk, but not a realistic design.
 - **Payouts are on the modelled index, not the actual damage,** which is exactly where basis risk comes from.
 
-## Headline research result
+## Headline research results
 
-With every trigger calibrated to a 2% annual attachment probability and scored on held-out simulated years, **station-based triggers hedge 56–78% of the loss layer on average across the nine cities, against 27–44% for a modelled point-PGA trigger, and cat-in-a-box is often negative**. Against a realistic RC building portfolio, an **ML station index beats every other design at all nine cities**. Indices built only from magnitude and distance cannot see ground-motion variability or building heterogeneity, and those drive most of the basis risk. This agrees with Goda (2013) on station-intensity triggers. Treat the numbers as a method demonstration (see RESEARCH.md).
+From the [research paper](https://kaustubh3124.github.io/quakebond-live/paper.html):
+
+1. **Ground motion tested on 86 recorded PGAs (38 earthquakes, USGS ShakeMap).** The published Indian GMPEs are unbiased for the M ≥ 6.5 events that trigger bonds (−0.10 ± 0.14 ln units) but over-predict M5.5–6.4 shaking about 6.5-fold. A two-parameter recalibration cuts the out-of-sample log-likelihood score from 6.3 to 2.3 bits per record; it is selectable in the app's settings.
+2. **Fitted ETAS beats generic Reasenberg–Jones** on 2016–2026 data by 122 log-likelihood units (α = 1.15 ± 0.05 against 2.10).
+3. **Price uncertainty.** A 729-branch logic tree on the issued contracts puts the book's fair spread at 166–445 bp (5–95%) against 229 bp at issue; the background-rate floor explains 79% of the variance.
+4. **Basis risk.** An ML station index hedges a simulated RC portfolio best in every city. If the contract's GMPE is biased the way the records show, a point-PGA trigger hedges worse than nothing (−27% to −38%) while station triggers keep 46–59%.
+5. **Retrofit (Topic B).** Retrofitting pre-2016 RC buildings cuts expected annual loss by about 40%, but on direct building losses it breaks even only below 0.02–1.8% of building value. The published GMPEs would make it look about 20 times more valuable.
+
+Treat the numbers as a method demonstration on hypothetical bonds and a synthetic portfolio (see the paper's limitations).
 
 ## Extensions for the SOP (done)
 

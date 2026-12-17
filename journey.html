@@ -13,13 +13,13 @@
 <body>
 <nav class="top" aria-label="Site"><div class="top-in">
   <a class="brand" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13h5l2-6 4 12 3-9 2 3h6"/></svg>QuakeBond Live</a>
-  <a href="./">Live app</a><a href="report.html">Research report</a><a href="journey.html" aria-current="page">How I built it</a><a href="https://github.com/Kaustubh3124/quakebond-live">Code</a>
+  <a href="./">Live app</a><a href="paper.html">Paper</a><a href="report.html">Technical report</a><a href="journey.html" aria-current="page">How I built it</a><a href="https://github.com/Kaustubh3124/quakebond-live">Code</a>
 </div></nav>
 <main class="doc">
 <p class="kicker">Project article</p>
 <h1>From an SOP outline to a live, tested cat bond model</h1>
 <p class="lead">How the project grew from a guide on cat bond pricing and seismic loss into a deployed web app with four research extensions. It covers the decisions behind each step, the bugs that testing caught, and the open questions for the next stage.</p>
-<p class="meta">Companion to the <a href="report.html">research report</a>, which has the methods and results in full.</p>
+<p class="meta">Companion to the <a href="paper.html">research paper</a> (final results) and the <a href="report.html">technical report</a> (phase 2 details).</p>
 
 <h2>1. Where it started</h2>
 <p>The SOP guide set out two topics:</p>
@@ -61,6 +61,14 @@
       <li>A sensitivity analysis of which assumptions drive prices.</li>
       <li>A browser end-to-end test suite, and this article and the report.</li>
     </ul></li>
+  <li><b>Final phase: testing the model against reality, and Topic B.</b>
+    <ul>
+      <li>Downloaded 86 instrumental PGA records from 38 earthquakes (USGS ShakeMap) and tested the ground-motion models against them, with a recalibration checked by leaving one earthquake out at a time.</li>
+      <li>A 729-branch logic tree for the uncertainty in each issued bond's fair price.</li>
+      <li>A basis-risk case where the contract's ground-motion model is wrong in the way the records show.</li>
+      <li>The retrofit cost-benefit analysis (Topic B) on the same buildings and hazard as the bonds.</li>
+      <li>The <a href="paper.html">research paper</a> that brings everything together.</li>
+    </ul></li>
 </ol>
 
 <h2>3. Design decisions that mattered</h2>
@@ -89,13 +97,16 @@
 <tr><td>The fitted Omori decay p came out as exactly 1.000.</td><td>The parameterisation forced p &gt; 1, so the optimiser sat on the boundary, and its standard error was meaningless.</td><td>p is now free (0.997 ± 0.010). Check whether an estimate sits on a constraint before believing it.</td></tr>
 <tr><td>The Assam and Dingri backtests labelled the wrong "mainshock" (an M7.3 and an M7.7 elsewhere).</td><td>The largest event in the time window was picked, which included distant Chinese and Myanmar quakes.</td><td>Only events within 500 km of the focus bond are considered.</td></tr>
 <tr><td>A test failed: the Joyner–Boore distance did not match epicentral distance far away.</td><td>The test's expectation was wrong. Averaging over rupture strike always shortens distance a little.</td><td>The test tolerance was corrected, with a comment explaining it. Tests can be wrong too.</td></tr>
+<tr><td>The first retrofit run gave Imphal an expected annual loss of 6% of building value, implausibly high.</td><td>The published Indian GMPEs, applied to frequent M5.5–6.4 events, predict about 6.5 times more shaking than the recorded data show.</td><td>This became a result rather than a bug: the models were recalibrated on records, which cut losses about twentyfold and reversed the retrofit conclusion. Check the hazard inputs against data before trusting a loss model.</td></tr>
+<tr><td>Adding a third basis-risk configuration would have silently changed the earlier averages.</td><td>The article code grouped results by the index GMPE alone, so the new "mis-specified" rows would have been averaged in with the old Indian rows.</td><td>Results are now keyed by both index and shaking model, and the earlier numbers were checked to be reproduced exactly. Check old results still match after a change.</td></tr>
 <tr><td>Hessian standard errors for α looked too confident.</td><td>The recovery study showed 95% intervals covering the truth only 70–80% of the time.</td><td>The report quotes the simulation spread for α. Reporting the coverage is more honest than one neat number.</td></tr>
 </tbody></table></div>
 
 <h2>5. How the work is tested</h2>
 <ul>
-  <li><b>Unit tests (27, run on every push before the site deploys).</b> They cover the maths (distances, the normal CDF, the Reasenberg–Jones integral, GMPEs against hand calculations) and statistical behaviour: the b-value estimator recovers b = 1, declustering keeps mainshocks, triggers hit their target probabilities, and the ETAS likelihood reduces to Poisson. They also cover financial behaviour: bonds price at par on issue, a nearby quake lowers the price and it recovers, and a direct hit writes the bond down.</li>
-  <li><b>Browser end-to-end tests (7).</b> They load the real site in Chromium and drive the live view, model settings, replay, every risk-lab tab, the research tab, both articles and a phone-width layout. They fail on any script error.</li>
+  <li><b>Unit tests (29, run on every push before the site deploys).</b> They cover the maths (distances, the normal CDF, the Reasenberg–Jones integral, GMPEs against hand calculations) and statistical behaviour: the b-value estimator recovers b = 1, declustering keeps mainshocks, triggers hit their target probabilities, and the ETAS likelihood reduces to Poisson. They also cover financial behaviour: bonds price at par on issue, a nearby quake lowers the price and it recovers, and a direct hit writes the bond down.</li>
+  <li><b>Browser end-to-end tests (8).</b> They load the real site in Chromium and drive the live view, model settings, replay, every risk-lab tab, the research tab, all three articles and a phone-width layout. One test checks that every table and figure in the paper is filled from the data files. They fail on any script error.</li>
+  <li><b>Tests against recorded data:</b> 86 strong-motion records score the ground-motion models, and the recalibration is judged only on earthquakes it was not fitted to.</li>
   <li><b>Statistical validation:</b> an out-of-sample forecast test, parameter recovery on simulated catalogues, repetition over random seeds, and simulated-versus-analytic probability checks.</li>
   <li><b>Live check.</b> After each deploy the public site is loaded headless, and the check confirms the USGS feeds respond and nothing errors.</li>
 </ul>
@@ -117,21 +128,23 @@
   <li><b>Basis risk is about what the index cannot see.</b> Magnitude-and-distance indices miss ground-motion variability and building heterogeneity, and that is exactly where station data and a learned index help.</li>
   <li><b>Low-hazard cities are hard to price.</b> With few local earthquakes on record, the price is set by modelling assumptions, so those need independent justification.</li>
   <li><b>Validation needs synthetic truth.</b> Fitting a model to real data says little about whether the fitting code works. Simulating from known parameters and recovering them does.</li>
+  <li><b>One input can flip two conclusions.</b> The same ground-motion bias that makes a modelled point trigger a harmful hedge also makes retrofit look about twenty times more valuable than it is. Testing inputs against recorded data was the most valuable step of the project.</li>
 </ul>
 
 <h2>8. Questions for the next meeting</h2>
 <div class="box"><ol>
-  <li><b>Data.</b> Should the next round move to the NCS/IMD catalogue with Mw homogenisation, and is there access to Indian strong-motion records (PESMOS) to test the GMPEs properly?</li>
-  <li><b>Exposure.</b> For Topic A's ML trigger, is a real exposure source available (Census housing tables, GEM exposure, a city microzonation study)? The current portfolio is synthetic.</li>
-  <li><b>Scope.</b> Should the thesis focus deeply on one city (Guwahati is the most data-rich in the model), or keep the nine-city book?</li>
-  <li><b>Clustering.</b> Is an anisotropic, rupture-aligned ETAS worth the effort, given that it is the main remaining doubt about α?</li>
-  <li><b>Topic B.</b> Should portfolio losses now feed the retrofit NPV analysis, so the thesis can compare risk transfer (a bond) with risk reduction (retrofit) on the same buildings?</li>
+  <li><b>Strong-motion data.</b> The ground-motion test rests on 86 USGS-distributed records. Can we get the full PESMOS and IIT Roorkee archives to extend it, especially near-field records of M5.5–6.5 events?</li>
+  <li><b>Recalibration.</b> Is a two-parameter correction to published GMPEs acceptable for the thesis, or should I fit a regional model with a mixed-effects regression on the extended data?</li>
+  <li><b>Trigger design.</b> The results favour a station-based or ML multi-station trigger. Should the thesis develop that trigger in detail for one city (Guwahati is the most data-rich), including station density and data latency?</li>
+  <li><b>Topic B.</b> Retrofit rarely pays on direct building losses. Which life-safety valuation (for example a value of statistical life for India) and which retrofit cost data should be used to complete the analysis?</li>
+  <li><b>Publication.</b> Is the paper's structure suitable for a conference or journal submission, and which venue would you suggest?</li>
 </ol></div>
 
 <h2>Links</h2>
 <ul>
   <li>Live model: <a href="./">kaustubh3124.github.io/quakebond-live</a></li>
-  <li>Research report (methods and results): <a href="report.html">report.html</a> · <a href="report.pdf">PDF</a></li>
+  <li>Research paper (final results): <a href="paper.html">paper.html</a> · <a href="paper.pdf">PDF</a></li>
+  <li>Technical report (phase 2 details): <a href="report.html">report.html</a> · <a href="report.pdf">PDF</a></li>
   <li>Code, data and scripts: <a href="https://github.com/Kaustubh3124/quakebond-live">github.com/Kaustubh3124/quakebond-live</a> (see <code>RESEARCH.md</code>)</li>
 </ul>
 </main>

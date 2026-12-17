@@ -202,3 +202,31 @@ test('sensitivity knobs change the model and reset cleanly', () => {
   new Engine(events, { mmaxShift: 0.3 }).build(); near(H.mmaxAt(30, 80), 8.9, 1e-9);
   new Engine(events).build(); near(H.mmaxAt(30, 80), 8.6, 1e-9); assert.equal(H.INDEX_SIGMA, 0.25);
 });
+
+test('recalibrated Indian GMPE matches the fitted coefficients and corrects small-M bias', async () => {
+  const fs = await import('node:fs');
+  const d = JSON.parse(fs.readFileSync(new URL('../data/gmpe_residuals.json', import.meta.url)));
+  const c = d.calibration.coef.india;
+  for (const k of ['c0', 'c1', 'c2']) assert.ok(Math.abs(H.INDIA_CAL[k] - c[k]) < 1e-3, k);
+  assert.ok(Math.abs(H.CAL_SIGMA - d.subsets.all.models.indiaCal.sigma) < 0.01);
+  // Recalibration lowers moderate-magnitude motion and leaves great-earthquake motion roughly unchanged.
+  const lo = H.gm(5.5, 100, 10, 30, 80, 'indiacal') - H.gm(5.5, 100, 10, 30, 80, 'india');
+  const hi = H.gm(7.8, 100, 10, 30, 80, 'indiacal') - H.gm(7.8, 100, 10, 30, 80, 'india');
+  assert.ok(lo < -2 && Math.abs(hi) < 0.6, `${lo} ${hi}`);
+  // Out-of-sample (leave-one-event-out) score beats the published models.
+  assert.ok(d.calibration.loeo.india.llh < d.subsets.all.models.india.llh - 2);
+});
+
+test('retrofit never increases a building loss and leaves post-2016 stock unchanged', async () => {
+  const R = await import('../js/risk.js');
+  const site = { lat: 26.14, lon: 91.74 };
+  const set = { years: 50, events: [{ lat: 26.3, lon: 91.9, mag: 7.2, depth: 15, year: 3 }, { lat: 25.9, lon: 91.5, mag: 6.1, depth: 20, year: 10 }] };
+  H.setGMPE('india');
+  const r = R.retrofitLosses(set, site, { seed: 3 });
+  r.pf.B.forEach((q, i) => {
+    assert.ok(r.ealRetro[i] <= r.eal[i] + 1e-9);
+    if (q.era === 2) assert.ok(Math.abs(r.ealRetro[i] - r.eal[i]) < 1e-9);
+  });
+  assert.ok(r.yAsIs[3] > 0 && r.yRetro[3] < r.yAsIs[3]);
+  H.setGMPE('generic');
+});

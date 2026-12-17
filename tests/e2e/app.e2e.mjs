@@ -44,6 +44,9 @@ test('settings switch the ground-motion and clustering models', async () => {
   await p.click('#stApply'); await ready(p); await p.waitForTimeout(300);
   const stats = await p.$eval('#statTab', (e) => e.innerText);
   assert.match(stats, /Generic placeholder/); assert.match(stats, /Reasenberg–Jones generic/);
+  await p.evaluate(() => { document.querySelector('.settings').open = true; }); await p.selectOption('#stGmpe', 'indiacal');
+  await p.click('#stApply'); await ready(p); await p.waitForTimeout(300);
+  assert.match(await p.$eval('#statTab', (e) => e.innerText), /recalibrated to recorded PGA/);
   await p.evaluate(() => localStorage.clear());
   assert.deepEqual(errs, []);
 });
@@ -80,13 +83,30 @@ test('research tab renders every section and switches replay', async () => {
 });
 
 test('articles load and render their tables from the data files', async () => {
-  for (const page of ['report.html', 'journey.html']) {
+  for (const page of ['paper.html', 'report.html', 'journey.html']) {
     const p = await browser.newPage({ viewport: { width: 1200, height: 900 } }), errs = watch(p);
     const r = await p.goto(base + page); assert.equal(r.status(), 200, page);
     await p.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 30000 });
     assert.ok((await p.$$('table')).length >= 1, page);
     assert.deepEqual(errs, [], page);
   }
+});
+
+test('research paper fills every table and figure from the data files', async () => {
+  const p = await browser.newPage({ viewport: { width: 1200, height: 900 } }), errs = watch(p);
+  await p.goto(base + 'paper.html');
+  await p.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 30000 });
+  const info = await p.evaluate(() => ({
+    empty: [...document.querySelectorAll('[data-fill]')].filter((e) => !e.querySelector('table')).map((e) => e.dataset.fill),
+    figs: [...document.querySelectorAll('[data-fig]')].filter((e) => !e.querySelector('svg')).map((e) => e.dataset.fig),
+    nFill: document.querySelectorAll('[data-fill]').length,
+    text: document.body.innerText,
+  }));
+  assert.deepEqual(info.empty, []); assert.deepEqual(info.figs, []);
+  assert.ok(info.nFill >= 14);
+  // Key numbers quoted in the prose appear in the generated tables.
+  for (const s of ['86', '729', 'Naypyidaw']) assert.ok(info.text.includes(s), s);
+  assert.deepEqual(errs, []);
 });
 
 test('phone layout has no horizontal overflow', async () => {
