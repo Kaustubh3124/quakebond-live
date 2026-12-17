@@ -10,6 +10,7 @@
 // f: isotropic Gaussian with s_j = max(10 km, L(M_j)/2), the same spatial kernel the pricing
 // engine uses for Reasenberg-Jones. Time in days. Edge losses of f outside the region are ignored.
 import * as H from './hazard.js';
+import { rng } from './risk.js';
 
 const DAYS = H.DAY;
 
@@ -87,8 +88,11 @@ export function nelderMead(f, x0, { step = 0.5, iters = 1500, tol = 1e-7 } = {})
   return { x: S[0], f: F[0] };
 }
 
-// Unconstrained parameterisation: [ln nu, ln K, alpha, ln c, ln(p - 1)].
-export const toP = (z) => ({ nu: Math.exp(z[0]), K: Math.exp(z[1]), alpha: z[2], c: Math.exp(z[3]), p: 1 + Math.exp(z[4]) });
+// Parameterisation: [ln nu, ln K, alpha, ln c, p]. The 10-year truncation keeps the kernel
+// integrable for p <= 1, so p is left free (an earlier p > 1 constraint sat on its bound).
+export const toP = (z) => ({ nu: Math.exp(z[0]), K: Math.exp(z[1]), alpha: z[2], c: Math.exp(z[3]), p: z[4] });
+export const toZ = (P) => [Math.log(P.nu), Math.log(P.K), P.alpha, Math.log(P.c), P.p];
+const negLL = (D, iTrain, T) => (z) => (z[4] < 0.2 || z[4] > 3 || z[2] < 0 || z[2] > 4 ? 1e12 : -logLik(D, toP(z), 0, iTrain, 0, T).ll);
 
 // Fit ETAS on events [0, iTrain) over [0, T]. fixed: optionally hold K, alpha, c, p (fit nu only).
 export function fit(D, iTrain, T, fixed = null) {
@@ -97,10 +101,72 @@ export function fit(D, iTrain, T, fixed = null) {
     const P = { ...fixed, nu: Math.exp(r.x[0]) };
     return { P, ll: -r.f };
   }
-  const z0 = [Math.log((0.6 * iTrain) / T), Math.log(0.02), 1.5, Math.log(0.05), Math.log(0.1)];
-  let best = nelderMead((z) => -logLik(D, toP(z), 0, iTrain, 0, T).ll, z0);
-  best = nelderMead((z) => -logLik(D, toP(z), 0, iTrain, 0, T).ll, best.x, { step: 0.2 }); // restart
-  return { P: toP(best.x), ll: -best.f };
+  const f = negLL(D, iTrain, T), z0 = [Math.log((0.6 * iTrain) / T), Math.log(0.02), 1.5, Math.log(0.05), 1.1];
+  let best = nelderMead(f, z0);
+  for (let k = 0; k < 2; k++) best = nelderMead(f, best.x, { step: 0.2 }); // restarts
+  return { P: toP(best.x), z: best.x, ll: -best.f };
+}
+
+// Standard errors from the observed information (central-difference Hessian of -logL in z).
+// Returns SEs in z units and delta-method SEs for nu, K, alpha, c, p.
+export function standardErrors(D, iTrain, T, z, h = [1e-3, 1e-3, 1e-3, 1e-3, 1e-3].map((v, i) => v * Math.max(1, Math.abs(z[i])))) {
+  const f = negLL(D, iTrain, T), n = z.length, Hm = Array.from({ length: n }, () => new Float64Array(n)), f0 = f(z);
+  const at = (d) => f(z.map((v, i) => v + (d[i] || 0)));
+  for (let i = 0; i < n; i++) {
+    const e = []; e[i] = h[i];
+    Hm[i][i] = (at(e) - 2 * f0 + at(e.map((v) => -v))) / (h[i] * h[i]);
+    for (let j = i + 1; j < n; j++) {
+      const pp = [], pm = [], mp = [], mm = [];
+      pp[i] = h[i]; pp[j] = h[j]; pm[i] = h[i]; pm[j] = -h[j]; mp[i] = -h[i]; mp[j] = h[j]; mm[i] = -h[i]; mm[j] = -h[j];
+      Hm[i][j] = Hm[j][i] = (at(pp) - at(pm) - at(mp) + at(mm)) / (4 * h[i] * h[j]);
+    }
+  }
+  const cov = invert(Hm), se = cov.map((r, i) => Math.sqrt(Math.max(0, r[i]))), P = toP(z);
+  const corr = cov.map((r, i) => r.map((v, j) => v / (se[i] * se[j] || 1)));
+  return { seZ: se, se: { nu: P.nu * se[0], K: P.K * se[1], alpha: se[2], c: P.c * se[3], p: se[4] }, corr };
+}
+function invert(M) {
+  const n = M.length, A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => +(i === j))]);
+  for (let c = 0; c < n; c++) {
+    let piv = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+    [A[c], A[piv]] = [A[piv], A[c]];
+    const d = A[c][c]; for (let k = 0; k < 2 * n; k++) A[c][k] /= d;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c]; for (let k = 0; k < 2 * n; k++) A[r][k] -= f * A[c][k]; }
+  }
+  return A.map((r) => r.slice(n));
+}
+
+// Simulate an ETAS catalogue (branching process) for `years`, with background cells drawn from a
+// smoothed grid, Gutenberg-Richter magnitudes (b, truncated at mmax) and the same truncated Omori
+// and Gaussian spatial kernels as the likelihood. Events leaving the region are dropped.
+export function simulate(P, grid, { b = 1, years = 40, seed = 1, mmax = 8.5, mc = H.MC, maxDays = 3650 } = {}) {
+  const r = rng(seed), T = years * 365.25, beta = b * Math.LN10, ev = [];
+  const cum = []; let tot = 0; for (let k = 0; k < grid.rate.length; k++) { tot += grid.rate[k]; cum.push(tot); }
+  const mag = () => mc - Math.log(1 - r() * (1 - Math.exp(-beta * (mmax - mc)))) / beta;
+  const pois = (lam) => { if (lam > 50) return Math.max(0, Math.round(lam + Math.sqrt(lam) * Math.sqrt(-2 * Math.log(r() || 1e-12)) * Math.cos(2 * Math.PI * r()))); let k = 0, q = Math.exp(-lam), s = q; const u = r(); while (u > s) { k++; q *= lam / k; s += q; } return k; };
+  const I = omoriInt(0, maxDays, P.c, P.p);
+  const omoriT = (u) => (Math.abs(P.p - 1) < 1e-6 ? P.c * ((maxDays + P.c) / P.c) ** u - P.c : (P.c ** (1 - P.p) + u * (1 - P.p) * I) ** (1 / (1 - P.p)) - P.c);
+  const inBox = (la, lo) => la >= H.BBOX.lat0 && la <= H.BBOX.lat1 && lo >= H.BBOX.lon0 && lo <= H.BBOX.lon1;
+  let gen = [];
+  for (let i = 0, n = pois(P.nu * T); i < n; i++) {
+    const u = r() * tot; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < u) lo = m + 1; else hi = m; }
+    const y = Math.floor(lo / grid.nx), x = lo % grid.nx;
+    gen.push({ t: r() * T, lat: grid.lat0 + (y + r()) * grid.cell, lon: grid.lon0 + (x + r()) * grid.cell, mag: mag(), bg: true });
+  }
+  while (gen.length) {
+    ev.push(...gen); const next = [];
+    for (const e of gen) {
+      const k = pois(P.K * Math.exp(P.alpha * (e.mag - mc)) * I), s = Math.max(10, H.ruptureKm(e.mag) / 2);
+      for (let j = 0; j < k; j++) {
+        const t = e.t + omoriT(r()); if (t >= T) continue;
+        const [la, lo] = H.offset(e.lat, e.lon, s * Math.sqrt(-2 * Math.log(r() || 1e-12)), 2 * Math.PI * r());
+        if (inBox(la, lo)) next.push({ t, lat: la, lon: lo, mag: mag(), bg: false });
+      }
+    }
+    gen = next;
+  }
+  ev.sort((a, b2) => a.t - b2.t);
+  return ev.map((e, i) => ({ id: 's' + i, t: e.t * H.DAY, lat: e.lat, lon: e.lon, depth: 15, mag: Math.round(e.mag * 10) / 10, bg: e.bg }));
 }
 
 // Expected number of direct M >= Mc offspring per M >= Mc event, for GR exponent beta = b ln10,

@@ -1,0 +1,111 @@
+{
+ "generated": "2026-12-17T05:37:29.705Z",
+ "replicates": 20,
+ "years": 41,
+ "scenarios": {
+  "fitted": {
+   "true": {
+    "nu": 0.1003,
+    "K": 0.02278,
+    "alpha": 1.154,
+    "c": 0.007133,
+    "p": 0.9965
+   },
+   "summary": {
+    "nu": {
+     "true": 0.1003,
+     "mean": 0.1016,
+     "biasPct": 1.3,
+     "sdAcross": 0.00258,
+     "meanSE": 0.0028,
+     "coverage95": 0.95
+    },
+    "K": {
+     "true": 0.02278,
+     "mean": 0.02288,
+     "biasPct": 0.4,
+     "sdAcross": 0.000987,
+     "meanSE": 0.000969,
+     "coverage95": 0.9
+    },
+    "alpha": {
+     "true": 1.154,
+     "mean": 1.123,
+     "biasPct": -2.7,
+     "sdAcross": 0.0411,
+     "meanSE": 0.0364,
+     "coverage95": 0.8
+    },
+    "c": {
+     "true": 0.007133,
+     "mean": 0.007042,
+     "biasPct": -1.3,
+     "sdAcross": 0.00102,
+     "meanSE": 0.00115,
+     "coverage95": 1
+    },
+    "p": {
+     "true": 0.9965,
+     "mean": 0.9949,
+     "biasPct": -0.2,
+     "sdAcross": 0.00729,
+     "meanSE": 0.00837,
+     "coverage95": 1
+    }
+   },
+   "meanEvents": 3592
+  },
+  "highAlpha": {
+   "true": {
+    "nu": 0.1003,
+    "K": 0.009938917975567188,
+    "alpha": 1.8,
+    "c": 0.007133,
+    "p": 0.9965
+   },
+   "summary": {
+    "nu": {
+     "true": 0.1003,
+     "mean": 0.1015,
+     "biasPct": 1.2,
+     "sdAcross": 0.00251,
+     "meanSE": 0.00276,
+     "coverage95": 0.95
+    },
+    "K": {
+     "true": 0.009939,
+     "mean": 0.01026,
+     "biasPct": 3.3,
+     "sdAcross": 0.000602,
+     "meanSE": 0.000577,
+     "coverage95": 0.85
+    },
+    "alpha": {
+     "true": 1.8,
+     "mean": 1.766,
+     "biasPct": -1.9,
+     "sdAcross": 0.0479,
+     "meanSE": 0.0346,
+     "coverage95": 0.7
+    },
+    "c": {
+     "true": 0.007133,
+     "mean": 0.007216,
+     "biasPct": 1.2,
+     "sdAcross": 0.000987,
+     "meanSE": 0.00141,
+     "coverage95": 0.95
+    },
+    "p": {
+     "true": 0.9965,
+     "mean": 0.9959,
+     "biasPct": -0.1,
+     "sdAcross": 0.00839,
+     "meanSE": 0.0102,
+     "coverage95": 1
+    }
+   },
+   "meanEvents": 2944
+  }
+ }
+}

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuakeBond Research Report</title>
+<meta name="description" content="Progress report: pricing parametric earthquake catastrophe bonds for Indian cities with live USGS data, Indian ground-motion models, fitted ETAS clustering and trigger basis-risk analysis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/article.css">
+</head>
+<body>
+<nav class="top" aria-label="Site"><div class="top-in">
+  <a class="brand" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13h5l2-6 4 12 3-9 2 3h6"/></svg>QuakeBond Live</a>
+  <a href="./">Live app</a><a href="report.html" aria-current="page">Research report</a><a href="journey.html">How I built it</a><a href="report.pdf">PDF</a><a href="https://github.com/Kaustubh3124/quakebond-live">Code</a>
+</div></nav>
+<main class="doc">
+<p class="kicker">SOP progress report · December 2026</p>
+<h1>Pricing parametric earthquake cat bonds for Indian cities: regional ground motion, fitted aftershock clustering and trigger basis risk</h1>
+<p class="lead">A live, browser-based pricing model for nine hypothetical Indian cat bonds, extended with published Indian ground-motion models, a fitted ETAS clustering model, a building-portfolio loss model with an ML trigger, and a backtest against real earthquake sequences.</p>
+<p class="meta">Prepared for supervisor review · Live model: <a href="./">kaustubh3124.github.io/quakebond-live</a> · Code and data: <a href="https://github.com/Kaustubh3124/quakebond-live">github.com/Kaustubh3124/quakebond-live</a></p>
+
+<div class="box">
+  <h3>Key findings</h3>
+  <ol>
+    <li><b>The choice of ground-motion model is a pricing decision.</b> Swapping the placeholder for Sharma et al. (2009) and Raghukanth &amp; Iyengar (2007) roughly doubles Himalayan trigger levels and roughly triples peninsular spreads (Mumbai 64 → 212 bp).</li>
+    <li><b>A fitted ETAS model beats the generic Reasenberg–Jones aftershock model on ten years of unseen data</b>: 122 log-likelihood units better, with an event count within 5% where Reasenberg–Jones over-forecasts by 30%. The fitted magnitude scaling (α = 1.15 ± 0.05) is far below the generic 2.10. A recovery study shows this is not an artefact of the fitting code.</li>
+    <li><b>Against a realistic RC building portfolio, an ML station-index trigger has the lowest basis risk at all nine cities</b>, adding about 14 points of out-of-sample hedge effectiveness over a plain station average. Every gap exceeds two standard errors across five random seeds.</li>
+    <li><b>Prices for low-hazard cities rest on assumptions, not data.</b> Mumbai's spread moves from 77 to 299 bp with the background-rate floor alone, while Guwahati's stays within ±6% under every assumption tested.</li>
+    <li><b>In backtests, clear triggers are marked near zero the next day</b>, as Muteki (2011) and FONDEN 2017 were in secondary trading. Near-miss markdowns depend heavily on the clustering model: after Gorkha, Patna falls to 43 under Reasenberg–Jones but only to 80 under ETAS.</li>
+  </ol>
+</div>
+
+<h2>Contents</h2>
+<ol class="toc">
+  <li><a href="#intro">Motivation and objectives</a></li><li><a href="#data">Data</a></li><li><a href="#methods">Model</a></li><li><a href="#validation">Validation and testing</a></li>
+  <li><a href="#gmpe">Result 1: Indian GMPEs</a></li><li><a href="#etas">Result 2: ETAS vs Reasenberg–Jones</a></li><li><a href="#basis">Result 3: basis risk and the ML trigger</a></li><li><a href="#sens">Result 4: sensitivity</a></li>
+  <li><a href="#backtest">Result 5: backtest and markets</a></li><li><a href="#limits">Limitations</a></li><li><a href="#next">Proposed next steps</a></li><li><a href="#refs">References</a></li>
+</ol>
+
+<h2 id="intro">1. Motivation and objectives</h2>
+<p>As of this writing, India has not issued an earthquake catastrophe bond, although Mexico, Chile, Peru, Colombia and the Philippines have covered earthquake risk with parametric bonds through the World Bank. A parametric bond pays when a measured index, here the modelled peak ground acceleration (PGA) at a city, crosses agreed levels. It pays quickly and without loss adjustment, but it can miss real losses or pay when there are none. That gap is <i>basis risk</i>, and it is the central problem of SOP Topic A.</p>
+<p>The project builds a working pricing model and uses it to answer four questions:</p>
+<ol>
+  <li>How do published Indian ground-motion models change trigger levels and spreads?</li>
+  <li>Does an aftershock-clustering model fitted to the regional catalogue forecast better than the generic one, and how does that change prices after an earthquake?</li>
+  <li>Which trigger design (point PGA, a station network, an ML station index or cat-in-a-box) best hedges the losses of a realistic building portfolio?</li>
+  <li>How would the model's prices have behaved through real Indian and Himalayan earthquake sequences, and how does that compare with how real cat bonds traded?</li>
+</ol>
+
+<h2 id="data">2. Data</h2>
+<p>The catalogue is the USGS ComCat catalogue for 5–40°N, 60–100°E: all M≥5.0 events since 1975, plus M≥4.5 for the last six years. It is bundled as a snapshot, refreshed weekly by a GitHub Action, and topped up live in the browser from the USGS FDSN service and real-time GeoJSON feed. In the hazard model, M≥5 is treated as complete.</p>
+<ul>
+  <li><b>Size:</b> about 3,650 M≥5 events before the 2025 issue date. Gardner–Knopoff declustering leaves about 1,790 mainshocks.</li>
+  <li><b>b-value:</b> the Aki–Utsu b-value of the mainshocks is 1.03 ± 0.02.</li>
+  <li><b>Data quality:</b> magnitude types are mixed (mb, Ms, Mw) and not homogenised. This is a known limitation (§10).</li>
+</ul>
+<p>Strong-motion observations used for checks are the USGS NetQuakes station KATNP and rock site KTP in Kathmandu (Gorkha 2015), and the Passport Office record in Ahmedabad (Bhuj 2001), the only strong-motion record of that event.</p>
+
+<h2 id="methods">3. Model</h2>
+<h3>3.1 Background hazard</h3>
+<p>Declustered mainshocks are smoothed onto a 0.2° grid with a 50 km Gaussian kernel (Frankel 1995), plus a 5% uniform background floor. Each cell carries a truncated Gutenberg–Richter distribution, with Mmax 8.6 on the Himalayan, Indo-Burman and Tibetan sources and 7.8 in the stable interior. City hazard curves integrate over all cells within 300 km.</p>
+
+<h3>3.2 Ground motion</h3>
+<p>The model chooses a GMPE by the tectonic setting of the <i>source</i>:</p>
+<ul>
+  <li><b>Himalayan and north-eastern sources:</b> Sharma et al. (2009), with an approximate Joyner–Boore distance.</li>
+  <li><b>Peninsular sources:</b> the regional tables of Raghukanth &amp; Iyengar (2007) (western-central, southern, Koyna–Warna), with hypocentral distance.</li>
+</ul>
+<p>Coefficients are taken from the OpenQuake hazardlib implementations, and both models are evaluated at a reference Vs30 of 760 m/s. Figure 1 shows why the choice matters: Sharma et al. scale only weakly with magnitude, so moderate events close to a city shake much harder than under the placeholder.</p>
+<figure><div class="fig" data-fig="attenuation"></div><figcaption class="cap">Figure 1. Median PGA against distance for the generic placeholder and the two Indian models, at M6.0 and M7.5 (capped at 1.5 g).</figcaption></figure>
+
+<h3>3.3 Trigger and pricing</h3>
+<p><b>Trigger.</b> Each bond's index is the modelled PGA at the city centre from the USGS magnitude and location. Only M≥5 events count, matching the calibration. The attachment level A is set so the index exceeds it with 2% annual probability, and exhaustion E at 0.5%, with A ≥ 0.02 g. Payout is linear between A and E.</p>
+<p><b>Valuation.</b> The bond is valued with a risk-neutral survival probability:</p>
+<p class="eq">price = Σ coupon·D(t)·exp(−θ∫λ) + 100·D(T)·exp(−θ∫λ)</p>
+<p>Here λ is the payout intensity (background plus aftershock clustering) and θ is fixed so that the spread is three times the expected loss. Each bond is issued at par.</p>
+
+<h3>3.4 Aftershock clustering (ETAS)</h3>
+<p>Every M≥5 event of the last five years adds a decaying aftershock intensity at each city, spread over its rupture length. Its parameters now come from a space-time ETAS model (Ogata 1998), fitted by maximum likelihood to the raw catalogue for 1975–2015:</p>
+<p class="eq">λ(t,x) = ν·u(x) + Σ K·e^{α(Mⱼ−5)}·(t−tⱼ+c)^−p·f(x−xⱼ)</p>
+<p>The Omori kernel is truncated at 10 years. For pricing, the fit is converted to the Reasenberg–Jones form with productivity scaled by 1/(1−n), so that secondary aftershocks are included.</p>
+
+<h3>3.5 Risk lab: basis risk</h3>
+<p>Synthetic catalogues of 20,000 years are drawn from the same hazard model. Losses are computed in one of two ways:</p>
+<ul>
+  <li><b>City curve:</b> one city-wide vulnerability curve applied at nine exposure points.</li>
+  <li><b>RC portfolio:</b> a 150-building portfolio with code-era, height and irregularity fragility modifiers, soil amplification and HAZUS-style damage ratios (as in the companion Seismic Risk Lab). Shaking includes a shared event term and building-level variability.</li>
+</ul>
+<p>Four triggers are calibrated to the same 2% attachment probability:</p>
+<ul>
+  <li><b>Point PGA</b> at the city centre.</li>
+  <li><b>Station network:</b> the mean recorded PGA at four stations.</li>
+  <li><b>ML station index:</b> a regression of log loss on the four station PGAs, magnitude and distance, trained on the first half of the simulated years.</li>
+  <li><b>Cat-in-a-box:</b> magnitude within 100 km.</li>
+</ul>
+<p>Hedge effectiveness is 1 − Σ(loss − payout)² / Σ loss², scored on the held-out half.</p>
+
+<h3>3.6 Backtest</h3>
+<p>For each of seven historical sequences, the book is re-issued on the eve of the event using only the catalogue known then. The real USGS events are then played forward, and daily prices are recorded under four model combinations: generic or Indian GMPE, each with Reasenberg–Jones or ETAS clustering.</p>
+
+<h2 id="validation">4. Validation and testing</h2>
+<p>Every result is regenerated by scripts in the repository and checked by automated tests that run on every push before the site deploys.</p>
+<div class="tbl"><table><thead><tr><th>Check</th><th>What it shows</th><th class="n">Status</th></tr></thead><tbody>
+<tr><td>27 unit tests (<code>npm test</code>)</td><td>Normal CDF, distances, b-value recovery, declustering, Reasenberg–Jones integral, payout bounds, Lane formula; triggers hit their target probabilities; bonds price at par; GMPEs match hand calculations; the ETAS likelihood reduces to Poisson; ETAS recovers known parameters; portfolio and sensitivity behaviour</td><td class="n">pass</td></tr>
+<tr><td>7 browser end-to-end tests (<code>npm run e2e</code>)</td><td>Live view, model switching, replay, risk lab, research tab, articles and phone layout all render without script errors (Playwright, Chromium)</td><td class="n">pass</td></tr>
+<tr><td>ETAS parameter recovery (20 + 20 simulations)</td><td>Fitting code is unbiased to within 3% (Table 4)</td><td class="n">pass</td></tr>
+<tr><td>Out-of-sample forecast test</td><td>2016–2026 events never seen by the fit (Table 3)</td><td class="n">pass</td></tr>
+<tr><td>Seed robustness</td><td>Basis-risk results averaged over 5 independent 20,000-year simulations, with standard deviations</td><td class="n">pass</td></tr>
+<tr><td>Simulated vs analytic attachment</td><td>Book-risk simulation reproduces each bond's analytic attachment probability (risk lab, "Model check")</td><td class="n">pass</td></tr>
+<tr><td>Recorded ground motion</td><td>Kathmandu within a factor of 2; Ahmedabad under-predicted about 3× by both models (Table 1)</td><td class="n">partial</td></tr>
+</tbody></table></div>
+<p>Testing found real bugs, each fixed before the results here were produced:</p>
+<ul>
+  <li>a sub-M5 quake triggering the Delhi bond;</li>
+  <li>a supercritical ETAS fit caused by inconsistent kernel truncation;</li>
+  <li>an aftershock b-value mixed up with productivity scaling;</li>
+  <li>backtests picking a distant larger quake as the "mainshock";</li>
+  <li>an ETAS decay parameter fixed on an artificial bound.</li>
+</ul>
+<p>The <a href="journey.html">build article</a> describes each one.</p>
+
+<h2 id="gmpe">5. Result 1: Indian ground-motion models move the triggers</h2>
+<div data-fill="gmpe-checks"></div>
+<p class="cap">Table 1. Median PGA at Vs30 760 m/s against recorded values. Both models under-predict the Ahmedabad record, which sits on deep alluvium.</p>
+<div data-fill="gmpe-bonds"></div>
+<p class="cap">Table 2. Attachment levels and long-run spreads (3× expected loss) under the generic and Indian models.</p>
+<p>Himalayan attachment levels roughly double. Because the extra hazard sits in frequent moderate events that rarely reach exhaustion, spreads fall slightly, except in Delhi, where the 0.02 g floor stops binding and the spread rises. Peninsular bonds stay at the floor, but Raghukanth &amp; Iyengar predict more near-field shaking, so their expected loss and spread roughly triple.</p>
+<p>The models also exposed a trigger-wording issue. Applied below their data range, they would have paid on the Delhi bond for the M4.5 Jhajjar event of 10 July 2025. Real parametric bonds state a minimum magnitude, and the model now does too.</p>
+
+<h2 id="etas">6. Result 2: fitted ETAS out-forecasts generic Reasenberg–Jones</h2>
+<div data-fill="etas-test"></div>
+<p class="cap">Table 3. Forecast test on 2016–2026 events, conditional on all earlier history. Gain is the log-likelihood improvement per event over Poisson.</p>
+<div data-fill="etas-params"></div>
+<p class="cap">Table 3b. Fitted parameters with standard errors from the observed information matrix.</p>
+<p>The decisive parameter is α. At 1.15 against 2.10, large mainshocks here trigger far fewer M≥5 aftershocks than the California-derived generic model assumes. The difference is about 19 standard errors.</p>
+<p>Is the fitting code biased towards low α? To check, I simulated catalogues from known parameters and refitted them (Table 4).</p>
+<div data-fill="recovery"></div>
+<p class="cap">Table 4. Parameter recovery over 20 simulated 41-year catalogues per scenario.</p>
+<p>The estimator is close to unbiased, and a true α of 1.8 is recovered as 1.77, so the code does not pull α down. One caveat: Hessian standard errors understate α's uncertainty (coverage 0.7–0.8 rather than 0.95), so the simulation spread is the safer figure to quote. The remaining doubt about α is model shape: isotropic spatial kernels are known to bias α low (Hainzl et al. 2008).</p>
+
+<h2 id="basis">7. Result 3: basis risk and the ML trigger</h2>
+<figure><div class="fig" data-fig="basis"></div><figcaption class="cap">Figure 2. Mean held-out hedge effectiveness over the nine cities, by trigger design, GMPE and loss model (5 seeds × 20,000 years).</figcaption></figure>
+<div data-fill="basis-summary"></div>
+<p class="cap">Table 5. Mean held-out hedge effectiveness across nine cities. "ML best" counts the cities where the ML index has the highest hedge effectiveness.</p>
+<p>With a single smooth city curve, a plain average of station PGAs is about as good as the regression. With a heterogeneous building portfolio, where pre-2002 buildings on soft soil fail first, the ML index wins at every city under both GMPEs. Cat-in-a-box is the worst design in the north-east and the Himalaya, where it often hedges worse than no trigger at all. Table 6 gives the per-city detail for the default model.</p>
+<div data-fill="basis-cities"></div>
+<p class="cap">Table 6. Held-out hedge effectiveness (mean ± s.d. over 5 seeds), Indian GMPEs, RC portfolio.</p>
+
+<h2 id="sens">8. Result 4: which assumptions move the price</h2>
+<figure><div class="fig tall" data-fig="tornado"></div><figcaption class="cap">Figure 3. One-at-a-time sensitivity of the book's notional-weighted long-run spread.</figcaption></figure>
+<div data-fill="sensitivity"></div>
+<p class="cap">Table 7. Long-run spreads (bp) under each assumption change.</p>
+<p>High-hazard cities are priced by data and low-hazard cities by assumptions. Guwahati moves by no more than ±6%. Mumbai moves by a factor of four with the background-rate floor, an assumption about earthquakes the 50-year catalogue has never recorded nearby. Mmax hardly matters for a 2%/yr trigger. The trigger floor acts as a pricing assumption and should be set from the damage threshold of the exposed buildings.</p>
+
+<h2 id="backtest">9. Result 5: backtest and real secondary markets</h2>
+<figure><div class="fig" data-fig="backtest" data-replay="gorkha"></div><figcaption class="cap">Figure 4. Patna bond through the 2015 Gorkha sequence under four model combinations. The generic model triggers on the mainshock and exhausts on the 12 May M7.3 aftershock; the Indian model does not trigger.</figcaption></figure>
+<div data-fill="backtest"></div>
+<p class="cap">Table 8. Focus-bond prices through every replay (clean price per 100).</p>
+<p>Two sourced cases show how real parametric bonds traded:</p>
+<ul>
+  <li><b>Muteki Ltd</b> (US$300m, Tohoku 2011). The notes were priced down sharply in secondary trading and downgraded from Ba2 to C at the end of March. A total loss was confirmed in May. It was the only total loss among ten exposed bonds worth US$1.7bn.</li>
+  <li><b>IBRD FONDEN 2017 Class A</b> (US$150m, Chiapas M8.1). Bids fell as low as 5 within days, and a 100% payout was confirmed about five weeks after the quake.</li>
+</ul>
+<p>The model reproduces the first pattern: clear triggers are marked near zero immediately. The open question is near misses, where generic Reasenberg–Jones clustering can mark an untriggered bond down by more than half. The 2011 experience, where nine of ten exposed bonds kept their principal, is the benchmark. A quantitative test needs bond-level secondary prices, which this project does not have.</p>
+
+<h2 id="limits">10. Limitations</h2>
+<ul>
+  <li><b>Hypothetical bonds:</b> notional amounts, terms and trigger targets are illustrative.</li>
+  <li><b>Catalogue:</b> USGS ComCat with mixed magnitude types. It should be homogenised to Mw and compared with the NCS catalogue.</li>
+  <li><b>Ground motion:</b> the GMPEs are used at a reference site with an approximate Joyner–Boore distance. The index has no site response, and the single Ahmedabad record is under-predicted about 3×.</li>
+  <li><b>ETAS:</b> the spatial kernel is isotropic, and edge effects are ignored.</li>
+  <li><b>Portfolio and ML trigger:</b> the portfolio is synthetic (Seismic Risk Lab generator), and the ML trigger is a linear regression.</li>
+  <li><b>Pricing:</b> the risk-neutral loading is a fixed multiple of expected loss, with no capital or liquidity component.</li>
+</ul>
+
+<h2 id="next">11. Proposed next steps (for discussion)</h2>
+<ol>
+  <li><b>Catalogue:</b> homogenise magnitudes to Mw (for example with Scordilis 2006 relations) and repeat the fits on the NCS (IMD) catalogue.</li>
+  <li><b>Site response:</b> add Vs30-based amplification to the index for each city, using USGS slope-based Vs30 or microzonation data, and recheck the Ahmedabad record.</li>
+  <li><b>ETAS kernel:</b> fit an anisotropic, rupture-aligned ETAS kernel, and test whether α rises towards the generic value.</li>
+  <li><b>Exposure:</b> replace the synthetic portfolio with real exposure (Census of India housing tables, or the GEM exposure model for India), and the linear model with gradient boosting or a small neural network. This is SOP Topic A's ML trigger proper.</li>
+  <li><b>Hazard calibration:</b> justify the background floor and smoothing for low-hazard cities against the IS 1893 zone map or the NDMA probabilistic hazard map.</li>
+  <li><b>Market data:</b> obtain bond-level secondary prices (broker sheets, Swiss Re cat bond index constituents) for a quantitative backtest.</li>
+  <li><b>Topic B link:</b> feed portfolio losses into the retrofit NPV analysis to compare buying protection (a bond) with reducing risk (retrofit).</li>
+</ol>
+
+<h2 id="refs">References</h2>
+<ul class="cap" style="font-size:14px">
+  <li>Aki, K. (1965). Maximum likelihood estimate of b in the formula log N = a − bM. <i>Bull. Earthq. Res. Inst.</i> 43.</li>
+  <li>Frankel, A. (1995). Mapping seismic hazard in the central and eastern United States. <i>Seismol. Res. Lett.</i> 66(4).</li>
+  <li>Gardner, J. K. &amp; Knopoff, L. (1974). Is the sequence of earthquakes in Southern California, with aftershocks removed, Poissonian? <i>BSSA</i> 64(5).</li>
+  <li>Goda, K. (2013). Basis risk of earthquake catastrophe bond trigger using scenario-based versus station intensity-based approaches. <i>Earthquake Spectra</i>.</li>
+  <li>Hainzl, S., Christophersen, A. &amp; Enescu, B. (2008). Impact of earthquake rupture extensions on parameter estimations of point-process models. <i>BSSA</i> 98(4).</li>
+  <li>Lane, M. N. (2000). Pricing risk transfer transactions. <i>ASTIN Bulletin</i> 30(2).</li>
+  <li>Ogata, Y. (1998). Space-time point-process models for earthquake occurrences. <i>Ann. Inst. Stat. Math.</i> 50(2).</li>
+  <li>Raghukanth, S. T. G. &amp; Iyengar, R. N. (2007). Estimation of seismic spectral acceleration in peninsular India. <i>J. Earth Syst. Sci.</i> 116(3).</li>
+  <li>Reasenberg, P. A. &amp; Jones, L. M. (1989). Earthquake hazard after a mainshock in California. <i>Science</i> 243.</li>
+  <li>Sharma, M. L., Douglas, J., Bungum, H. &amp; Kotadia, J. (2009). Ground-motion prediction equations based on data from the Himalayan and Zagros regions. <i>J. Earthq. Eng.</i> 13(8).</li>
+  <li>Wells, D. L. &amp; Coppersmith, K. J. (1994). New empirical relationships among magnitude, rupture length, rupture width, rupture area and surface displacement. <i>BSSA</i> 84(4).</li>
+  <li>GEM Foundation (2026). OpenQuake engine 3.26, hazardlib GMPE implementations.</li>
+  <li>Artemis.bm: Muteki Ltd total loss (7 May 2011); FONDEN 2017 pricing (12 Sep 2017) and payout confirmation (Oct 2017).</li>
+  <li>U.S. Geological Survey, Earthquake Hazards Program: ComCat, FDSN event service, NetQuakes station NQ.KATNP; Takai et al. (2016), <i>Earth Planets Space</i>.</li>
+</ul>
+
+<h2>Reproducing the results</h2>
+<pre>git clone https://github.com/Kaustubh3124/quakebond-live && cd quakebond-live
+npm test                        # 27 unit tests
+npm run research                # GMPE comparison, ETAS fit and recovery, sensitivity, backtest
+node scripts/basis_study.mjs 5  # basis risk, 5 seeds (about 3 minutes)
+python3 -m http.server 8000     # then open http://localhost:8000</pre>
+</main>
+<script type="module" src="js/article.js"></script>
+</body>
+</html>

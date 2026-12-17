@@ -4,6 +4,8 @@ A live trading-desk view of a book of **hypothetical parametric earthquake catas
 
 It is a static website: all modelling runs in the browser, and the USGS feeds allow cross-origin requests, so it needs no server and can be hosted free on GitHub Pages.
 
+**Write-ups:** [technical report](https://kaustubh3124.github.io/quakebond-live/report.html) ([PDF](https://kaustubh3124.github.io/quakebond-live/report.pdf)) · [project journey](https://kaustubh3124.github.io/quakebond-live/journey.html) · detailed numbers in [RESEARCH.md](RESEARCH.md).
+
 ## What it does
 
 | Feature | What happens |
@@ -37,10 +39,11 @@ Then open <http://localhost:8000>. A local server is needed because browsers blo
 ## Tests
 
 ```bash
-npm test
+npm test        # 27 unit and model tests
+npm run e2e     # 7 browser tests (Playwright, headless Chromium)
 ```
 
-`npm run research` regenerates the GMPE comparison, the ETAS fit and the replay backtest (the backtest needs network access to earthquake.usgs.gov); `node scripts/basis_study.mjs` reruns the basis-risk study.
+`npm run research` regenerates the GMPE comparison, the ETAS fit (with standard errors), the ETAS recovery study, the sensitivity study and the replay backtest (the backtest needs network access to earthquake.usgs.gov); `node scripts/basis_study.mjs` reruns the basis-risk study (averaged over 5 seeds); `node scripts/make_pdf.cjs` rebuilds report.pdf.
 
 The tests check the maths (normal CDF, distances, b-value recovery, declustering, the Reasenberg–Jones integral, payout bounds, the Lane formula) and the model's behaviour: triggers hit their target probability, bonds price at par on issue, a nearby quake lowers the price and it recovers, and a direct hit writes the bond down.
 

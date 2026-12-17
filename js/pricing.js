@@ -9,7 +9,7 @@ export const probToRate = (p) => -Math.log(1 - p);
 // Calibrate the parametric trigger and price the bond at issue from background hazard.
 // pricing: { model: 'lane' | 'multiple', multiple, rf }
 export function structure(bond, sources, pricing) {
-  const A = Math.max(0.02, levelForRate(sources, probToRate(bond.pa)));
+  const A = Math.max(pricing.floor ?? 0.02, levelForRate(sources, probToRate(bond.pa)));
   const E = Math.max(2 * A, levelForRate(sources, probToRate(bond.pe)));
   const bg = backgroundRates(sources, A, E);
   const el = rateToProb(bg.f), pfl = rateToProb(bg.pa), cel = pfl > 0 ? el / pfl : 0;

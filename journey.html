@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How QuakeBond Was Built</title>
+<meta name="description" content="How the QuakeBond Live cat bond model was built, tested and validated, what went wrong along the way, and what comes next.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/article.css">
+</head>
+<body>
+<nav class="top" aria-label="Site"><div class="top-in">
+  <a class="brand" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13h5l2-6 4 12 3-9 2 3h6"/></svg>QuakeBond Live</a>
+  <a href="./">Live app</a><a href="report.html">Research report</a><a href="journey.html" aria-current="page">How I built it</a><a href="https://github.com/Kaustubh3124/quakebond-live">Code</a>
+</div></nav>
+<main class="doc">
+<p class="kicker">Project article</p>
+<h1>From an SOP outline to a live, tested cat bond model</h1>
+<p class="lead">How the project grew from a guide on cat bond pricing and seismic loss into a deployed web app with four research extensions. It covers the decisions behind each step, the bugs that testing caught, and the open questions for the next stage.</p>
+<p class="meta">Companion to the <a href="report.html">research report</a>, which has the methods and results in full.</p>
+
+<h2>1. Where it started</h2>
+<p>The SOP guide set out two topics:</p>
+<ul>
+  <li><b>Topic A:</b> pricing a parametric earthquake catastrophe bond with an ML trigger, and measuring its basis risk.</li>
+  <li><b>Topic B:</b> estimating seismic losses with ML and the net present value of retrofitting.</li>
+</ul>
+<p>Both depend on the same chain: <i>earthquake catalogue → hazard → ground motion → damage → money</i>. Rather than build each link in a notebook, I wanted a model I could run, inspect and show working on real data. That meant one that updates when a real earthquake happens.</p>
+
+<h2>2. The path, step by step</h2>
+<ol class="timeline">
+  <li><b>Seismic Risk Lab (Topic B prototype).</b> A single-page tool with a synthetic RC building portfolio. Fragility curves are scaled by code era, height and irregularity, and the tool computes expected annual loss and ranks retrofit options by NPV. Its building model later became the portfolio loss model in the cat bond project.</li>
+  <li><b>QuakeBond Live (Topic A core).</b> A live trading-desk view of nine hypothetical bonds on Indian cities.
+    <ul>
+      <li><b>Hazard and triggers:</b> the hazard is built in the browser from 50 years of USGS data. Triggers are calibrated to a 2% annual attachment probability.</li>
+      <li><b>Live pricing:</b> prices update from the USGS real-time feed every minute, with aftershock risk raising short-term payout probability.</li>
+      <li><b>Hosting:</b> the USGS feeds allow direct browser access, so the site needs no server and runs free on GitHub Pages.</li>
+    </ul></li>
+  <li><b>Risk tools.</b> These were added on top of the live view:
+    <ul>
+      <li>historical replays (Gorkha, Bhuj, Kashmir and four more);</li>
+      <li>"drop a quake" stress tests;</li>
+      <li>book VaR and TVaR;</li>
+      <li>a basis-risk lab comparing trigger designs;</li>
+      <li>a bond designer for any location;</li>
+      <li>live-cat event response (the payout probability while USGS is still revising magnitude).</li>
+    </ul></li>
+  <li><b>Four research extensions.</b> These came from the open questions in the first version's README:
+    <ul>
+      <li>published Indian GMPEs in place of the placeholder;</li>
+      <li>a fitted ETAS model in place of generic Reasenberg–Jones;</li>
+      <li>the building portfolio plus an ML trigger for basis risk;</li>
+      <li>a backtest of every replay against sourced market behaviour.</li>
+    </ul></li>
+  <li><b>Validation round.</b>
+    <ul>
+      <li>An ETAS parameter-recovery study on simulated catalogues, with standard errors.</li>
+      <li>Basis-risk results repeated over five random seeds.</li>
+      <li>A sensitivity analysis of which assumptions drive prices.</li>
+      <li>A browser end-to-end test suite, and this article and the report.</li>
+    </ul></li>
+</ol>
+
+<h2>3. Design decisions that mattered</h2>
+<h3>Everything runs in the browser</h3>
+<p>All modelling code is plain JavaScript modules with no server. The same functions run in the app, in the Node test suite and in the research scripts, so a number in the report comes from exactly the code the app runs. Pure functions (no page access) in <code>hazard.js</code>, <code>pricing.js</code>, <code>risk.js</code> and <code>etas.js</code> made this possible.</p>
+<h3>Only use what was known at the time</h3>
+<p>A replay re-issues the book on the eve of the event using only catalogue data from before that date. Without this, the backtest would leak future information into the hazard model and look better than it should.</p>
+<h3>Calibrate every trigger to the same probability</h3>
+<p>Comparing trigger designs is only fair if each pays out equally often. Every design is calibrated to the same 2% annual attachment probability, so differences in hedge effectiveness are pure basis risk, not different amounts of cover.</p>
+<h3>Score on data the model never saw</h3>
+<p>Each model is scored on data it was not fitted to:</p>
+<ul>
+  <li>ETAS is fitted on 1975–2015 and scored on 2016–2026.</li>
+  <li>The ML trigger is trained on the first half of the simulated years and scored on the second half.</li>
+</ul>
+<p>In-sample numbers are shown only alongside held-out ones.</p>
+<h3>Never invent market data</h3>
+<p>The backtest compares with real cat bond behaviour only where it has a citable source (Muteki 2011, FONDEN 2017). Where bond-level prices were not available, the report says so rather than filling the gap.</p>
+
+<h2>4. What testing caught</h2>
+<p>Most of the useful lessons came from results that looked wrong. Each problem below was found by a test, a check against data or a sanity look at the output, and fixed before the results in the report were produced.</p>
+<div class="tbl"><table><thead><tr><th>Symptom</th><th>Cause</th><th>Fix and lesson</th></tr></thead><tbody>
+<tr><td>Under the Indian GMPEs, the live app showed the Delhi bond as 37% paid out.</td><td>An M4.5 near Jhajjar (July 2025) crossed the trigger. The GMPEs were being applied below their data range (M ≥ 5.2).</td><td>Payouts now need M ≥ 5, matching the calibration. Real bonds state a minimum magnitude, and now I know why.</td></tr>
+<tr><td>The first ETAS fit had a branching ratio of 1.64 (an explosive process).</td><td>Event pairs were limited to 10 years, but the likelihood integral was not. The mismatch inflated productivity.</td><td>The Omori kernel is truncated at 10 years in both places, which gives n = 0.61. The likelihood and the data it uses must use the same window.</td></tr>
+<tr><td>ETAS-based aftershock pricing used a magnitude distribution with b = 0.5.</td><td>One parameter served as both productivity scaling (α/ln10 = 0.5) and the Gutenberg–Richter b-value (≈ 1).</td><td>The two were separated. They happen to be equal in Reasenberg–Jones, which hid the bug.</td></tr>
+<tr><td>The fitted Omori decay p came out as exactly 1.000.</td><td>The parameterisation forced p &gt; 1, so the optimiser sat on the boundary, and its standard error was meaningless.</td><td>p is now free (0.997 ± 0.010). Check whether an estimate sits on a constraint before believing it.</td></tr>
+<tr><td>The Assam and Dingri backtests labelled the wrong "mainshock" (an M7.3 and an M7.7 elsewhere).</td><td>The largest event in the time window was picked, which included distant Chinese and Myanmar quakes.</td><td>Only events within 500 km of the focus bond are considered.</td></tr>
+<tr><td>A test failed: the Joyner–Boore distance did not match epicentral distance far away.</td><td>The test's expectation was wrong. Averaging over rupture strike always shortens distance a little.</td><td>The test tolerance was corrected, with a comment explaining it. Tests can be wrong too.</td></tr>
+<tr><td>Hessian standard errors for α looked too confident.</td><td>The recovery study showed 95% intervals covering the truth only 70–80% of the time.</td><td>The report quotes the simulation spread for α. Reporting the coverage is more honest than one neat number.</td></tr>
+</tbody></table></div>
+
+<h2>5. How the work is tested</h2>
+<ul>
+  <li><b>Unit tests (27, run on every push before the site deploys).</b> They cover the maths (distances, the normal CDF, the Reasenberg–Jones integral, GMPEs against hand calculations) and statistical behaviour: the b-value estimator recovers b = 1, declustering keeps mainshocks, triggers hit their target probabilities, and the ETAS likelihood reduces to Poisson. They also cover financial behaviour: bonds price at par on issue, a nearby quake lowers the price and it recovers, and a direct hit writes the bond down.</li>
+  <li><b>Browser end-to-end tests (7).</b> They load the real site in Chromium and drive the live view, model settings, replay, every risk-lab tab, the research tab, both articles and a phone-width layout. They fail on any script error.</li>
+  <li><b>Statistical validation:</b> an out-of-sample forecast test, parameter recovery on simulated catalogues, repetition over random seeds, and simulated-versus-analytic probability checks.</li>
+  <li><b>Live check.</b> After each deploy the public site is loaded headless, and the check confirms the USGS feeds respond and nothing errors.</li>
+</ul>
+
+<h2>6. Tools and how they were used</h2>
+<p>The code was written with <b>Claude Code</b>, an AI coding agent, working in a cloud development environment connected to the GitHub repository. The research questions came from the SOP. I worked out which extensions to pursue, reviewed the results and decided what to keep. The agent implemented the models, wrote and ran the tests and scripts, and searched for sources for market facts and strong-motion records.</p>
+<p>Two practices kept this honest. First, every published number is produced by a script in the repository and can be regenerated. Second, every factual claim about the outside world (recorded PGA values, cat bond outcomes) is cited, and claims without a source were removed rather than guessed.</p>
+<p>The rest of the stack is open and free:</p>
+<ul>
+  <li><b>Data:</b> the USGS ComCat and FDSN services.</li>
+  <li><b>GMPE coefficients:</b> GEM's OpenQuake hazardlib.</li>
+  <li><b>Hosting and CI:</b> GitHub Pages and GitHub Actions.</li>
+  <li><b>Browser tests:</b> Playwright.</li>
+</ul>
+
+<h2>7. What I learned</h2>
+<ul>
+  <li><b>Pricing is mostly hazard modelling.</b> The financial formula is a few lines. Which earthquakes count, how hard they shake a city and how aftershocks cluster decide the price.</li>
+  <li><b>Basis risk is about what the index cannot see.</b> Magnitude-and-distance indices miss ground-motion variability and building heterogeneity, and that is exactly where station data and a learned index help.</li>
+  <li><b>Low-hazard cities are hard to price.</b> With few local earthquakes on record, the price is set by modelling assumptions, so those need independent justification.</li>
+  <li><b>Validation needs synthetic truth.</b> Fitting a model to real data says little about whether the fitting code works. Simulating from known parameters and recovering them does.</li>
+</ul>
+
+<h2>8. Questions for the next meeting</h2>
+<div class="box"><ol>
+  <li><b>Data.</b> Should the next round move to the NCS/IMD catalogue with Mw homogenisation, and is there access to Indian strong-motion records (PESMOS) to test the GMPEs properly?</li>
+  <li><b>Exposure.</b> For Topic A's ML trigger, is a real exposure source available (Census housing tables, GEM exposure, a city microzonation study)? The current portfolio is synthetic.</li>
+  <li><b>Scope.</b> Should the thesis focus deeply on one city (Guwahati is the most data-rich in the model), or keep the nine-city book?</li>
+  <li><b>Clustering.</b> Is an anisotropic, rupture-aligned ETAS worth the effort, given that it is the main remaining doubt about α?</li>
+  <li><b>Topic B.</b> Should portfolio losses now feed the retrofit NPV analysis, so the thesis can compare risk transfer (a bond) with risk reduction (retrofit) on the same buildings?</li>
+</ol></div>
+
+<h2>Links</h2>
+<ul>
+  <li>Live model: <a href="./">kaustubh3124.github.io/quakebond-live</a></li>
+  <li>Research report (methods and results): <a href="report.html">report.html</a> · <a href="report.pdf">PDF</a></li>
+  <li>Code, data and scripts: <a href="https://github.com/Kaustubh3124/quakebond-live">github.com/Kaustubh3124/quakebond-live</a> (see <code>RESEARCH.md</code>)</li>
+</ul>
+</main>
+<script type="module" src="js/article.js"></script>
+</body>
+</html>

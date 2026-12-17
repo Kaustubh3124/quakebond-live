@@ -186,3 +186,19 @@ test('portfolio basis study reports four triggers with held-out effectiveness', 
   assert.ok(s.res.station.he > s.res.point.he, 'station network beats point PGA');
   for (const k of Object.keys(s.res)) assert.ok(Number.isFinite(s.res[k].heTest));
 });
+
+test('ETAS fit recovers known parameters from a simulated catalogue', () => {
+  const ev = events.filter((e) => e.mag >= H.MC), grid = H.smoothedGrid(H.decluster(ev), 50), u = X.densityFn(grid);
+  const TRUE = { nu: 0.1, K: 0.023, alpha: 1.15, c: 0.007, p: 1.0 };
+  const sim = X.simulate(TRUE, grid, { years: 30, seed: 42 }), T = 30 * 365.25, D = X.prepare(sim, u);
+  const f = X.fit(D, sim.length, T), se = X.standardErrors(D, sim.length, T, f.z);
+  for (const k of ['nu', 'K', 'alpha', 'p']) assert.ok(Math.abs(f.P[k] - TRUE[k]) < 3.5 * se.se[k], `${k}: ${f.P[k]} vs ${TRUE[k]} (se ${se.se[k]})`);
+});
+
+test('sensitivity knobs change the model and reset cleanly', () => {
+  const base = new Engine(events).build(), mum = (E) => E.book.find((x) => x.bond.id === 'BOM').terms;
+  const lowFloor = new Engine(events, { triggerFloor: 0.01 }).build();
+  assert.ok(mum(lowFloor).A < mum(base).A);
+  new Engine(events, { mmaxShift: 0.3 }).build(); near(H.mmaxAt(30, 80), 8.9, 1e-9);
+  new Engine(events).build(); near(H.mmaxAt(30, 80), 8.6, 1e-9); assert.equal(H.INDEX_SIGMA, 0.25);
+});

@@ -3,8 +3,8 @@
 These notes cover the four extensions listed in the README: an ETAS fit, published Indian GMPEs, a building-portfolio loss model and a backtest of every replay. Each result can be regenerated from the bundled USGS snapshot:
 
 ```bash
-npm run research            # GMPE comparison, ETAS fit, replay backtest (needs earthquake.usgs.gov)
-node scripts/basis_study.mjs  # basis risk, 9 bonds × 2 GMPEs × 2 loss models (about 30 s)
+npm run research             # GMPE comparison, ETAS fit + recovery study, sensitivity, replay backtest (needs earthquake.usgs.gov)
+node scripts/basis_study.mjs 5 # basis risk, 9 bonds × 2 GMPEs × 2 loss models × 5 seeds (about 3 min)
 ```
 
 Outputs are in `data/gmpe_compare.json`, `data/etas_fit.json`, `data/backtest.json` and `data/basis_study.json`. The app's **Risk lab → Research findings** tab reads them.
@@ -72,22 +72,23 @@ Sources: USGS NetQuakes station NQ.KATNP (pubs.usgs.gov/publication/70160353); T
 |---|---|---|---|---|---|
 | Poisson (background only) | 1 | −12,652 | 0 | 814 | 105,548 |
 | Reasenberg–Jones, generic | 1 (ν) | −11,311 | 1.89 | 924 | 92,497 |
-| **ETAS, fitted** | 5 | **−11,190** | **2.06** | **744** | **91,228** |
+| **ETAS, fitted** | 5 | **−11,189** | **2.06** | **745** | **91,228** |
 
-| Parameter | Generic RJ (as ETAS) | Fitted ETAS |
+| Parameter | Generic RJ (as ETAS) | Fitted ETAS (± 1 s.e.) |
 |---|---|---|
-| K (per day) | 0.0214 | 0.0230 |
-| α | 2.10 | 1.15 |
-| c (days) | 0.05 | 0.0074 |
-| p | 1.08 | 1.00 (at the lower bound p > 1) |
-| Branching ratio n (10-year kernel) | – | 0.60 |
+| K (per day) | 0.0214 | 0.0228 ± 0.0011 |
+| α | 2.10 | 1.15 ± 0.05 |
+| c (days) | 0.05 | 0.0071 ± 0.0014 |
+| p | 1.08 | 0.997 ± 0.010 |
+| Branching ratio n (10-year kernel) | – | 0.61 |
 | Background rate | 36.4 / yr | 36.7 / yr |
 
 **Findings.**
 
-1. **ETAS out-forecasts generic RJ on unseen data** by 121 log-likelihood units (0.17 nats per event), and both far outperform Poisson. RJ over-forecasts the test period by 30%, while ETAS is within 5%.
+1. **ETAS out-forecasts generic RJ on unseen data** by 122 log-likelihood units (0.17 nats per event), and both far outperform Poisson. RJ over-forecasts the test period by 30%, while ETAS is within 5%.
 2. **The key difference is α.** The fitted α ≈ 1.15 against RJ's 2.10 means large mainshocks in this region trigger far fewer M≥5 aftershocks than the California-derived generic model assumes. Isotropic spatial kernels are known to bias α downwards (Hainzl, Christophersen & Enescu 2008), so the true gap is probably smaller. A next step is an anisotropic, rupture-aligned kernel.
-3. **p converges to 1**, so aftershock rates decay slowly. The fitted c is small, so early aftershock rates are high but short-lived.
+3. **p is close to 1** (0.997 ± 0.010, estimated freely; an earlier version constrained p > 1 and the fit sat on that bound). Aftershock rates decay slowly. The fitted c is small, so early aftershock rates are high but short-lived.
+4. Standard errors come from the observed information matrix. Section 5 shows that they slightly understate the spread of α, so the simulation spread (±0.04–0.05) is the safer uncertainty to quote. Even then, α = 1.15 is about 19 standard errors below the generic 2.10.
 
 **In pricing.** The fit is converted to the Reasenberg–Jones form the engine uses: a = log₁₀(K/(1−n)) to include secondary aftershocks, b = α/ln 10, and c, p as fitted. The aftershock magnitude distribution keeps the catalogue b-value (1.00). Choose *Aftershocks: ETAS fitted to this catalogue* in the app; this is now the default.
 
@@ -102,21 +103,21 @@ Sources: USGS NetQuakes station NQ.KATNP (pubs.usgs.gov/publication/70160353); T
 
 A fourth trigger was added: an **ML station index**. It regresses log loss on the four station PGAs, magnitude and distance, a simple stand-in for the SOP's ML trigger. It is fitted on the first half of the simulated years, and every trigger is scored on the **held-out** second half. All triggers are calibrated to the same 2% attachment probability.
 
-Mean held-out hedge effectiveness over the nine bonds (20,000 simulated years each; `data/basis_study.json`):
+Mean held-out hedge effectiveness over the nine bonds (20,000 simulated years per run, averaged over 5 random seeds; `data/basis_study.json`):
 
 | GMPE | Loss model | Point PGA | Station network | ML station index | Cat-in-a-box | ML best |
 |---|---|---|---|---|---|---|
-| Generic | City curve | 35% | 77% | 78% | −3% | 5 of 9 |
-| Generic | **Portfolio** | 44% | 63% | **77%** | 0% | **9 of 9** |
-| Indian | City curve | 27% | 74% | 76% | −30% | 6 of 9 |
-| Indian | **Portfolio** | 42% | 56% | **71%** | −27% | **9 of 9** |
+| Generic | City curve | 34% | 76% | 76% | −4% | 5 of 9 |
+| Generic | **Portfolio** | 45% | 62% | **76%** | 2% | **9 of 9** |
+| Indian | City curve | 25% | 74% | 76% | −32% | 6 of 9 |
+| Indian | **Portfolio** | 40% | 55% | **69%** | −30% | **9 of 9** |
 
 **Findings.**
 
-1. **A realistic portfolio rewards the learned trigger.** With one smooth city curve, a plain average of station PGAs is almost as good as the regression. With a heterogeneous portfolio (soft-soil pre-2002 buildings fail first), the ML index wins at every one of the nine cities. It adds 14–15 points of hedge effectiveness over the station average, out of sample. This is direct support for Topic A's ML trigger.
-2. **Station triggers lose 14–18 points when the loss model becomes a portfolio.** The city-curve model understated their basis risk.
-3. **Cat-in-a-box is the worst design under the Indian GMPEs** for Guwahati, Imphal, Gangtok, Dehradun and Srinagar (held-out −41% to −72%). This is likely because Sharma et al.'s flat magnitude scaling makes distance matter more than magnitude, which a magnitude-only box cannot see. Delhi is the exception (+13% to +19%).
-4. Under the Indian GMPEs, Ahmedabad and Mumbai reach 91–96% held-out hedge effectiveness with the station and ML triggers, and 82–92% even with point PGA. Their losses come from a few nearby events, which every ground-motion index ranks correctly.
+1. **A realistic portfolio rewards the learned trigger.** With one smooth city curve, a plain average of station PGAs is almost as good as the regression. With a heterogeneous portfolio (soft-soil pre-2002 buildings fail first), the ML index wins at every one of the nine cities. On average it adds 14 points of hedge effectiveness over the station average, out of sample. At every city and under both GMPEs the gap exceeds two standard errors across the 5 seeds. This is direct support for Topic A's ML trigger.
+2. **Station triggers lose 14–19 points when the loss model becomes a portfolio.** The city-curve model understated their basis risk.
+3. **Cat-in-a-box is the worst design under the Indian GMPEs** for Guwahati, Imphal, Gangtok, Dehradun and Srinagar (seed-averaged held-out −52% to −78%). This is likely because Sharma et al.'s flat magnitude scaling makes distance matter more than magnitude, which a magnitude-only box cannot see. Delhi is the exception (+16% to +19%).
+4. Under the Indian GMPEs, Ahmedabad and Mumbai reach 91–95% held-out hedge effectiveness with the station and ML triggers, and 82–91% even with point PGA. Their losses come from a few nearby events, which every ground-motion index ranks correctly.
 
 ---
 
@@ -129,13 +130,13 @@ Mean held-out hedge effectiveness over the nine bonds (20,000 simulated years ea
 | Gorkha 2015 M7.8 | Patna | Generic · RJ | 99.9 | 11.8 | 0.0 | 0.0 | 100% |
 | | | Generic · ETAS | 99.9 | 21.6 | 0.0 | 0.0 | 100% |
 | | | Indian · RJ | 99.9 | 44.6 | 42.7 | 74.8 | 0% |
-| | | Indian · ETAS | 99.9 | 80.7 | 79.9 | 89.7 | 0% |
+| | | Indian · ETAS | 99.9 | 80.5 | 79.7 | 89.5 | 0% |
 | Bhuj 2001 M7.7 | Ahmedabad | Generic · RJ / ETAS | 99.9 | 0.0 | 0.0 | 0.0 | 100% |
 | | | Indian · RJ | 99.9 | 4.4 | 4.2 | 21.5 | 60% |
-| | | Indian · ETAS | 99.9 | 24.3 | 24.1 | 33.8 | 60% |
+| | | Indian · ETAS | 99.9 | 24.2 | 23.9 | 33.7 | 60% |
 | Kashmir 2005 M7.6 | Srinagar | Generic · RJ / ETAS | 99.8 | 0.0 | 0.0 | 0.0 | 100% |
 | | | Indian · RJ | 99.9 | 0.3 | 0.2 | 19.4 | 15% |
-| | | Indian · ETAS | 99.9 | 16.8 | 16.1 | 47.6 | 15% |
+| | | Indian · ETAS | 99.9 | 16.5 | 15.8 | 47.0 | 15% |
 | Sikkim 2011 M6.9 | Gangtok | Generic · RJ | 99.8 | 93.6 | 92.8 | 98.0 | 0% |
 | | | Indian · ETAS | 99.9 | 98.6 | 98.5 | 99.4 | 0% |
 | Manipur 2016 M6.7 | Imphal | Generic · RJ | 99.8 | 93.0 | 89.6 | 97.8 | 0% |
@@ -150,11 +151,55 @@ Mean held-out hedge effectiveness over the nine bonds (20,000 simulated years ea
 **Findings.**
 
 1. **Clear triggers behave like the market.** When the index is well past exhaustion, the model marks the bond near zero the day after the quake. Bids for Muteki and FONDEN Class A did the same within days. The model has no lag for calculation-agent uncertainty, because its index is known as soon as USGS reports. The app's *live-cat event response* panel is where that uncertainty is priced.
-2. **Near misses are where the clustering model matters most.** Generic RJ priced at 3× expected loss can mark an untriggered bond down by more than half (Patna after Gorkha under the Indian GMPEs: 99.9 → 42.7). The fitted ETAS gives a much smaller markdown (→ 79.9) that heals faster. The 2011 pattern, where nine of ten exposed bonds kept their principal, is the benchmark for these near-miss markdowns.
+2. **Near misses are where the clustering model matters most.** Generic RJ priced at 3× expected loss can mark an untriggered bond down by more than half (Patna after Gorkha under the Indian GMPEs: 99.9 → 42.7). The fitted ETAS gives a much smaller markdown (→ 79.7) that heals faster. The 2011 pattern, where nine of ten exposed bonds kept their principal, is the benchmark for these near-miss markdowns.
 3. **The GMPE decides whether the bond triggers at all.** The same Gorkha sequence exhausts Patna under the placeholder (via the M7.3 aftershock on 12 May) but leaves it intact under Raghukanth–Iyengar. At 250+ km from a great Himalayan earthquake, the choice of model is the trigger decision.
 4. **What is missing.** A quantitative comparison needs bond-level secondary prices (broker pricing sheets, Swiss Re cat bond indices or TRACE-style marks). None are bundled here, and no price numbers have been invented.
 
 ---
+
+## 5. Does the ETAS estimator work? A parameter-recovery study
+
+`scripts/etas_recovery.mjs` simulates 20 synthetic 41-year catalogues for each of two known parameter sets (`simulate()` in `js/etas.js`, a branching process with the same kernels as the likelihood). It refits each one and compares the estimates with the truth.
+
+| Scenario | Parameter | True | Mean estimate | Bias | Spread across fits | Mean Hessian s.e. | 95% CI coverage |
+|---|---|---|---|---|---|---|---|
+| Real-data fit (about 3,500 events) | ν | 0.100 | 0.102 | +1.3% | 0.0026 | 0.0028 | 0.95 |
+| | K | 0.0228 | 0.0229 | +0.4% | 0.0010 | 0.0010 | 0.90 |
+| | α | 1.154 | 1.123 | −2.7% | 0.041 | 0.036 | 0.80 |
+| | c | 0.0071 | 0.0070 | −1.3% | 0.0010 | 0.0012 | 1.00 |
+| | p | 0.997 | 0.995 | −0.2% | 0.0073 | 0.0084 | 1.00 |
+| RJ-like α = 1.8 | α | 1.800 | 1.766 | −1.9% | 0.048 | 0.035 | 0.70 |
+| | K | 0.0099 | 0.0103 | +3.3% | 0.0006 | 0.0006 | 0.85 |
+
+(`data/etas_recovery.json` holds every row.)
+
+**Findings.**
+
+1. **The estimator is close to unbiased** (within 3% on every parameter) when the model is correctly specified.
+2. **It does not pull α down.** A true α of 1.8 is recovered as 1.77. The low α in the real catalogue is therefore a property of the data, or of the isotropic kernel being the wrong shape, not of the fitting code.
+3. **Hessian standard errors understate the uncertainty in α** by roughly 10–30% (coverage 0.7–0.8 rather than 0.95). Quote the simulation spread, or use a profile likelihood.
+
+## 6. Which assumptions move the price? Sensitivity analysis
+
+`scripts/sensitivity.mjs` re-structures the whole book around the default model (Indian GMPEs, fitted ETAS), changing one assumption at a time. Long-run spread in bp at a 3× expected-loss multiple:
+
+| Assumption (low / high) | Book, notional-weighted | Guwahati | Mumbai |
+|---|---|---|---|
+| Baseline | 229 | 242 | 212 |
+| Ground motion: generic placeholder | 176 | 257 | 64 |
+| Background-rate floor 1% / 15% | 185 / 270 | 243 / 240 | 77 / 299 |
+| Trigger floor 0.01 g / 0.03 g | 260 / 191 | 242 / 242 | 294 / 114 |
+| Smoothing kernel 30 / 75 km | 223 / 247 | 253 / 237 | 197 / 263 |
+| b-value −0.1 / +0.1 | 238 / 222 | 243 / 241 | 235 / 194 |
+| Catalogue from 1990 / 2000 | 240 / 234 | 251 / 242 | 236 / 202 |
+| Index revision σ 0.15 / 0.35 | 224 / 236 | 236 / 248 | 203 / 227 |
+| Mmax −0.3 / +0.3 | 228 / 230 | 242 / 242 | 209 / 214 |
+
+**Findings.**
+
+1. **High-hazard cities are priced by data; low-hazard cities are priced by assumptions.** Guwahati's spread stays within ±6% under every change. Mumbai's moves by a factor of four with the background-rate floor alone, an assumption about earthquakes the 50-year catalogue has never recorded nearby. For Mumbai, Ahmedabad and Patna, the floor and smoothing choices need their own justification, for example from the BIS IS 1893 zone map or the NDMA probabilistic hazard map.
+2. **Mmax barely matters** (±1%) for 2%/yr triggers. The attachment layer is driven by frequent M5–7 events, not the rare largest ones.
+3. **The trigger floor is a design choice that acts like a pricing assumption.** For Mumbai, moving it from 0.01 g to 0.03 g cuts the spread from 294 to 114 bp. It should be set from the damage threshold of the exposed buildings, not chosen for convenience.
 
 ## Limits
 

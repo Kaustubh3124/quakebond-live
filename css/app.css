@@ -201,3 +201,5 @@ button.pri { background: var(--accent); border-color: var(--accent); color: #fff
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .facts { padding-left: 18px; margin: 0 0 10px; } .facts li { margin-bottom: 8px; }
 #tab-research table { font-size: 13px; }
+.hdr-link { font-size: 14px; color: var(--ink); text-decoration: none; border: 1px solid var(--rule); border-radius: 4px; padding: 5px 10px; white-space: nowrap; }
+.hdr-link:hover { border-color: var(--accent); color: var(--accent); }

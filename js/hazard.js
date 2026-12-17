@@ -113,7 +113,10 @@ export function reachKm(M, x, depth = 15, lat = 30, lon = 80) {
 // The bond's parametric index is the modelled PGA at the city from the reported
 // magnitude and location. Its spread (INDEX_SIGMA) reflects magnitude/location
 // revisions, not ground-motion scatter: payouts follow the index, not true shaking.
-export const INDEX_SIGMA = 0.25;
+export let INDEX_SIGMA = 0.25;
+// Sensitivity knobs (module state like the GMPE switch; Engine.build sets them from its options).
+let MMAX_SHIFT = 0;
+export function setAssumptions({ indexSigma = 0.25, mmaxShift = 0 } = {}) { INDEX_SIGMA = indexSigma; MMAX_SHIFT = mmaxShift; }
 
 // Expected payout fraction and attachment probability when ln(index) ~ N(mu, s).
 // f = clamp((X - A)/(E - A)); E[f] = (1/(E-A)) * integral_A^E P(X > x) dx (Simpson).
@@ -175,7 +178,7 @@ export function decluster(events) {
 
 // Maximum magnitude: Himalayan arc, Indo-Burman and Tibetan sources vs the
 // stable continental interior. Illustrative two-zone split.
-export const mmaxAt = (lat, lon) => (lat >= 26 || lon >= 89 ? 8.6 : 7.8);
+export const mmaxAt = (lat, lon) => (lat >= 26 || lon >= 89 ? 8.6 : 7.8) + MMAX_SHIFT;
 
 // Truncated Gutenberg-Richter: [[magnitude, probability], ...] in 0.1 bins.
 export function grBins(b, mmin, mmax, dm = 0.1) {
@@ -214,7 +217,7 @@ export function smoothedGrid(mainshocks, years, { cell = 0.2, corrKm = 50, floor
 
 // Source cells around a site, each with hypocentral distance, rate and magnitude bins.
 export function siteSources(grid, lat, lon, b, { rmax = 300, depth = 15 } = {}) {
-  const bins = { 7.8: grBins(b, MC, 7.8), 8.6: grBins(b, MC, 8.6) };
+  const bins = new Map(), binsFor = (mx) => { if (!bins.has(mx)) bins.set(mx, grBins(b, MC, mx)); return bins.get(mx); };
   const out = [];
   for (let y = 0; y < grid.ny; y++) {
     const clat = grid.lat0 + (y + 0.5) * grid.cell;
@@ -223,7 +226,7 @@ export function siteSources(grid, lat, lon, b, { rmax = 300, depth = 15 } = {}) 
       const clon = grid.lon0 + (x + 0.5) * grid.cell;
       const d = distKm(lat, lon, clat, clon);
       if (d > rmax) continue;
-      const bn = bins[mmaxAt(clat, clon)];
+      const bn = binsFor(mmaxAt(clat, clon));
       out.push({ r: hypo(d, depth), rate: grid.rate[y * grid.nx + x], bins: bn, mus: Float64Array.from(bn, ([m]) => gm(m, d, depth, clat, clon)) });
     }
   }

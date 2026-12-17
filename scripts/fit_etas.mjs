@@ -17,6 +17,7 @@ const D = X.prepare(all, u);
 const iTrain = train.length, T = (split - all[0].t) / H.DAY, T2 = (end - all[0].t) / H.DAY + 1e-6;
 
 const etas = X.fit(D, iTrain, T);
+const se = X.standardErrors(D, iTrain, T, etas.z);
 const rj = X.fit(D, iTrain, T, X.RJ_AS_ETAS);
 const pois = X.fit(D, iTrain, T, { K: 0, alpha: 0, c: 1, p: 1.1 });
 const score = (P) => X.logLik(D, P, iTrain, D.n, T, T2);
@@ -26,7 +27,9 @@ const ig = (k) => (test[k].ll - test.poisson.ll) / nTest;
 const out = {
   generated: new Date().toISOString(),
   data: { source: 'USGS ComCat via data/catalogue.csv', mc: H.MC, train: [new Date(all[0].t).toISOString().slice(0, 10), '2015-12-31'], test: ['2016-01-01', new Date(end).toISOString().slice(0, 10)], nTrain: iTrain, nTest, bDeclustered: +b.toFixed(3) },
-  etas: { ...Object.fromEntries(Object.entries(etas.P).map(([k, v]) => [k, +v.toPrecision(4)])), nuPerYear: +(etas.P.nu * 365.25).toFixed(2), branching: +X.branchingRatio(etas.P, b).toFixed(3), llTrain: +etas.ll.toFixed(1) },
+  etas: { ...Object.fromEntries(Object.entries(etas.P).map(([k, v]) => [k, +v.toPrecision(4)])), nuPerYear: +(etas.P.nu * 365.25).toFixed(2), branching: +X.branchingRatio(etas.P, b).toFixed(3), llTrain: +etas.ll.toFixed(1),
+    se: Object.fromEntries(Object.entries(se.se).map(([k, v]) => [k, +v.toPrecision(3)])),
+    corr: se.corr.map((r) => r.map((v) => +v.toFixed(2))) },
   rj: { ...X.RJ_AS_ETAS, nuPerYear: +(rj.P.nu * 365.25).toFixed(2), llTrain: +rj.ll.toFixed(1) },
   poisson: { nuPerYear: +(pois.P.nu * 365.25).toFixed(2), llTrain: +pois.ll.toFixed(1) },
   test: Object.fromEntries(Object.entries(test).map(([k, v]) => [k, { ll: +v.ll.toFixed(1), expected: +v.integral.toFixed(1), observed: nTest, gainPerEvent: +ig(k).toFixed(3) }])),
