@@ -13,12 +13,12 @@
 <body>
 <nav class="top" aria-label="Site"><div class="top-in">
   <a class="brand" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13h5l2-6 4 12 3-9 2 3h6"/></svg>QuakeBond Live</a>
-  <a href="./">Live app</a><a href="paper.html" aria-current="page">Paper</a><a href="paper.pdf">PDF</a><a href="report.html">Technical report</a><a href="journey.html">How I built it</a><a href="https://github.com/Kaustubh3124/quakebond-live">Code</a>
+  <a href="./">Live app</a><a href="paper.html" aria-current="page">Paper</a><a href="paper.pdf">PDF</a><a href="latex/paper.pdf">LaTeX PDF</a><a href="report.html">Technical report</a><a href="guide.html">Model guide</a><a href="journey.html">How I built it</a><a href="https://github.com/Kaustubh3124/quakebond-live">Code</a>
 </div></nav>
 <main class="doc">
 <p class="kicker">Research paper · SOP Topics A and B · December 2026</p>
 <h1>Parametric earthquake catastrophe bonds for Indian cities: testing the trigger against recorded ground motion, pricing under model uncertainty, and weighing risk transfer against retrofit</h1>
-<p class="meta">Prepared for supervisor review · Live model: <a href="./">kaustubh3124.github.io/quakebond-live</a> · Code, data and tests: <a href="https://github.com/Kaustubh3124/quakebond-live">github.com/Kaustubh3124/quakebond-live</a></p>
+<p class="meta">Prepared for supervisor review · Also as a <a href="latex/paper.pdf">LaTeX manuscript</a> (<a href="latex/quakebond-paper-latex.zip">source for Overleaf</a>) · Every step explained in the <a href="guide.html">model guide</a> · Live model: <a href="./">kaustubh3124.github.io/quakebond-live</a> · Code, data and tests: <a href="https://github.com/Kaustubh3124/quakebond-live">github.com/Kaustubh3124/quakebond-live</a></p>
 
 <div class="box abstract">
   <h3>Abstract</h3>
@@ -243,7 +243,8 @@ node scripts/gmpe_residuals.mjs                      # §4 residuals and recalib
 node scripts/logic_tree.mjs                          # §6 and §7.1 (about 5 minutes)
 node scripts/basis_study.mjs 5                       # §7.2 (about 3 minutes)
 node scripts/retrofit_study.mjs                      # §8
-npm run research                                     # everything else (ETAS, sensitivity, backtest)</pre>
+npm run research                                     # everything else (ETAS, sensitivity, backtest)
+npm run latex                                        # LaTeX tables, figures and latex/paper.pdf</pre>
 
 <h2>Acknowledgements and tools</h2>
 <p>Prepared for supervisor review as part of a statement-of-purpose research project. I built the model and the analyses with the help of an AI coding assistant (Claude Code), which wrote much of the code under my direction. Every result was checked by the automated tests described in §3.8, and every external fact is cited. Earthquake data are from the U.S. Geological Survey. The Indian GMPE coefficients follow the OpenQuake hazardlib implementations (GEM Foundation).</p>

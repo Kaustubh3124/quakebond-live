@@ -4,7 +4,7 @@ A live trading-desk view of a book of **hypothetical parametric earthquake catas
 
 It is a static website: all modelling runs in the browser, and the USGS feeds allow cross-origin requests, so it needs no server and can be hosted free on GitHub Pages.
 
-**Write-ups:** [research paper](https://kaustubh3124.github.io/quakebond-live/paper.html) ([PDF](https://kaustubh3124.github.io/quakebond-live/paper.pdf)) · [technical report](https://kaustubh3124.github.io/quakebond-live/report.html) ([PDF](https://kaustubh3124.github.io/quakebond-live/report.pdf)) · [project journey](https://kaustubh3124.github.io/quakebond-live/journey.html) · detailed numbers in [RESEARCH.md](RESEARCH.md).
+**Write-ups:** [research paper](https://kaustubh3124.github.io/quakebond-live/paper.html) ([PDF](https://kaustubh3124.github.io/quakebond-live/paper.pdf)) · [technical report](https://kaustubh3124.github.io/quakebond-live/report.html) ([PDF](https://kaustubh3124.github.io/quakebond-live/report.pdf)) · [project journey](https://kaustubh3124.github.io/quakebond-live/journey.html) · [LaTeX manuscript](https://kaustubh3124.github.io/quakebond-live/latex/paper.pdf) ([Overleaf source zip](https://kaustubh3124.github.io/quakebond-live/latex/quakebond-paper-latex.zip)) · [model guide, step by step](https://kaustubh3124.github.io/quakebond-live/guide.html) · detailed numbers in [RESEARCH.md](RESEARCH.md).
 
 ## What it does
 
@@ -43,7 +43,7 @@ npm test        # 29 unit and model tests
 npm run e2e     # 8 browser tests (Playwright, headless Chromium)
 ```
 
-`npm run research` regenerates the GMPE comparison, the ETAS fit (with standard errors), the ETAS recovery study, the sensitivity study and the replay backtest (the backtest needs network access to earthquake.usgs.gov); `node scripts/basis_study.mjs` reruns the basis-risk study (averaged over 5 seeds); `npm run research:final` reruns the final-phase studies (strong-motion download and GMPE test, logic tree, basis risk, retrofit; about 10 minutes); `node scripts/make_pdf.cjs` rebuilds paper.pdf and report.pdf from a local server on port 8765.
+`npm run research` regenerates the GMPE comparison, the ETAS fit (with standard errors), the ETAS recovery study, the sensitivity study and the replay backtest (the backtest needs network access to earthquake.usgs.gov); `node scripts/basis_study.mjs` reruns the basis-risk study (averaged over 5 seeds); `npm run research:final` reruns the final-phase studies (strong-motion download and GMPE test, logic tree, basis risk, retrofit; about 10 minutes); `node scripts/make_pdf.cjs` rebuilds paper.pdf and report.pdf from a local server on port 8765; `npm run latex` regenerates the LaTeX tables and figures from data/*.json, compiles latex/paper.pdf (needs TeX Live) and packs the Overleaf zip.
 
 The tests check the maths (normal CDF, distances, b-value recovery, declustering, the Reasenberg–Jones integral, payout bounds, the Lane formula) and the model's behaviour: triggers hit their target probability, bonds price at par on issue, a nearby quake lowers the price and it recovers, and a direct hit writes the bond down.
 

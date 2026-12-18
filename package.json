@@ -7,6 +7,7 @@
     "start": "python3 -m http.server 8000",
     "research": "node scripts/compare_gmpe.mjs && node scripts/fit_etas.mjs && node scripts/etas_recovery.mjs && node scripts/sensitivity.mjs && NODE_USE_ENV_PROXY=1 node scripts/backtest.mjs",
     "research:final": "NODE_USE_ENV_PROXY=1 node scripts/fetch_strong_motion.mjs && node scripts/gmpe_residuals.mjs && node scripts/logic_tree.mjs && node scripts/basis_study.mjs 5 && node scripts/retrofit_study.mjs",
-    "e2e": "node --test --test-concurrency=1 tests/e2e/*.e2e.mjs"
+    "e2e": "node --test --test-concurrency=1 tests/e2e/*.e2e.mjs",
+    "latex": "node scripts/make_latex.mjs && (python3 -m http.server 8765 >/dev/null 2>&1 & S=$!; sleep 1; node scripts/latex_figs.cjs; kill $S) && cd latex && latexmk -pdf -interaction=nonstopmode paper.tex && latexmk -c paper.tex && python3 ../scripts/zip_latex.py"
   }
 }

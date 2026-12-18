@@ -83,7 +83,7 @@ test('research tab renders every section and switches replay', async () => {
 });
 
 test('articles load and render their tables from the data files', async () => {
-  for (const page of ['paper.html', 'report.html', 'journey.html']) {
+  for (const page of ['paper.html', 'report.html', 'journey.html', 'guide.html']) {
     const p = await browser.newPage({ viewport: { width: 1200, height: 900 } }), errs = watch(p);
     const r = await p.goto(base + page); assert.equal(r.status(), 200, page);
     await p.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 30000 });
