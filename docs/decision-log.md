@@ -12,7 +12,7 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 |---|---|---|---|---|
 | 1 | USGS ComCat, 5–40°N, 60–100°E | Open, updated live, magnitudes of one agency | Other catalogues add old earthquakes; adding 1819, 1833 and 1897 changes the hazard by at most 5% (S3) | ☐ |
 | 2 | mb converted with a line fitted to 722 regional earthquakes; Ms with Scordilis (2006) | mb and moment magnitude differ; the fit is regional and orthogonal | 111–113 bp with the relation of Scordilis or with fewer regional pairs (S4) | ☐ |
-| 3 | Aftershocks removed with the windows of Gardner and Knopoff (1974) | Standard, simple, easy to repeat | 109–114 bp with smaller (Uhrhammer) or larger (Grünthal) windows (S4) | ☐ |
+| 3 | Aftershocks removed with the windows of Gardner and Knopoff (1974) | Standard, simple, easy to repeat | 109–114 bp with windows that remove fewer (Uhrhammer) or more (Grünthal) earthquakes (S4) | ☐ |
 | 4 | Rates fitted from M 5.5, not from M 5 | A line from M 5 gives only 0.33 earthquakes of M ≥ 7 a year; 0.57 were seen | b would be 1.05 instead of 0.90 (S3) | ☐ |
 | 5 | Counting periods: M 5.5 from 1975, 6.0 from 1950, 6.5 from 1925, 7.0 from 1900 | Older small earthquakes are missing from the lists | 107–110 bp from the earthquakes since 1975 or 1990 only; Delhi falls from 31 to 9–10 bp (S4) | ☐ |
 | 6 | One b-value for the whole region | Five sub-regions do not differ significantly (statistic 8.97, limit 9.49), though not by much (S3) | 107–117 bp for ± two standard errors (S4) | ☐ |

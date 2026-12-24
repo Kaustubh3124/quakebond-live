@@ -14,7 +14,7 @@ const FACTORS = [
   ['Smoothing widths', { smooth: 0.7 }, { smooth: 1.4 }, '× 0.7', '× 1.4'],
   ['Weight of the M≥5.5 map', { bigShare: 0 }, { bigShare: 1 }, '0', '1'],
   ['Uniform background share', { bgFloor: 0.01 }, { bgFloor: 0.15 }, '1%', '15%'],
-  ['Aftershock windows', { decluster: 'uhrhammer' }, { decluster: 'gruenthal' }, 'Uhrhammer (smaller)', 'Grünthal (larger)'],
+  ['Aftershock windows', { decluster: 'uhrhammer' }, { decluster: 'gruenthal' }, 'Uhrhammer (removes fewer)', 'Grünthal (removes more)'],
   ['Conversion of mb', { mw: [0.85, 1.03] }, { mw: [1.235, -1.123] }, 'Scordilis 2006', 'fewer regional pairs'],
   ['Catalogue used', { histStart: Y(1975) }, { histStart: Y(1990) }, 'M≥5.5 since 1975 only', 'since 1990 only'],
   ['Index revision σ', { indexSigma: 0.15 }, { indexSigma: 0.35 }, '0.15', '0.35'],

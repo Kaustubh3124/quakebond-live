@@ -26,7 +26,7 @@ test('Gardner-Knopoff windows remove aftershocks but keep the mainshock and dist
 
 test('the other aftershock windows match their published values and bracket the default', () => {
   // reference: openquake.hmtk.seismicity.declusterer.distance_time_windows at M6
-  const W = H.CLUSTER_WINDOWS, u = W.uhrhammer(6), g = W.gruenthal(6); near(u.km, 44.70, 0.01); near(u.days, 93.69, 0.01); near(g.km, 70.18, 0.01); near(g.days, 530.86, 0.01);
+  const W = H.CLUSTER_WINDOWS, u = W.uhrhammer(6), g = W.gruenthal(6); near(u.km, 44.701, 0.001); near(u.days, 93.691, 0.001); near(g.km, 70.199, 0.001); near(g.days, 530.850, 0.001);
   const ev = events.filter((e) => H.usable(e)), n = (k) => H.decluster(ev, W[k]).length; assert.ok(n('uhrhammer') > n('gk') && n('gk') > n('gruenthal'), [n('uhrhammer'), n('gk'), n('gruenthal')].join());
 });
 
