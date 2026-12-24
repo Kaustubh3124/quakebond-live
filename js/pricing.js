@@ -1,15 +1,16 @@
 // Cat bond structuring and mark-to-market valuation. Pure functions.
-import { DAY, YEAR, MC, rjCount, rjRate, levelForRate, backgroundRates, clamp01 } from './hazard.js';
+import { DAY, YEAR, MC, MMIN, rjCount, rjRate, levelForRate, backgroundRates, clamp01 } from './hazard.js';
 
 // Lane (2000): spread = 0.55 * PFL^0.49 * CEL^0.57, with PFL and CEL in percent.
 export const laneSpread = (pfl, cel) => (pfl > 0 && cel > 0 ? (0.55 * (pfl * 100) ** 0.49 * (cel * 100) ** 0.57) / 100 : 0);
 export const rateToProb = (r) => 1 - Math.exp(-r);
 export const probToRate = (p) => -Math.log(1 - p);
 
-// Calibrate the parametric trigger and price the bond at issue from background hazard.
+// Calibrate the parametric trigger and price the bond at issue from background hazard. The bond attaches at the index
+// level reached with annual probability pa, but never below `floor` (0.05 g), where the building curves show no damage.
 // pricing: { model: 'lane' | 'multiple', multiple, rf }
 export function structure(bond, sources, pricing) {
-  const A = Math.max(pricing.floor ?? 0.02, levelForRate(sources, probToRate(bond.pa)));
+  const A = Math.max(pricing.floor ?? 0.05, levelForRate(sources, probToRate(bond.pa)));
   const E = Math.max(2 * A, levelForRate(sources, probToRate(bond.pe)));
   const bg = backgroundRates(sources, A, E);
   const el = rateToProb(bg.f), pfl = rateToProb(bg.pa), cel = pfl > 0 ? el / pfl : 0;
@@ -74,13 +75,12 @@ export function value(bond, terms, clusters, now, writedown = 0) {
 }
 
 // Realised payouts: events after issue whose modelled index crosses the attachment.
-// Only M >= MC events qualify, matching the sources the trigger was calibrated on (a real
-// parametric bond states a minimum magnitude). Without the floor, the Indian GMPEs, applied
-// below their data range, would have paid Delhi on the M4.5 Jhajjar event of July 2025.
+// Only M >= MMIN (5.5) events qualify, matching the sources the trigger was calibrated on;
+// real parametric bonds state a minimum magnitude too.
 export function realised(bond, terms, events, now, indexFn) {
   let w = 0; const hits = [];
   for (const e of events) {
-    if (e.t <= bond.issue || e.t > now || e.t > bond.maturity || e.mag < MC) continue;
+    if (e.t <= bond.issue || e.t > now || e.t > bond.maturity || e.mag < MMIN) continue;
     const x = indexFn(e, bond);
     const f = clamp01((x - terms.A) / (terms.E - terms.A));
     if (f > 0) { hits.push({ e, x, f: Math.min(f, 1 - w) }); w = Math.min(1, w + f); }

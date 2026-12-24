@@ -1,9 +1,13 @@
 // Hazard model: catalogue statistics, ground motion, smoothed seismicity and
 // short-term clustering. Pure functions, no DOM, so they run in Node tests too.
 
+import * as G from './gmm.js';
+
 export const DAY = 86400000;
 export const YEAR = 365.25 * DAY;
-export const MC = 5.0; // magnitude of completeness used by the hazard model
+// All magnitudes are moment magnitudes (Mw); body- and surface-wave values are converted by toMw().
+export const MC = 5.0; // smallest event used for aftershock clustering and for mapping where quakes happen
+export const MMIN = 5.5; // smallest event that can trigger a bond or cause modelled loss
 export const BBOX = { lat0: 5, lat1: 40, lon0: 60, lon1: 100 };
 
 // ---------- maths ----------
@@ -27,89 +31,80 @@ export function offset(lat, lon, dKm, bearing) {
   return [lat + dLat, lon + dLon];
 }
 
+// ---------- magnitudes ----------
+// mb -> Mw: orthogonal fit to regional earthquakes that have both (scripts/magnitudes.mjs, data/magnitudes.json).
+// Ms -> Mw: Scordilis (2006, J. Seismology 10:225). Mw types, and the few local magnitudes, are kept as they are.
+export const MB_MW = { slope: 1.024, intercept: 0.052 };
+export const magKind = (type) => { const t = (type || '').toLowerCase(); return t.startsWith('mb') ? 'mb' : t.startsWith('ms') ? 'ms' : 'mw'; };
+export function toMw(m, type) {
+  const k = magKind(type);
+  return k === 'mb' ? MB_MW.slope * m + MB_MW.intercept : k === 'ms' ? (m <= 6.1 ? 0.67 * m + 2.07 : 0.99 * m + 0.08) : m;
+}
+
 // ---------- ground motion ----------
-// Two models are available (setGMPE):
-//  'generic' - placeholder: ln PGA(g) = c0 + c1 M - c2 ln(R + h), R hypocentral km,
-//              calibrated to give ~0.15 g at Kathmandu for Gorkha 2015.
-//  'india'   - published regional models, chosen by the tectonic setting of the SOURCE:
-//              Sharma, Douglas, Bungum & Kotadia (2009, J. Earthq. Eng. 13:1191) for the
-//              Himalayan / Indo-Burman / Tibetan collision zone, and Raghukanth & Iyengar
-//              (2007, J. Earth Syst. Sci. 116:199) regional tables (western-central,
-//              southern, Koyna-Warna) for the stable peninsula. Coefficients are the PGA
-//              rows as implemented in OpenQuake hazardlib (sharma_2009.py,
-//              raghukanth_iyengar_2007.py). Reference site Vs30 = 760 m/s: Sharma S = 0
-//              (not rock), Raghukanth-Iyengar NEHRP class B (a2 = 0.49, sigma 0.08).
+// Model sets (setGMPE). Each picks a model from the tectonic setting of the SOURCE.
+//  'tested'  - the set that passed the test against 349 recordings (scripts/gmpe_test.mjs): BSSA14 with its published
+//              China/Turkey attenuation for crustal events, BC Hydro for events deeper than 50 km, and
+//              Raghukanth & Iyengar (2007) for the peninsula.
+//  'global'  - the same, with BSSA14 left at its global attenuation.
+//  'india'   - published Indian models as they are often applied: Sharma et al. (2009) for the whole Himalayan and
+//              Indo-Burman collision zone, Raghukanth & Iyengar (2007) for the peninsula.
+//  'generic' - textbook-form placeholder, kept only as a reference point.
 export const GMPE = { c0: -3.5, c1: 0.9, c2: 1.2, h: 10, sigma: 0.65 };
 export const lnPGA = (M, rHypo) => GMPE.c0 + GMPE.c1 * M - GMPE.c2 * Math.log(rHypo + GMPE.h);
 export const hypo = (epiKm, depthKm) => Math.hypot(epiKm, depthKm);
 
 export const GMPES = {
-  generic: { name: 'Generic placeholder', short: 'Generic' },
+  tested: { name: 'Tested set: Boore et al. (2014), BC Hydro (2016), Raghukanth & Iyengar (2007)', short: 'Tested set' },
+  global: { name: 'As tested, without the regional attenuation term', short: 'Global variant' },
   india: { name: 'Sharma et al. (2009) + Raghukanth & Iyengar (2007)', short: 'Indian GMPEs' },
-  indiacal: { name: 'Indian GMPEs recalibrated to recorded PGA', short: 'Indian GMPEs (recalibrated)' },
+  generic: { name: 'Generic placeholder', short: 'Generic' },
 };
-// Recalibration of the Indian GMPEs to 86 instrumental PGA records (38 events, M5.5-7.8, 2001-2025) from
-// USGS ShakeMap station lists: ln PGA += c0 + c1 (M - 6) + c2 ln(R / 100), with M clamped to 5.5-7.8 and
-// hypocentral R to 10-300 km. Fitted by scripts/gmpe_residuals.mjs (data/gmpe_residuals.json); a unit test
-// checks these numbers match the data file. Corrects the published models' over-prediction for M < 6.5.
-export const INDIA_CAL = { c0: -1.9442, c1: 1.1635, c2: 0.0893 };
-// Total sigma of the recalibrated model, measured on the same records (between- and within-event).
-export const CAL_SIGMA = 0.94;
-export const calDelta = (M, rHypo, c = INDIA_CAL) => c.c0 + c.c1 * (Math.min(7.8, Math.max(5.5, M)) - 6) + c.c2 * Math.log(Math.min(300, Math.max(10, rHypo)) / 100);
-let ACTIVE = 'generic';
+let ACTIVE = 'tested';
 export const setGMPE = (k) => { if (GMPES[k]) ACTIVE = k; return ACTIVE; };
 export const getGMPE = () => ACTIVE;
 
-export const SHARMA09 = { b1: 1.017, b2: 0.1046, b3: -1.007, b4: 15, b5: -0.0735, b6: -0.3068, sigma: 0.3227 };
-export const RI07 = {
-  wc: { c1: 1.7236, c2: 0.9453, c3: -0.0725, c4: 0.0064, s: 0.3439 },
-  south: { c1: 1.7816, c2: 0.9205, c3: -0.0673, c4: 0.0035, s: 0.3136 },
-  koyna: { c1: 1.7615, c2: 0.9325, c3: -0.0706, c4: 0.0086, s: 0.3292 },
-  siteB: { a2: 0.49, s: 0.08 },
-};
-// Tectonic region of a source: the same two-zone split as Mmax; the stable zone is divided
-// as in Raghukanth & Iyengar's Fig. 2 (line 22N 72E - 17N 83E; Koyna-Warna = 2 deg around 17N 75E).
+export const SHALLOW_KM = 50; // events deeper than this are treated as in-slab
+// Tectonic region of a source. The collision zone and the western plate boundary (Makran, Chaman) are active crust;
+// the peninsula is divided as in Raghukanth & Iyengar's Fig. 2 (line 22N 72E - 17N 83E; Koyna-Warna = 2 deg round 17N 75E).
 export function tectonicRegion(lat, lon) {
-  if (lat >= 26 || lon >= 89) return 'active';
+  if (lat >= 26 || lon >= 89 || lon < 67.5) return 'active';
   if (distKm(lat, lon, 17, 75) <= 222) return 'koyna';
   return lat >= 22 + ((lon - 72) * (17 - 22)) / (83 - 72) ? 'wc' : 'south';
 }
-// Joyner-Boore distance for a rupture of unknown strike: mean over four strikes of the distance
-// to a surface trace of length L (Wells & Coppersmith) centred on the epicentre.
+export const settingOf = (lat, lon, depth) => (tectonicRegion(lat, lon) !== 'active' ? 'stable' : depth > SHALLOW_KM ? 'slab' : 'crustal');
+// Joyner-Boore distance (to the rupture's surface projection) for a rupture of unknown strike: mean over four strikes
+// of the distance to a rectangle centred on the epicentre. Length and down-dip width follow Wells & Coppersmith (1994,
+// all slip types); the width is projected at a 45 degree dip.
+const STRIKES = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4].map((t) => [Math.cos(t), Math.sin(t)]);
 export function rjbApprox(repi, M) {
-  const h = ruptureKm(M) / 2; let s = 0;
-  for (const th of [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4]) {
-    const c = repi * Math.cos(th), t = Math.max(-h, Math.min(h, c));
-    s += Math.hypot(c - t, repi * Math.sin(th));
-  }
+  const hl = ruptureKm(M) / 2, hw = 10 ** (-1.01 + 0.32 * M) * Math.SQRT1_2 / 2; let s = 0;
+  for (const [cs, sn] of STRIKES) s += Math.hypot(Math.max(0, Math.abs(repi * cs) - hl), Math.max(0, Math.abs(repi * sn) - hw));
   return s / 4;
 }
-const LNG = Math.log(9.80665);
-// ln median PGA (g) at a site at epicentral distance repi from a source at (lat, lon).
-export function gm(M, repi, depth, lat, lon, model = ACTIVE) {
-  if (model === 'indiacal') return gm(M, repi, depth, lat, lon, 'india') + calDelta(M, hypo(repi, depth));
-  if (model !== 'india') return lnPGA(M, hypo(repi, depth));
+// ln median motion (g) at a site at epicentral distance repi from a source at (lat, lon), on 760 m/s rock.
+// im: 0 PGA, 1-3 SA at 0.3 / 0.6 / 1.0 s. Models that only give PGA borrow the spectral shape of the tested set.
+export function gm(M, repi, depth, lat, lon, model = ACTIVE, im = 0) {
   const reg = tectonicRegion(lat, lon);
-  // Intermediate-depth sources (Hindu Kush, Burma slab) are outside Sharma et al.'s data; use hypocentral distance there.
-  if (reg === 'active') return sharmaLn(M, depth > 50 ? hypo(repi, depth) : rjbApprox(repi, M));
-  return riLn(M, hypo(repi, depth), reg);
+  if (im && (model === 'generic' || (model === 'india' && reg === 'active'))) return gm(M, repi, depth, lat, lon, model) + gm(M, repi, depth, lat, lon, 'tested', im) - gm(M, repi, depth, lat, lon, 'tested');
+  if (model === 'generic') return lnPGA(M, hypo(repi, depth));
+  if (reg !== 'active') return G.peninsula(M, hypo(repi, depth), reg, im);
+  if (model === 'india') return G.sharma(M, depth > SHALLOW_KM ? hypo(repi, depth) : rjbApprox(repi, M));
+  if (depth > SHALLOW_KM) return G.slab(M, hypo(repi, depth), depth, { im });
+  return G.bssaRock(M, rjbApprox(repi, M), { region: model === 'global' ? 'global' : 'ct', im });
 }
-// Sharma et al. (2009) eq. 1, PGA: log10 y(m/s^2) = b1 + b2 M + b3 log10 sqrt(Rjb^2 + b4^2), reverse, S = 0.
-export function sharmaLn(M, rjb) {
-  const c = SHARMA09;
-  return (c.b1 + c.b2 * M + c.b3 * Math.log10(Math.hypot(rjb, c.b4))) * Math.LN10 - LNG;
-}
-// Raghukanth & Iyengar (2007) eq. 8 + 9, PGA (g): bedrock motion plus NEHRP B amplification.
-export function riLn(M, rHypo, reg = 'wc') {
-  const c = RI07[reg], R = Math.max(1, rHypo), dm = M - 6;
-  return c.c1 + c.c2 * dm + c.c3 * dm * dm - Math.log(R) - c.c4 * R + RI07.siteB.a2;
-}
-// Total aleatory sigma (ln units) of the active model for a source location.
-export function gmSigma(lat, lon, model = ACTIVE) {
-  if (model === 'indiacal') return CAL_SIGMA;
-  if (model !== 'india') return GMPE.sigma;
-  const reg = tectonicRegion(lat, lon);
-  return reg === 'active' ? SHARMA09.sigma * Math.LN10 : Math.hypot(RI07[reg].s, RI07.siteB.s);
+// Soil amplification (ln) relative to rock; pgaRock is the median rock PGA (g) of the same event at the site.
+export const siteAmp = (vs30, pgaRock, im = 0) => G.bssaSite(vs30, pgaRock, im);
+// Between-event (tau), within-event (phi) and total sigma, ln units. The peninsula uses the BSSA14 values: the 0.35 of
+// Raghukanth & Iyengar comes from simulations, while the Bhuj 2001 records scatter by about 0.65 around the model.
+export function gmSigma(M, repi, depth, lat, lon, model = ACTIVE, im = 0) {
+  if (model === 'generic' || model === 'india') {
+    const reg = model === 'generic' ? null : tectonicRegion(lat, lon);
+    const sigma = !reg ? GMPE.sigma : reg === 'active' ? G.SHARMA09.sigma * Math.LN10 : G.peninsulaSigma(reg);
+    return { tau: 0.54 * sigma, phi: 0.84 * sigma, sigma };
+  }
+  if (settingOf(lat, lon, depth) === 'slab') return G.SLAB_SIGMA;
+  return G.bssaSigma(M, rjbApprox(repi, M), im);
 }
 // Epicentral distance at which an event of magnitude M (depth d) produces median PGA x.
 export function reachKm(M, x, depth = 15, lat = 30, lon = 80) {
@@ -152,7 +147,9 @@ export function parseCatalogue(text) {
       if (ch === '"') q = !q; else if (ch === ',' && !q) { cells.push(cur); cur = ''; } else cur += ch;
     }
     cells.push(cur);
-    return { id: cells[ix.id], t: +cells[ix.time], lat: +cells[ix.lat], lon: +cells[ix.lon], depth: +cells[ix.depth], mag: +cells[ix.mag], place: cells[ix.place] || '' };
+    const e = { id: cells[ix.id], t: +cells[ix.time], lat: +cells[ix.lat], lon: +cells[ix.lon], depth: +cells[ix.depth], mag: +cells[ix.mag], place: cells[ix.place] || '' };
+    if (ix.m0 != null) { e.m0 = +cells[ix.m0]; e.mt = cells[ix.mt] || ''; } // magnitude and type as published by USGS
+    return e;
   }).filter((e) => isFinite(e.t) && isFinite(e.mag));
 }
 
@@ -187,9 +184,9 @@ export function decluster(events) {
   return byT.filter((e) => !removed.has(e));
 }
 
-// Maximum magnitude: Himalayan arc, Indo-Burman and Tibetan sources vs the
-// stable continental interior. Illustrative two-zone split.
-export const mmaxAt = (lat, lon) => (lat >= 26 || lon >= 89 ? 8.6 : 7.8) + MMAX_SHIFT;
+// Maximum magnitude: collision zone and plate boundaries, peninsula, and in-slab events. The largest observed
+// since 1900 are 8.6 (Assam 1950), 7.7 (Bhuj 2001) and 7.8 (Hindu Kush 1921).
+export const mmaxAt = (lat, lon, deep = false) => (deep ? 8.0 : tectonicRegion(lat, lon) === 'active' ? 8.6 : 7.8) + MMAX_SHIFT;
 
 // Truncated Gutenberg-Richter: [[magnitude, probability], ...] in 0.1 bins.
 export function grBins(b, mmin, mmax, dm = 0.1) {
@@ -200,64 +197,138 @@ export function grBins(b, mmin, mmax, dm = 0.1) {
   return out;
 }
 
-// Frankel (1995)-style smoothed seismicity: annual rate of M >= MC per grid cell.
-export function smoothedGrid(mainshocks, years, { cell = 0.2, corrKm = 50, floor = 0.05 } = {}) {
-  const { lat0, lat1, lon0, lon1 } = BBOX;
-  const nx = Math.round((lon1 - lon0) / cell), ny = Math.round((lat1 - lat0) / cell);
-  const rate = new Float64Array(nx * ny);
-  const reach = 3 * corrKm;
-  for (const e of mainshocks) {
-    if (e.mag < MC) continue;
-    const jx = Math.floor((e.lon - lon0) / cell), jy = Math.floor((e.lat - lat0) / cell);
-    const kx = Math.ceil(reach / (111 * Math.cos((e.lat * Math.PI) / 180) * cell)), ky = Math.ceil(reach / (111 * cell));
+// ---------- recurrence: how often, over a catalogue that reaches further back for larger events ----------
+// [magnitude, first year from which the catalogue is complete at that size]; checked in scripts/catalogue_checks.mjs.
+export const WINDOWS = [[5.5, 1975], [6.0, 1950], [6.5, 1925], [7.0, 1900]];
+const since = (y) => Date.UTC(y, 0, 1);
+// Smallest magnitude for which the catalogue is complete at time t.
+export function completeAt(t, windows = WINDOWS) { let m = Infinity; for (const [mag, y] of windows) if (t >= since(y)) m = Math.min(m, mag); return m; }
+// Events the hazard model may use: complete at their date, plus M >= MC in the most recent window (they map where, not how often).
+export const usable = (e, windows = WINDOWS) => { const c = completeAt(e.t, windows); return e.mag >= (c === windows[0][0] ? MC : c); };
+// Published magnitudes are rounded; return the Mw interval the rounded value stands for.
+function magBin(e) {
+  const v = e.m0 ?? e.mag, h = Math.abs(v * 10 - Math.round(v * 10)) > 1e-6 ? 0.005 : 0.05;
+  return [toMw(v - h, e.mt), toMw(v + h, e.mt)];
+}
+// Maximum-likelihood b-value and annual rate of M >= windows[0][0] for unequal observation periods (Weichert 1980,
+// BSSA 70:1337), with a truncated exponential magnitude distribution. Rounding bins that straddle a threshold count in part.
+export function recurrence(main, until, { windows = WINDOWS, mmax = 8.6 } = {}) {
+  const m0 = windows[0][0], T = windows.map(([, y]) => Math.max(0, (until - since(y)) / YEAR)); let n = 0, sum = 0;
+  for (const e of main) {
+    const c = completeAt(e.t, windows), [lo, hi] = magBin(e); if (hi <= c || e.t >= until) continue;
+    const a = Math.max(lo, c), w = (hi - a) / (hi - lo); n += w; sum += w * ((a + hi) / 2 - m0);
+  }
+  const S = (be, m) => Math.exp(-be * (m - m0));
+  // years of observation, averaged over the magnitude distribution
+  const years = (be) => { let y = 0; windows.forEach(([m], i) => { y += T[i] * (S(be, m) - S(be, i + 1 < windows.length ? windows[i + 1][0] : mmax)); }); return y / (1 - S(be, mmax)); };
+  const ll = (be) => n * Math.log(be / (1 - S(be, mmax))) - be * sum - n * Math.log(years(be));
+  let lo = 0.5, hi = 5; for (let i = 0; i < 80; i++) { const p = lo + (hi - lo) / 3, q = hi - (hi - lo) / 3; if (ll(p) > ll(q)) hi = q; else lo = p; }
+  const be = (lo + hi) / 2, h = 0.01, se = 1 / Math.sqrt(-(ll(be + h) - 2 * ll(be) + ll(be - h)) / (h * h));
+  return { b: be / Math.LN10, se: se / Math.LN10, n, years: years(be), rate: n / years(be) };
+}
+// Annual rate of M >= m under a fitted recurrence model.
+export function rateAbove(fit, m, { m0 = MMIN, mmax = 8.6 } = {}) { const be = fit.b * Math.LN10, S = (x) => Math.exp(-be * (x - m0)); return m >= mmax ? 0 : (fit.rate * (S(m) - S(mmax))) / (1 - S(mmax)); }
+
+// ---------- where: smoothed seismicity (Frankel 1995) with adaptive widths (Helmstetter et al. 2007) ----------
+// Smoothing width of each event: the distance to its k-th nearest neighbour, kept between lo and hi km. Dense belts stay
+// sharp while quiet areas, where one quake says little about the next location, are smoothed widely.
+export function adaptiveWidths(events, { k = 4, lo = 20, hi = 120, scale = 1 } = {}) {
+  const X = events.map((e) => [e.lat * 111.2, e.lon * 111.2, Math.cos((e.lat * Math.PI) / 180)]), best = new Float64Array(k);
+  return events.map((_, i) => {
+    const [y, x, c] = X[i]; best.fill(Infinity);
+    for (let j = 0; j < X.length; j++) {
+      if (j === i) continue; const dy = X[j][0] - y, dx = (X[j][1] - x) * c; let d = dx * dx + dy * dy;
+      for (let q = 0; q < k; q++) if (d < best[q]) { const t = best[q]; best[q] = d; d = t; }
+    }
+    return scale * Math.min(hi, Math.max(lo, Math.sqrt(best[k - 1])));
+  });
+}
+// Probability density of epicentres per grid cell (sums to 1): Gaussian smoothing plus a uniform share `floor` by area.
+// width: km, one number or one per event; weight: optional weight of each event.
+export function smoothedDensity(events, { cell = 0.2, width = 50, weight = null, floor = 0.05 } = {}) {
+  const { lat0, lat1, lon0, lon1 } = BBOX, nx = Math.round((lon1 - lon0) / cell), ny = Math.round((lat1 - lat0) / cell);
+  const p = new Float64Array(nx * ny), zw = new Float64Array(nx * ny), KM = 111.2; let total = 0;
+  events.forEach((e, i) => {
+    const c = typeof width === 'number' ? width : width[i], reach = 3 * c, g = weight ? weight[i] : 1, cs = Math.cos((e.lat * Math.PI) / 180);
+    const jx = Math.floor((e.lon - lon0) / cell), jy = Math.floor((e.lat - lat0) / cell), kx = Math.ceil(reach / (KM * cs * cell)), ky = Math.ceil(reach / (KM * cell));
     const cells = []; let sum = 0;
     for (let y = Math.max(0, jy - ky); y <= Math.min(ny - 1, jy + ky); y++) {
+      const dy = (lat0 + (y + 0.5) * cell - e.lat) * KM;
       for (let x = Math.max(0, jx - kx); x <= Math.min(nx - 1, jx + kx); x++) {
-        const d = distKm(e.lat, e.lon, lat0 + (y + 0.5) * cell, lon0 + (x + 0.5) * cell);
-        if (d > reach) continue;
-        const w = Math.exp(-(d * d) / (corrKm * corrKm)); cells.push([y * nx + x, w]); sum += w;
+        const dx = (lon0 + (x + 0.5) * cell - e.lon) * KM * cs, d2 = dx * dx + dy * dy; if (d2 > reach * reach) continue;
+        const w = Math.exp(-d2 / (c * c)); cells.push(y * nx + x, w); sum += w;
       }
     }
-    for (const [k, w] of cells) rate[k] += w / sum / years;
-  }
-  let total = 0; for (const r of rate) total += r;
-  const fl = (floor * total) / rate.length;
-  for (let k = 0; k < rate.length; k++) rate[k] += fl;
-  return { cell, nx, ny, rate, total: total * (1 + floor), lat0, lon0 };
+    if (!sum) return; total += g;
+    for (let q = 0; q < cells.length; q += 2) { const v = (g * cells[q + 1]) / sum; p[cells[q]] += v; zw[cells[q]] += v * (e.depth || 10); }
+  });
+  let area = 0; const cs = Float64Array.from({ length: ny }, (_, y) => Math.cos(((lat0 + (y + 0.5) * cell) * Math.PI) / 180)); for (const c of cs) area += c * nx;
+  const depth = p.map((v, k) => (v > 0 ? zw[k] / v : 0));
+  for (let k = 0; k < p.length; k++) p[k] = (total ? ((1 - floor) * p[k]) / total : 0) + (floor * cs[Math.floor(k / nx)]) / area;
+  return { cell, nx, ny, lat0, lon0, p, depth };
+}
+// Where M >= MMIN earthquakes happen: the average of two maps.
+//  (1) all mainshocks of M >= MC since the first window opened. There are many of them, so they show fine detail; the map
+//      is rescaled so that its broad level (150 km smoothing) follows the larger earthquakes, because the share of large
+//      ones differs between regions.
+//  (2) the M >= MMIN mainshocks themselves, each weighted by 1 / (years for which the catalogue is complete at its size).
+// The recipe was chosen by how well it forecasts later M >= 6 earthquakes (scripts/catalogue_checks.mjs).
+export function epicentreMap(events, { windows = WINDOWS, until = Date.now(), floor = 0.05, cell = 0.2, scale = 1, bigShare = 0.5 } = {}) {
+  const small = events.filter((e) => e.t >= since(windows[0][1])), big = events.filter((e) => e.mag >= MMIN);
+  const years = (m) => { let y = windows[0][1]; for (const [mag, y0] of windows) if (m >= mag) y = Math.min(y, y0); return Math.max(1, (until - since(y)) / YEAR); }, weight = big.map((e) => 1 / years(e.mag));
+  const A = smoothedDensity(small, { cell, floor, width: adaptiveWidths(small, { scale }) }); if (big.length < 10) return { ...A, rate: 0 };
+  const B = smoothedDensity(big, { cell, floor, weight, width: adaptiveWidths(big, { scale }) }), a = smoothedDensity(small, { cell, floor, width: 150 }), b = smoothedDensity(big, { cell, floor, weight, width: 150 });
+  let sum = 0; const C = A.p.map((v, k) => (a.p[k] > 0 ? (v * b.p[k]) / a.p[k] : v)); for (const v of C) sum += v;
+  const depth = A.depth.map((z, k) => { const u = (1 - bigShare) * (z ? C[k] / sum : 0), v = bigShare * (B.depth[k] ? B.p[k] : 0); return u + v > 0 ? (u * z + v * B.depth[k]) / (u + v) : 0; });
+  return { ...A, p: C.map((v, k) => ((1 - bigShare) * v) / sum + bigShare * B.p[k]), depth, rate: weight.reduce((x, y) => x + y, 0) };
+}
+// Annual rates of M >= MMIN per cell in two layers: shallow (`up`, with the uniform floor) and deeper than 50 km (`dn`,
+// at the local mean depth `dz`). Together they sum to the fitted regional rate.
+export function hazardGrid(main, fit, opts = {}) {
+  const deep = (e) => e.depth > SHALLOW_KM && tectonicRegion(e.lat, e.lon) === 'active';
+  const U = epicentreMap(main.filter((e) => !deep(e)), opts), D = epicentreMap(main.filter(deep), { ...opts, floor: 0 }), share = D.rate / (U.rate + D.rate || 1);
+  const up = U.p.map((v) => v * fit.rate * (1 - share)), dn = D.p.map((v) => (D.rate ? v * fit.rate * share : 0));
+  return { cell: U.cell, nx: U.nx, ny: U.ny, lat0: U.lat0, lon0: U.lon0, up, dn, dz: D.depth, rate: up.map((v, k) => v + dn[k]), total: fit.rate, deepShare: share };
 }
 
-// Source cells around a site, each with hypocentral distance, rate and magnitude bins.
-export function siteSources(grid, lat, lon, b, { rmax = 300, depth = 15 } = {}) {
-  const bins = new Map(), binsFor = (mx) => { if (!bins.has(mx)) bins.set(mx, grBins(b, MC, mx)); return bins.get(mx); };
+export const SOURCE_DEPTH = 15; // km, shallow layer
+// Source cells around a site: annual rate, magnitude bins, and the median index for each bin.
+// full = true also stores each bin's total ground-motion sigma, for recorded rather than modelled shaking.
+export function siteSources(grid, lat, lon, b, { rmax = 300, im = 0, model = ACTIVE, full = false } = {}) {
+  const bins = new Map(), binsFor = (mx) => { if (!bins.has(mx)) bins.set(mx, grBins(b, MMIN, mx)); return bins.get(mx); };
   const out = [];
   for (let y = 0; y < grid.ny; y++) {
     const clat = grid.lat0 + (y + 0.5) * grid.cell;
     if (Math.abs(clat - lat) * 111 > rmax) continue;
     for (let x = 0; x < grid.nx; x++) {
-      const clon = grid.lon0 + (x + 0.5) * grid.cell;
-      const d = distKm(lat, lon, clat, clon);
+      const clon = grid.lon0 + (x + 0.5) * grid.cell, d = distKm(lat, lon, clat, clon), k = y * grid.nx + x;
       if (d > rmax) continue;
-      const bn = binsFor(mmaxAt(clat, clon));
-      out.push({ r: hypo(d, depth), rate: grid.rate[y * grid.nx + x], bins: bn, mus: Float64Array.from(bn, ([m]) => gm(m, d, depth, clat, clon)) });
+      for (const [rate, z, deep] of [[grid.up[k], SOURCE_DEPTH, false], [grid.dn[k], grid.dz[k], true]]) {
+        if (!(rate > 0)) continue;
+        const bn = binsFor(mmaxAt(clat, clon, deep)), src = { r: hypo(d, z), rate, bins: bn, mus: Float64Array.from(bn, ([m]) => gm(m, d, z, clat, clon, model, im)) };
+        if (full) src.sig = Float64Array.from(bn, ([m]) => gmSigma(m, d, z, clat, clon, model, im).sigma);
+        out.push(src);
+      }
     }
   }
   return out;
 }
 
-// Annual rate at which the index exceeds x.
-export function exceedRate(sources, x, s = INDEX_SIGMA) {
+// Annual rate at which the motion exceeds x. Sources built with full = true use each event's own ground-motion
+// scatter (recorded shaking); otherwise the small spread of the modelled index applies.
+export function exceedRate(sources, x, s0 = INDEX_SIGMA) {
   const lx = Math.log(x); let acc = 0;
   for (const src of sources) {
     let p = 0;
     const bins = src.bins, mus = src.mus;
-    for (let i = 0; i < bins.length; i++) { const mu = mus[i]; if (mu + 4.5 * s < lx) continue; p += bins[i][1] * (1 - Phi((lx - mu) / s)); }
+    for (let i = 0; i < bins.length; i++) { const mu = mus[i], s = src.sig ? src.sig[i] : s0; if (mu + 4.5 * s < lx) continue; p += bins[i][1] * (1 - Phi((lx - mu) / s)); }
     acc += src.rate * p;
   }
   return acc;
 }
 // Index level exceeded at a given annual rate (bisection in log space).
 export function levelForRate(sources, targetRate) {
-  let lo = Math.log(0.002), hi = Math.log(3);
+  let lo = Math.log(0.0005), hi = Math.log(5);
   for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (exceedRate(sources, Math.exp(mid)) > targetRate) lo = mid; else hi = mid; }
   return Math.exp((lo + hi) / 2);
 }
@@ -295,15 +366,15 @@ export function rjCount(Mm, m, t1, t2) {
 export const rjRate = (Mm, m, tDays) => 10 ** (RJ.a + RJ.b * (Mm - m)) * (Math.max(0, tDays) + RJ.c) ** -RJ.p; // per day
 export const ruptureKm = (M) => 10 ** (-2.44 + 0.59 * M); // Wells & Coppersmith subsurface length
 
-// Expected payout per triggered M >= MC aftershock of event ev, at a site.
+// Expected payout per triggered M >= MC aftershock of event ev, at a site. Aftershocks below MMIN never pay.
 // Aftershocks spread as a 2-D Gaussian (sigma = max(10 km, L/2)) around the epicentre.
 const RAYLEIGH_Q = [0.604, 1.177, 1.893];
 export function clusterFactor(ev, site, A, E) {
   const sig = Math.max(10, ruptureKm(ev.mag) / 2);
   const d0 = distKm(ev.lat, ev.lon, site.lat, site.lon);
   if (d0 > 450 + 3 * sig) return { f: 0, pa: 0 };
-  const bins = grBins(RJ.bgr, MC, Math.max(MC + 0.2, Math.min(mmaxAt(ev.lat, ev.lon), ev.mag + 0.5)));
-  const depth = Math.min(Math.max(ev.depth || 15, 5), 70);
+  const depth = Math.min(Math.max(ev.depth || 15, 5), 300), top = mmaxAt(ev.lat, ev.lon, depth > SHALLOW_KM);
+  const bins = grBins(RJ.bgr, MC, Math.max(MC + 0.2, Math.min(top, ev.mag + 0.5))).filter(([m]) => m >= MMIN);
   let f = 0, pa = 0, n = 0;
   for (const q of RAYLEIGH_Q) {
     for (let k = 0; k < 6; k++) {

@@ -1,0 +1,50 @@
+// Were the attachment probabilities right? A forecast test on real earthquakes.
+// Three times (1990, 2000, 2010) the model is built only from earthquakes known by then. For 72 Indian cities it sets the
+// index level that should be reached with a chance of 1, 2 or 5% a year. The real earthquakes that followed are then run
+// through the same index, and the number of city-years that reached the level is compared with the number promised.
+// Neighbouring cities are hit by the same quakes, so the range that chance allows comes from simulating the model itself.
+// Output: data/trigger_calibration.json. Run: node scripts/trigger_calibration.mjs
+import * as H from '../js/hazard.js';
+import * as R from '../js/risk.js';
+import { Engine } from '../js/engine.js';
+import { catalogue, writeJson, readJson, rnd, quant } from './lib.mjs';
+import { CITIES } from './cities.mjs';
+const ev = catalogue(), end = ev.at(-1).t, SPANS = [[1990, 2000], [2000, 2010], [2010, 2027]], PA = [0.05, 0.02, 0.01], SIMS = 1000, Y = (y) => Date.UTC(y, 0, 1);
+function count(events, sites, levels, y0, years, noise) { // city-years in which the index reached each level
+  const best = new Map();
+  for (const e of events) sites.forEach((s, j) => { if (Math.abs(e.lat - s.lat) > 3.7) return; const d = H.distKm(e.lat, e.lon, s.lat, s.lon); if (d > 400) return; const k = e.year * sites.length + j, v = H.gm(e.mag, d, Math.max(5, e.depth), e.lat, e.lon); if (v > (best.get(k) ?? -9)) best.set(k, v); });
+  const hit = PA.map(() => []); for (const [k, v] of best) { const j = k % sites.length; PA.forEach((_, i) => { if (v >= levels[j][i]) hit[i].push([Math.floor(k / sites.length), j]); }); }
+  return hit;
+}
+const out = { cities: CITIES.length, spans: SPANS, probabilities: PA, sims: SIMS, models: {} };
+for (const gmpe of ['tested', 'india']) {
+  const acc = PA.map(() => ({ promised: 0, observed: 0, sims: new Float64Array(SIMS), hits: [] })), per = [];
+  for (const [y0, y1] of SPANS) {
+    const E = new Engine(ev, { gmpe, indexSigma: 0.01 }).build(Y(y0)), stop = Math.min(Y(y1), end), years = (stop - Y(y0)) / H.YEAR;
+    const levels = CITIES.map((c) => { const s = H.siteSources(E.grid, c.lat, c.lon, E.b.b, { rmax: 400 }); return PA.map((p) => Math.log(H.levelForRate(s, -Math.log(1 - p)))); });
+    const real = ev.filter((e) => e.t >= Y(y0) && e.t < stop && e.mag >= H.MMIN).map((e) => ({ ...e, year: Math.floor((e.t - Y(y0)) / H.YEAR) })), hit = count(real, CITIES, levels, y0, years);
+    // the same length of history, simulated many times from the model
+    const n = Math.round(years), sim = R.stochasticSet(E.grid, CITIES, E.b.b, n * SIMS, y0, 400), sh = count(sim.events, CITIES, levels, 0, n * SIMS), row = { from: y0, to: Math.min(y1, new Date(end).getUTCFullYear() + 1), b: rnd(E.b.b), rate: rnd(E.b.rate, 2), byLevel: [] };
+    PA.forEach((p, i) => { const s = new Float64Array(SIMS); for (const [y] of sh[i]) s[Math.floor(y / n)] += years / n; const pr = p * years * CITIES.length; acc[i].promised += pr; acc[i].observed += hit[i].length; for (let k = 0; k < SIMS; k++) acc[i].sims[k] += s[k]; hit[i].forEach(([y, j]) => acc[i].hits.push([y0 + y, CITIES[j].city])); row.byLevel.push({ p, promised: rnd(pr, 1), observed: hit[i].length, lo: rnd(quant([...s], 0.025), 0), hi: rnd(quant([...s], 0.975), 0) }); });
+    per.push(row);
+  }
+  out.models[gmpe] = { spans: per, pooled: acc.map((a, i) => { const s = [...a.sims], below = s.filter((v) => v < a.observed).length / SIMS, eq = s.filter((v) => Math.abs(v - a.observed) < 0.5).length / SIMS; return { p: PA[i], promised: rnd(a.promised, 1), observed: a.observed, ratio: rnd(a.observed / a.promised, 2), realised: rnd(a.observed / (a.promised / PA[i]), 4), lo: rnd(quant(s, 0.025), 0), hi: rnd(quant(s, 0.975), 0), simMean: rnd(s.reduce((x, y) => x + y, 0) / SIMS, 1), percentile: rnd(below + eq / 2, 2), hits: a.hits.length < 60 ? a.hits : undefined }; }) };
+  console.log(gmpe); for (const r of per) console.log(' ', r.from, r.to, 'b', r.b, 'rate', r.rate, r.byLevel.map((q) => `${q.p}: ${q.observed} of ${q.promised} [${q.lo}, ${q.hi}]`).join(' | ')); console.table(out.models[gmpe].pooled.map(({ hits, ...q }) => q));
+}
+
+// The same question for hazard maps: given the real earthquakes since 1975 (M >= 5.5), in how many city-years would recorded
+// shaking be expected to exceed the 1-in-98 and 1-in-475 year levels of the published national map, and of this model?
+{
+  const pub = readJson('data/published_hazard.json').cities, E = new Engine(ev).build(), y0 = 1975, years = (end - Y(y0)) / H.YEAR, real = ev.filter((e) => e.t >= Y(y0) && e.mag >= H.MMIN);
+  const src = CITIES.map((c) => H.siteSources(E.grid, c.lat, c.lon, E.b.b, { full: true, rmax: 400 })); out.maps = { since: y0, years: rnd(years, 1), cities: CITIES.length, levels: [] };
+  for (const [prob, col] of [[0.4, 3], [0.1, 4]]) {
+    const T = 50 / -Math.log(1 - prob), row = { returnPeriod: Math.round(T), promised: rnd((CITIES.length * years) / T, 1) };
+    for (const [name, lev] of [['published', pub.map((c) => c[col])], ['own', src.map((s) => H.levelForRate(s, 1 / T))]]) for (const model of ['tested', 'india']) {
+      let tot = 0; CITIES.forEach((c, j) => { const none = new Map(); for (const e of real) { const d = H.distKm(e.lat, e.lon, c.lat, c.lon); if (d > 400) continue; const z = Math.max(5, e.depth), q = H.Phi((Math.log(lev[j]) - H.gm(e.mag, d, z, e.lat, e.lon, model)) / H.gmSigma(e.mag, d, z, e.lat, e.lon, model).sigma), y = Math.floor((e.t - Y(y0)) / H.YEAR); none.set(y, (none.get(y) ?? 1) * q); } for (const v of none.values()) tot += 1 - v; });
+      row[`${name}_${model}`] = rnd(tot, 1);
+    }
+    out.maps.levels.push(row);
+  }
+  console.table(out.maps.levels);
+}
+writeJson('data/trigger_calibration.json', out);

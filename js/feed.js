@@ -1,6 +1,6 @@
 // USGS data access. Feeds send Access-Control-Allow-Origin: *, so the browser
 // reads them directly and the site needs no server.
-import { parseCatalogue, BBOX } from './hazard.js';
+import { parseCatalogue, toMw, BBOX } from './hazard.js';
 
 const FDSN = 'https://earthquake.usgs.gov/fdsnws/event/1/query';
 const FEED = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson';
@@ -11,9 +11,10 @@ export async function loadSnapshot(url = 'data/catalogue.csv') {
   return parseCatalogue(await r.text());
 }
 
+// mag is converted to moment magnitude, as in the stored catalogue; m0 and mt keep what USGS published.
 function fromFeature(f) {
   const [lon, lat, depth] = f.geometry.coordinates, p = f.properties;
-  return { id: f.id, t: p.time, lat: +lat.toFixed(3), lon: +lon.toFixed(3), depth: +(depth ?? 10).toFixed(1), mag: +(+p.mag).toFixed(1), place: p.place || '', url: p.url, alert: p.alert, updated: p.updated };
+  return { id: f.id, t: p.time, lat: +lat.toFixed(3), lon: +lon.toFixed(3), depth: +(depth ?? 10).toFixed(1), mag: +toMw(+p.mag, p.magType).toFixed(2), m0: +p.mag, mt: p.magType || '', place: p.place || '', url: p.url, alert: p.alert, updated: p.updated };
 }
 
 // Catalogue query between two times (ms) for the study region.

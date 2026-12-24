@@ -1,38 +1,21 @@
-// Parameter-recovery study: simulate ETAS catalogues with known parameters (set to the fit on
-// the real catalogue), refit each one, and report bias and 95% interval coverage.
-// Usage: node scripts/etas_recovery.mjs [replicates]   (writes data/etas_recovery.json)
-import fs from 'node:fs';
+// Can the fitting code find parameters it should find? Simulate catalogues with known ETAS parameters, refit each one,
+// and report the bias, the spread and how often the 95% interval contains the truth.
+// Output: data/etas_recovery.json. Run: node scripts/etas_recovery.mjs [replicates]
+import { isMainThread, parentPort } from 'node:worker_threads';
 import * as H from '../js/hazard.js';
 import * as X from '../js/etas.js';
-
-const N = +(process.argv[2] || 20), years = 41;
-const ev = H.parseCatalogue(fs.readFileSync(new URL('../data/catalogue.csv', import.meta.url), 'utf8')).filter((e) => e.mag >= H.MC && e.t < Date.UTC(2016, 0, 1));
-const grid = H.smoothedGrid(H.decluster(ev), years), u = X.densityFn(grid);
-const fitted = JSON.parse(fs.readFileSync(new URL('../data/etas_fit.json', import.meta.url), 'utf8')).etas;
-const keys = ['nu', 'K', 'alpha', 'c', 'p'];
-// Scenario A: the real-data fit. Scenario B: a Reasenberg-Jones-like high alpha (1.8) with K set
-// for the same branching ratio, to check the estimator is not pulled towards low alpha.
-const SCEN = {
-  fitted: { nu: fitted.nu, K: fitted.K, alpha: fitted.alpha, c: fitted.c, p: fitted.p },
-  highAlpha: { nu: fitted.nu, K: fitted.K * (2.3 - 1.8) / (2.3 - fitted.alpha), alpha: 1.8, c: fitted.c, p: fitted.p },
-};
-const out = { generated: new Date().toISOString(), replicates: N, years, scenarios: {} };
-for (const [name, TRUE] of Object.entries(SCEN)) {
-const runs = [];
-for (let s = 1; s <= N; s++) {
-  const sim = X.simulate(TRUE, grid, { years, seed: 1000 + s }), D = X.prepare(sim, u), T = years * 365.25;
-  const f = X.fit(D, sim.length, T), se = X.standardErrors(D, sim.length, T, f.z);
-  runs.push({ seed: 1000 + s, n: sim.length, est: f.P, se: se.se });
-  console.log(name, s, sim.length, keys.map((k) => `${k} ${f.P[k].toPrecision(3)}±${se.se[k].toPrecision(2)}`).join('  '));
+import { catalogue, readJson, writeJson, pool, mean, rnd } from './lib.mjs';
+const YEARS = 41, KEYS = ['nu', 'K', 'alpha', 'c', 'p'], fitted = readJson('data/etas_fit.json').etas, b = readJson('data/etas_fit.json').data.b, pick = Object.fromEntries(KEYS.map((k) => [k, fitted[k]])), beta = b * Math.LN10;
+// A: the values fitted to the real catalogue. B: magnitude scaling as strong as Reasenberg-Jones assumes, same productivity overall.
+const SCEN = { fitted: pick, highAlpha: { ...pick, alpha: 1.8, K: (fitted.K * (beta - 1.8)) / (beta - fitted.alpha) } };
+if (!isMainThread) {
+  const grid = X.backgroundGrid(H.decluster(catalogue().filter((e) => e.mag >= H.MC && e.t >= Date.UTC(1975, 0, 1) && e.t < Date.UTC(2016, 0, 1)))), u = X.densityFn(grid);
+  parentPort.on('message', ({ name, seed }) => { const sim = X.simulate(SCEN[name], grid, { b, years: YEARS, seed }), D = X.prepare(sim, u), T = YEARS * 365.25, f = X.fit(D, sim.length, T); parentPort.postMessage({ name, seed, n: sim.length, est: f.P, se: X.standardErrors(D, sim.length, T, f.z).se }); });
+} else {
+  const N = +(process.argv[2] || 40), jobs = Object.keys(SCEN).flatMap((name) => Array.from({ length: N }, (_, i) => ({ name, seed: 1001 + i }))), runs = await pool(import.meta.url, jobs), out = { replicates: N, years: YEARS, b, scenarios: {} };
+  for (const [name, truth] of Object.entries(SCEN)) {
+    const R = runs.filter((r) => r.name === name).sort((x, y) => x.seed - y.seed), summary = Object.fromEntries(KEYS.map((k) => { const e = R.map((r) => r.est[k]), m = mean(e); return [k, { true: +truth[k].toPrecision(4), mean: +m.toPrecision(4), biasPct: rnd((m / truth[k] - 1) * 100, 1), sdAcross: +Math.sqrt(e.reduce((a, v) => a + (v - m) ** 2, 0) / (N - 1)).toPrecision(3), meanSE: +mean(R.map((r) => r.se[k])).toPrecision(3), coverage95: rnd(R.filter((r) => Math.abs(r.est[k] - truth[k]) <= 1.96 * r.se[k]).length / N, 2) }]; }));
+    out.scenarios[name] = { true: truth, summary, meanEvents: Math.round(mean(R.map((r) => r.n))) }; console.log(name, out.scenarios[name].meanEvents, 'events'); console.table(summary);
+  }
+  writeJson('data/etas_recovery.json', out);
 }
-const summary = Object.fromEntries(keys.map((k) => {
-  const est = runs.map((r) => r.est[k]), mean = est.reduce((a, v) => a + v, 0) / N;
-  const sd = Math.sqrt(est.reduce((a, v) => a + (v - mean) ** 2, 0) / (N - 1));
-  const meanSE = runs.reduce((a, r) => a + r.se[k], 0) / N;
-  const cover = runs.filter((r) => Math.abs(r.est[k] - TRUE[k]) <= 1.96 * r.se[k]).length / N;
-  return [k, { true: +TRUE[k].toPrecision(4), mean: +mean.toPrecision(4), biasPct: +((mean / TRUE[k] - 1) * 100).toFixed(1), sdAcross: +sd.toPrecision(3), meanSE: +meanSE.toPrecision(3), coverage95: +cover.toFixed(2) }];
-}));
-out.scenarios[name] = { true: TRUE, summary, meanEvents: Math.round(runs.reduce((a, r) => a + r.n, 0) / N) };
-console.table(summary);
-}
-fs.writeFileSync(new URL('../data/etas_recovery.json', import.meta.url), JSON.stringify(out, null, 1));

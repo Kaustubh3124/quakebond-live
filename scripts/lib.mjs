@@ -1,0 +1,60 @@
+// Shared helpers for the study scripts: file access, the engine with fitted ETAS, and small statistics.
+import fs from 'node:fs';
+import os from 'node:os';
+import { Worker } from 'node:worker_threads';
+import * as H from '../js/hazard.js';
+import * as R from '../js/risk.js';
+const at = (p) => new URL('../' + p, import.meta.url);
+export const readJson = (p) => JSON.parse(fs.readFileSync(at(p)));
+export const writeJson = (p, o) => { fs.writeFileSync(at(p), JSON.stringify(o)); console.log('wrote', p); };
+export const has = (p) => fs.existsSync(at(p));
+export const catalogue = () => H.parseCatalogue(fs.readFileSync(at('data/catalogue.csv'), 'utf8'));
+export const loadBuildings = (opts) => R.setBuildings(readJson('data/gem/buildings.json'), opts);
+export const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+export const quant = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
+export const rnd = (v, d = 3) => (v == null || !Number.isFinite(v) ? null : +v.toFixed(d));
+export const groupBy = (a, f) => { const m = new Map(); for (const x of a) { const k = f(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
+// Mean with a 95% interval from resampling whole groups (earthquakes), which keeps records of one quake together.
+export function clusterMean(rows, key, val, { B = 2000, seed = 1, balanced = false } = {}) {
+  const g = [...groupBy(rows, key).values()].map((v) => ({ s: v.reduce((a, r) => a + val(r), 0), n: v.length })), r = R.rng(seed), out = [];
+  const stat = (s) => (balanced ? mean(s.map((q) => q.s / q.n)) : s.reduce((a, q) => a + q.s, 0) / s.reduce((a, q) => a + q.n, 0));
+  for (let b = 0; b < B; b++) out.push(stat(g.map(() => g[Math.floor(r() * g.length)])));
+  return { mean: rnd(stat(g)), lo: rnd(quant(out, 0.025)), hi: rnd(quant(out, 0.975)), n: rows.length, events: g.length };
+}
+// Linear mixed-effects model y = X beta + event term (tau) + record term (phi), fitted by maximum likelihood.
+export function lme(rows, y, X, key = (r) => r.ev) {
+  const ev = [...groupBy(rows.map((r, i) => [key(r), i]), (q) => q[0]).values()].map((v) => v.map((q) => q[1])), p = X[0].length;
+  const solve = (t2, f2) => {
+    const A = Array.from({ length: p }, () => new Float64Array(p + 1)); let ld = 0;
+    for (const ix of ev) {
+      const n = ix.length, k = t2 / (f2 + n * t2), sx = new Float64Array(p); let sy = 0;
+      for (const i of ix) { for (let a = 0; a < p; a++) sx[a] += X[i][a]; sy += y[i]; }
+      for (let a = 0; a < p; a++) {
+        for (let b = 0; b < p; b++) { let s = 0; for (const i of ix) s += X[i][a] * X[i][b]; A[a][b] += (s - k * sx[a] * sx[b]) / f2; }
+        let s = 0; for (const i of ix) s += X[i][a] * y[i]; A[a][p] += (s - k * sx[a] * sy) / f2;
+      }
+      ld += (n - 1) * Math.log(f2) + Math.log(f2 + n * t2);
+    }
+    const M = A.map((r, i) => [...r, ...Array.from({ length: p }, (_, j) => +(i === j))]);
+    for (let c = 0; c < p; c++) {
+      let pv = c; for (let r = c + 1; r < p; r++) if (Math.abs(M[r][c]) > Math.abs(M[pv][c])) pv = r;
+      [M[c], M[pv]] = [M[pv], M[c]]; const d = M[c][c]; for (let j = 0; j < M[c].length; j++) M[c][j] /= d;
+      for (let r = 0; r < p; r++) if (r !== c) { const f = M[r][c]; for (let j = 0; j < M[r].length; j++) M[r][j] -= f * M[c][j]; }
+    }
+    const beta = M.map((r) => r[p]), cov = M.map((r) => r.slice(p + 1)); let ss = 0;
+    for (const ix of ev) { const n = ix.length, k = t2 / (f2 + n * t2); let e2 = 0, e1 = 0; for (const i of ix) { const e = y[i] - X[i].reduce((a, v, j) => a + v * beta[j], 0); e2 += e * e; e1 += e; } ss += (e2 - k * e1 * e1) / f2; }
+    return { beta, cov, ll: -0.5 * (rows.length * Math.log(2 * Math.PI) + ld + ss) };
+  };
+  let lt = Math.log(0.4), lf = Math.log(0.6), st = 0.5; const f = (a, b) => solve(Math.exp(2 * a), Math.exp(2 * b)); let best = f(lt, lf);
+  for (let it = 0; it < 200 && st > 1e-4; it++) {
+    let imp = false;
+    for (const [da, db] of [[st, 0], [-st, 0], [0, st], [0, -st]]) { const c = f(Math.max(-6, lt + da), lf + db); if (c.ll > best.ll + 1e-9) { best = c; lt = Math.max(-6, lt + da); lf += db; imp = true; break; } }
+    if (!imp) st /= 2;
+  }
+  return { ...best, tau: Math.exp(lt), phi: Math.exp(lf), sigma: Math.hypot(Math.exp(lt), Math.exp(lf)), se: best.cov.map((r, i) => Math.sqrt(r[i])), n: rows.length, events: ev.length };
+}
+// Run jobs on all cores: `file` is a script that answers each message it receives as a worker with one result.
+export const pool = (file, jobs, onResult = () => {}) => { const queue = jobs.slice(), out = []; return Promise.all(Array.from({ length: Math.min(os.cpus().length, 8, jobs.length) }, () => new Promise((done, fail) => {
+  const w = new Worker(new URL(file)), next = () => { const j = queue.shift(); if (j) w.postMessage(j); else { w.terminate(); done(); } };
+  w.on('message', (m) => { out.push(m); onResult(m, out.length); next(); }); w.on('error', fail); next();
+}))).then(() => out); };

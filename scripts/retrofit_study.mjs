@@ -1,81 +1,46 @@
-// Topic B: is seismic retrofit of the RC building stock worth it, and how does it interact with a cat bond?
-// For each city's synthetic 150-building portfolio (same model as the basis-risk study):
-//  - expected annual loss (EAL) as built and after retrofitting pre-2016 buildings to current-code fragility;
-//  - break-even retrofit cost = present value of the EAL reduction / building value (the most a retrofit
-//    can cost, as a share of replacement value, and still pay for itself on direct building losses alone);
-//  - share of buildings, and portfolio NPV, at assumed retrofit costs of 5 / 10 / 20 % of value;
-//  - the tail: 1-in-100 and 1-in-250 portfolio loss, and the expected loss and premium of a risk-transfer
-//    layer fixed in rupees (attaching at the as-built 1-in-50 loss, exhausting at the as-built 1-in-250 loss).
-// Direct building damage only: no contents, downtime, injuries or deaths, so retrofit benefits are understated.
-// Usage: node scripts/retrofit_study.mjs [years]   (writes data/retrofit_study.json)
-import fs from 'node:fs';
-import * as H from '../js/hazard.js';
+// Does strengthening concrete-frame houses pay for itself, and what does it do for a cat bond?
+//   Part 1  Expected annual loss of each concrete-frame class, as built (GEM class CDL) and strengthened to moderate or
+//           high ductility (CDM, CDH), by integrating the vulnerability curve over the full hazard curve. The break-even
+//           cost is the most a retrofit may cost, as a share of the building's replacement cost, and still pay for itself:
+//           present value over 50 years of the avoided damage, and of the avoided damage plus avoided deaths.
+//   Part 2  The same upgrade applied to every concrete frame of a simulated city portfolio (54% of its value): what happens
+//           to rare losses and to the cost of a fixed layer of risk transfer.
+// Deaths are valued at US$ 420,000, the average value of a statistical life in lower-middle-income countries (Viscusi &
+// Masterman 2017). Occupants present at any time are taken as 65% of residents (assumption). Downtime is not counted.
+// Output: data/retrofit_study.json. Run: node scripts/retrofit_study.mjs
+import { isMainThread, parentPort } from 'node:worker_threads';
 import * as R from '../js/risk.js';
-import { Engine } from '../js/engine.js';
-
-const ev = H.parseCatalogue(fs.readFileSync(new URL('../data/catalogue.csv', import.meta.url), 'utf8'));
-const etas = JSON.parse(fs.readFileSync(new URL('../data/etas_fit.json', import.meta.url), 'utf8')).pricing;
-const Y = +(process.argv[2] || 20000), HORIZON = 50, RATES = [0.04, 0.08, 0.12], COSTS = [0.05, 0.1, 0.2], MULTIPLE = 3;
+import { Engine, BOOK } from '../js/engine.js';
+import { catalogue, loadBuildings, writeJson, pool, mean, rnd } from './lib.mjs';
+const YEARS = 20000, SEEDS = 4, HORIZON = 50, RATES = [0.04, 0.08, 0.12], VSL = 420000, PRESENT = 0.65, MODELS = ['tested', 'global', 'india'], LEVELS = ['moderate', 'high'], MULTIPLE = 3;
 const af = (r) => (1 - (1 + r) ** -HORIZON) / r;
-const eng = new Engine(ev, { gmpe: 'india', clustering: 'etas', etas }).build();
-const rp = (arr, T) => { const s = Float64Array.from(arr).sort().reverse(); return s[Math.max(0, Math.round(Y / T) - 1)]; };
-const layerEL = (arr, a, e) => arr.reduce((acc, v) => acc + Math.min(Math.max(v - a, 0), e - a), 0) / arr.length;
-const out = { generated: new Date().toISOString(), years: Y, horizon: HORIZON, rates: RATES, costs: COSTS, multiple: MULTIPLE, models: {} };
-const sets = new Map(eng.book.map(({ bond }) => [bond.id, R.stochasticSet(eng.grid, [bond], eng.b.b, Y, 5)]));
-// Central case: Indian GMPEs recalibrated to recorded PGA. Sensitivity: the published Indian GMPEs.
-for (const gmpe of ['indiacal', 'india']) {
-H.setGMPE(gmpe);
-const cur = { cities: [], groups: {} }; out.models[gmpe] = cur;
-const groupAcc = {};
-console.log('==', gmpe);
-for (const { bond } of eng.book) {
-  const set = sets.get(bond.id);
-  const res = R.retrofitLosses(set, bond);
-  const { B, value } = res.pf;
-  const eal = res.eal.reduce((a, v) => a + v, 0), ealR = res.ealRetro.reduce((a, v) => a + v, 0);
-  const elig = B.map((q, i) => i).filter((i) => B[i].era < 2);
-  const be = (r) => elig.map((i) => (af(r) * (res.eal[i] - res.ealRetro[i])) / B[i].value);
-  const npv = {};
-  for (const r of RATES) {
-    const b = be(r);
-    npv[r] = COSTS.map((c) => {
-      const pos = elig.filter((_, k) => b[k] > c);
-      const val = (ids) => ids.reduce((a, i) => a + af(r) * (res.eal[i] - res.ealRetro[i]) - c * B[i].value, 0);
-      return { cost: c, sharePositive: pos.length / elig.length, npvTargeted: val(pos) / value, npvAll: val(elig) / value };
-    });
-  }
-  const b8 = be(0.08).sort((a, b) => a - b);
-  // Tail and risk transfer, layer fixed in rupees from the as-built distribution.
-  const La = rp(res.yAsIs, 50), Le = rp(res.yAsIs, 250);
-  const lay0 = layerEL(res.yAsIs, La, Le), lay1 = layerEL(res.yRetro, La, Le);
-  const row = {
-    id: bond.id, city: bond.city, nBuildings: B.length, nEligible: elig.length, value,
-    ealPermille: (eal / value) * 1e3, ealRetroPermille: (ealR / value) * 1e3, ealCut: 1 - ealR / eal,
-    pml100: rp(res.yAsIs, 100) / value, pml100Retro: rp(res.yRetro, 100) / value,
-    pml250: rp(res.yAsIs, 250) / value, pml250Retro: rp(res.yRetro, 250) / value,
-    breakEven8: { p25: b8[Math.floor(b8.length * 0.25)], p50: b8[Math.floor(b8.length * 0.5)], p75: b8[Math.floor(b8.length * 0.75)], max: b8[b8.length - 1] },
-    npv,
-    layer: { attach: La / value, exhaust: Le / value, elAsIs: lay0 / (Le - La), elRetro: lay1 / (Le - La), premiumAsIs: (MULTIPLE * lay0) / value, premiumRetro: (MULTIPLE * lay1) / value,
-      // Present value at 8 % of the premium saved on the layer, as a share of portfolio value.
-      pvPremiumSaving8: (af(0.08) * MULTIPLE * (lay0 - lay1)) / value },
-  };
-  cur.cities.push(row);
-  // Break-even by building group (8 %), pooled across cities.
-  elig.forEach((i) => {
-    const q = B[i], k = [`era:${q.era === 0 ? 'pre-2002' : '2002–2016'}`, `soil:${['rock/stiff', 'medium', 'soft'][q.soil]}`, `irregular:${q.irr ? 'yes' : 'no'}`, `height:${q.st <= 3 ? '1–3' : q.st <= 7 ? '4–7' : '8+'}`];
-    const v = (af(0.08) * (res.eal[i] - res.ealRetro[i])) / q.value;
-    for (const g of k) { (groupAcc[g] ||= []).push(v); }
-    (groupAcc[`city:${bond.id}`] ||= []).push(v);
+if (!isMainThread) {
+  const eng = new Engine(catalogue()).build(), B = loadBuildings(), RC = B.filter((c) => c.up.moderate);
+  parentPort.on('message', ({ id, model, seed }) => {
+    const { bond } = eng.book.find((x) => x.bond.id === id);
+    if (model) { // part 1
+      const lam = R.SOILS.map(([, vs30]) => [0, 1, 2, 3].map((im) => R.hazardCurve(eng.grid, bond, eng.b.b, { im, vs30, model })));
+      const cells = RC.flatMap((c) => R.SOILS.map(([w, vs30], s) => {
+        const ann = (v) => ({ loss: R.annualLoss(v.lr, lam[s][v.im]) * (1 + c.contents), death: R.annualLoss(v.fatal, lam[s][v.im]) }), base = ann(c), perCost = (c.occupantsPerM2 * PRESENT) / c.costPerM2;
+        return { w: w * c.share, label: c.label, vs30, base: base.loss, deaths: base.death * PRESENT, ...Object.fromEntries(LEVELS.map((l) => { const u = ann(c.up[l]); return [l, { loss: u.loss, dLoss: base.loss - u.loss, dLives: (base.death - u.death) * perCost * VSL }]; })) };
+      })), W = cells.reduce((a, c) => a + c.w, 0), avg = (f) => cells.reduce((a, c) => a + c.w * f(c), 0) / W;
+      parentPort.postMessage({ id, model, r: { eal: avg((c) => c.base), deathsPerMillion: avg((c) => c.deaths) * 1e6, levels: Object.fromEntries(LEVELS.map((l) => [l, { eal: avg((c) => c[l].loss), dLoss: avg((c) => c[l].dLoss), dLives: avg((c) => c[l].dLives) }])), cells: cells.map((c) => ({ label: c.label, vs30: c.vs30, w: c.w / W, base: c.base, moderate: [c.moderate.dLoss, c.moderate.dLives], high: [c.high.dLoss, c.high.dLives] })) } });
+    } else { // part 2: common random numbers for the three versions of the portfolio
+      const pf = R.portfolio(bond, { seed: 700 + seed }), set = R.stochasticSet(eng.grid, [bond], eng.b.b, YEARS, 1000 * seed + 7), out = {};
+      for (const l of ['asBuilt', ...LEVELS]) { const p = l === 'asBuilt' ? pf : pf.map((q) => (q.c.up[l] ? { ...q, c: { ...q.c, im: q.c.up[l].im, lr: q.c.up[l].lr } } : q)), y = new Float64Array(YEARS); for (const v of R.siteEvents(set, bond, { pf: p, seed: seed + 50, ims: 4, stations: 1 })) y[v.year] += v.loss; out[l] = y; }
+      const rp = (y, T) => Float64Array.from(y).sort().reverse()[Math.round(YEARS / T) - 1], La = rp(out.asBuilt, 50), Le = rp(out.asBuilt, 250), layer = (y) => y.reduce((a, v) => a + Math.min(Math.max(v - La, 0), Le - La), 0) / YEARS / (Le - La);
+      parentPort.postMessage({ id, seed, r: Object.fromEntries(Object.entries(out).map(([l, y]) => [l, { eal: y.reduce((a, v) => a + v, 0) / YEARS, loss100: rp(y, 100), loss250: rp(y, 250), layerEL: layer(y) }])), La, Le });
+    }
   });
-  console.log(bond.id, `EAL ${row.ealPermille.toFixed(2)}‰ → ${row.ealRetroPermille.toFixed(2)}‰ (−${(row.ealCut * 100).toFixed(0)}%)`,
-    `PML100 ${(row.pml100 * 100).toFixed(1)}% → ${(row.pml100Retro * 100).toFixed(1)}%`, `BE8 median ${(row.breakEven8.p50 * 100).toFixed(1)}% p75 ${(row.breakEven8.p75 * 100).toFixed(1)}%`,
-    `layer EL ${(row.layer.elAsIs * 100).toFixed(2)}% → ${(row.layer.elRetro * 100).toFixed(2)}%`, `NPV@8%,10% targeted ${(row.npv[0.08][1].npvTargeted * 1e3).toFixed(2)}‰ share+ ${(row.npv[0.08][1].sharePositive * 100).toFixed(0)}%`);
+} else {
+  const jobs = [...BOOK.flatMap(({ id }) => Array.from({ length: SEEDS }, (_, i) => ({ id, seed: i + 1 }))), ...MODELS.flatMap((model) => BOOK.map(({ id }) => ({ id, model })))], t0 = Date.now(), res = await pool(import.meta.url, jobs);
+  const R3 = (v, d = 7) => rnd(v, d), models = Object.fromEntries(MODELS.map((m) => [m, BOOK.map(({ id, city }) => { const { r } = res.find((x) => x.id === id && x.model === m); return { id, city, eal: R3(r.eal), deathsPerMillion: rnd(r.deathsPerMillion, 2), levels: Object.fromEntries(LEVELS.map((l) => { const q = r.levels[l]; return [l, { eal: R3(q.eal), cut: rnd(1 - q.eal / r.eal, 3), breakEven: Object.fromEntries(RATES.map((d) => [d, [rnd(af(d) * q.dLoss, 5), rnd(af(d) * (q.dLoss + q.dLives), 5)]])) }]; })) }; })]));
+  // best and worst cases among class x soil x city, at 8%
+  const cells = BOOK.flatMap(({ id, city }) => res.find((x) => x.id === id && x.model === 'tested').r.cells.map((c) => ({ city, label: c.label, vs30: c.vs30, w: c.w, damage: af(0.08) * c.high[0], withLives: af(0.08) * (c.high[0] + c.high[1]) }))), share = (f, t) => rnd(cells.filter((c) => f(c) > t).length / cells.length, 3);
+  const top = cells.slice().sort((a, b) => b.withLives - a.withLives).slice(0, 8).map((c) => ({ ...c, w: undefined, damage: rnd(c.damage, 4), withLives: rnd(c.withLives, 4) }));
+  const bond = BOOK.map(({ id, city }) => { const x = res.filter((q) => q.id === id && q.seed), av = (f) => mean(x.map(f)), o = { id, city, La: rnd(av((q) => q.La), 5), Le: rnd(av((q) => q.Le), 5) }; for (const l of ['asBuilt', ...LEVELS]) o[l] = { eal: R3(av((q) => q.r[l].eal)), loss100: rnd(av((q) => q.r[l].loss100), 5), loss250: rnd(av((q) => q.r[l].loss250), 5), layerEL: rnd(av((q) => q.r[l].layerEL), 5) }; o.layerCut = Object.fromEntries(LEVELS.map((l) => [l, rnd(1 - o[l].layerEL / o.asBuilt.layerEL, 3)])); o.premiumPV8 = Object.fromEntries(LEVELS.map((l) => [l, rnd(af(0.08) * MULTIPLE * (o.asBuilt.layerEL - o[l].layerEL) * (o.Le - o.La), 5)])); return o; });
+  writeJson('data/retrofit_study.json', { horizon: HORIZON, rates: RATES, vsl: VSL, present: PRESENT, multiple: MULTIPLE, years: YEARS, seeds: SEEDS, models, cells: { n: cells.length, damageOver5: share((c) => c.damage, 0.05), livesOver5: share((c) => c.withLives, 0.05), livesOver15: share((c) => c.withLives, 0.15), livesOver30: share((c) => c.withLives, 0.3), top }, bond });
+  console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s; break-even cost as % of building value at 8%: damage only / with lives`);
+  console.table(BOOK.map(({ city }, i) => ({ city, 'EAL ‰': rnd(models.tested[i].eal * 1e3, 3), 'deaths/M/yr': models.tested[i].deathsPerMillion, ...Object.fromEntries(MODELS.flatMap((m) => LEVELS.map((l) => [`${m} ${l}`, models[m][i].levels[l].breakEven[0.08].map((v) => (v * 100).toFixed(2)).join(' / ')]))) })));
+  console.table(bond.map((b) => ({ city: b.city, 'loss250 %': [b.asBuilt, b.moderate, b.high].map((q) => (q.loss250 * 100).toFixed(2)).join(' > '), 'layer EL %': [b.asBuilt, b.moderate, b.high].map((q) => (q.layerEL * 100).toFixed(2)).join(' > '), cut: b.layerCut.high, 'PV premium saved %': (b.premiumPV8.high * 100).toFixed(2) }))); console.log({ damageOver5: share((c) => c.damage, 0.05), livesOver5: share((c) => c.withLives, 0.05), livesOver15: share((c) => c.withLives, 0.15) }); console.table(top);
 }
-for (const [g, v] of Object.entries(groupAcc)) {
-  const s = v.slice().sort((a, b) => a - b);
-  cur.groups[g] = { n: s.length, mean: s.reduce((a, x) => a + x, 0) / s.length, p50: s[Math.floor(s.length / 2)], p90: s[Math.floor(s.length * 0.9)], share10: s.filter((x) => x > 0.1).length / s.length };
-}
-console.log(Object.entries(cur.groups).filter(([g]) => !g.startsWith('city')).map(([g, v]) => `${g} n${v.n} mean ${(v.mean * 100).toFixed(1)}% p90 ${(v.p90 * 100).toFixed(1)}% >10%: ${(v.share10 * 100).toFixed(0)}%`).join('\n'));
-}
-H.setGMPE('generic');
-fs.writeFileSync(new URL('../data/retrofit_study.json', import.meta.url), JSON.stringify(out, null, 1));

@@ -1,33 +1,76 @@
-// Basis risk of each trigger design for every bond, under both GMPEs and both loss models.
-// Repeated over several random seeds; reports the mean and standard deviation across seeds.
-// Usage: node scripts/basis_study.mjs [seeds]   (writes data/basis_study.json)
+// Which trigger design hedges a city's building losses best, and what happens when the bond is designed with a wrong
+// ground-motion model? Every trigger is designed on 20,000 simulated years and scored on 20,000 others, for nine cities
+// and several random seeds. Machine-learning indices are trained by scripts/ml_triggers.py on the same design years.
+// Output: data/basis_study.json. Run: node scripts/basis_study.mjs [seeds]   (about 7 minutes on 4 cores)
+import { Worker, isMainThread, parentPort } from 'node:worker_threads';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import * as H from '../js/hazard.js';
+import os from 'node:os';
+import path from 'node:path';
 import * as R from '../js/risk.js';
-import { Engine } from '../js/engine.js';
+import { Engine, BOOK } from '../js/engine.js';
+import { catalogue, loadBuildings, writeJson, mean, rnd } from './lib.mjs';
 
-const ev = H.parseCatalogue(fs.readFileSync(new URL('../data/catalogue.csv', import.meta.url), 'utf8'));
-const Y = 20000, SEEDS = Array.from({ length: +(process.argv[2] || 5) }, (_, i) => 5 + 101 * i);
-const out = { generated: new Date().toISOString(), years: Y, seeds: SEEDS, results: [] };
-const ms = (a) => { const m = a.reduce((x, v) => x + v, 0) / a.length; return { mean: +m.toFixed(3), sd: a.length > 1 ? +Math.sqrt(a.reduce((x, v) => x + (v - m) ** 2, 0) / (a.length - 1)).toFixed(3) : 0 }; };
-// Configs: index and shaking from the same model (generic, india), and the mis-specified case where the
-// contract index uses the published Indian GMPEs but real shaking follows the recalibrated model.
-for (const [gmpe, truth] of [['generic', null], ['india', null], ['india', 'indiacal']]) {
-  const eng = new Engine(ev, { gmpe }).build();
-  for (const { bond } of eng.book) {
-    const sets = SEEDS.map((sd) => R.stochasticSet(eng.grid, [bond], eng.b.b, Y, sd));
-    for (const lossModel of ['composite', 'portfolio']) {
-      const studies = sets.map((set, i) => R.basisStudy(R.siteEvents(set, bond, { lossModel, seed: 11 + i, truth }), Y, bond.pa, bond.pe));
-      const s = studies[0];
-      const row = { gmpe, truth: truth || gmpe, lossModel, id: bond.id, city: bond.city, events: s.events, layer: [+s.La.toFixed(5), +s.Le.toFixed(5)] };
-      for (const k of Object.keys(s.res)) {
-        const col = (f) => ms(studies.map((st) => f(st.res[k])));
-        const he = col((v) => v.he), heTest = col((v) => v.heTest);
-        row[k] = { he: he.mean, heSd: he.sd, heTest: heTest.mean, heTestSd: heTest.sd, corr: col((v) => v.corr).mean, missPer100: +(col((v) => v.miss).mean * 100).toFixed(2), falsePer100: +(col((v) => v.fals).mean * 100).toFixed(2) };
-      }
-      out.results.push(row);
-      console.log(gmpe.padEnd(8), (truth || '').padEnd(9), lossModel.padEnd(10), bond.id, Object.keys(s.res).map((k) => `${k} ${(row[k].heTest * 100).toFixed(0)}±${(row[k].heTestSd * 100).toFixed(0)}`).join('  '));
+const YEARS = 20000;
+// name -> [label, options of the design world, options of the scoring world, extra]
+const CASES = {
+  base: ['Right model, 4 stations', {}, {}],
+  wrong: ['Trigger and loss layer from the published Indian model', { truth: 'india', contract: 'india' }, { truth: 'tested', contract: 'india' }],
+  wrongtrig: ['Trigger only from the published Indian model', { truth: 'india', contract: 'india' }, { truth: 'tested', contract: 'india' }, { trueLayer: true }],
+  slight: ['Designed without the regional attenuation term', { truth: 'global', contract: 'global' }, { truth: 'tested', contract: 'global' }],
+  n1: ['1 station', { stations: 1 }, { stations: 1 }], n2: ['2 stations', { stations: 2 }, { stations: 2 }], n8: ['8 stations', { stations: 8 }, { stations: 8 }], n16: ['16 stations', { stations: 16 }, { stations: 16 }],
+  outage: ['4 stations, each fails 1 time in 4', { outage: 0.25 }, { outage: 0.25 }],
+  patchy: ['Shaking correlated over 8.5 km, not 40.7 km', { clustered: false }, { clustered: false }],
+  mapwrong: ['Same, but the map assumes 40.7 km', { clustered: false, mapClustered: true }, { clustered: false, mapClustered: true }],
+  struct: ['Structure 70% of building value', {}, {}, { split: 0.7 }], nonstruct: ['Structure 30% of building value', {}, {}, { split: 0.3 }],
+  remote: ['Layer: 1-in-100 to 1-in-500 years', {}, {}, { pa: 0.01, pe: 0.002 }],
+};
+const FULL = ['base', 'wrong', 'wrongtrig', 'slight']; // run with every seed; the others with two
+
+if (!isMainThread) {
+  const eng = new Engine(catalogue()).build(); let split = null;
+  parentPort.on('message', ({ id, name, seed, dir, tune }) => {
+    const [, d, t, x = {}] = CASES[name], want = x.split ?? 0.5; if (split !== want) { loadBuildings({ split: want }); split = want; }
+    const { bond } = eng.book.find((b) => b.bond.id === id), pf = R.portfolio(bond, { seed: 700 + seed }), sim = (o, k) => R.siteEvents(R.stochasticSet(eng.grid, [bond], eng.b.b, YEARS, 1000 * seed + k), bond, { ...o, pf, seed: 1000 * seed + k + 1 });
+    const D = sim(d, 1), S = sim(t, 3), s = R.basisStudy(D, S, YEARS, x.pa ?? bond.pa, x.pe ?? bond.pe, { trueLayer: x.trueLayer });
+    if (dir) { // data for the machine-learning models
+      const line = (v, w) => [w, v.year, v.loss.toPrecision(6), Math.log(v.point).toFixed(4), ...v.rec.map((r) => r.toFixed(4)), v.M.toFixed(3), Math.log(v.dr + 10).toFixed(4), v.depth.toFixed(1)].join(',');
+      const keep = (a) => a.filter(R.relevant); fs.writeFileSync(path.join(dir, `${tune ? 'TUNE_' : ''}${id}_${seed}.csv`), ['set,year,loss,point,r1,r2,r3,r4,M,lnd,depth', ...keep(D).map((v) => line(v, 0)), ...keep(S).map((v) => line(v, 1))].join('\n'));
     }
+    for (const r of Object.values(s.res)) delete r.pts;
+    parentPort.postMessage({ id, name, seed, s, tune });
+  });
+} else {
+  const N = +(process.argv[2] || 5), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'basis-')), t0 = Date.now(), jobs = [], all = [];
+  for (const name of Object.keys(CASES)) for (const { id } of BOOK) for (let seed = 1; seed <= (FULL.includes(name) ? N : Math.min(2, N)); seed++) jobs.push({ id, name, seed, dir: name === 'base' ? dir : null });
+  jobs.push({ id: 'GAU', name: 'base', seed: 99, dir, tune: true }); // for choosing ML hyper-parameters only
+  const busy = { IMF: 3, GAU: 2, GTK: 2, SXR: 1, DDN: 1 }; jobs.sort((a, b) => (busy[b.id] || 0) - (busy[a.id] || 0)); // long jobs first
+  await Promise.all(Array.from({ length: Math.min(os.cpus().length, 8) }, () => new Promise((done, fail) => {
+    const w = new Worker(new URL(import.meta.url)), next = () => { const j = jobs.shift(); if (j) w.postMessage(j); else { w.terminate(); done(); } };
+    w.on('message', (m) => { if (!m.tune) all.push(m); next(); }); w.on('error', fail); next();
+  })));
+  console.log(`${all.length} simulations in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  // tree ensembles and a neural network, trained on the design years only
+  execFileSync('python3', [new URL('ml_triggers.py', import.meta.url).pathname, dir], { stdio: 'inherit' });
+  const info = JSON.parse(fs.readFileSync(path.join(dir, 'info.json')));
+  for (const m of all.filter((q) => q.name === 'base')) {
+    const [head, ...rows] = fs.readFileSync(path.join(dir, `${m.id}_${m.seed}.out.csv`), 'utf8').trim().split('\n').map((l) => l.split(',')), ev = rows.map((r) => Object.fromEntries(head.map((h, i) => [h, +r[i]]))), b = BOOK.find((q) => q.id === m.id);
+    const s = R.scoreTriggers(ev.filter((v) => v.set), YEARS, R.designTriggers(ev.filter((v) => !v.set), YEARS, b.pa, b.pe, { keys: ['gbm', 'rf', 'nn'] }));
+    for (const r of Object.values(s.res)) delete r.pts; Object.assign(m.s.res, s.res);
   }
+  fs.rmSync(dir, { recursive: true });
+
+  // mean over seeds, spread between seeds, and the mean over cities with its Monte Carlo standard error
+  const F = ['he', 'corr', 'pfl', 'el', 'missShare', 'falseShare'], out = { years: YEARS, seeds: N, ml: info, cases: {} };
+  for (const [name, [label]] of Object.entries(CASES)) {
+    const rs = all.filter((m) => m.name === name), keys = Object.keys(rs[0].s.res), seeds = [...new Set(rs.map((m) => m.seed))], cities = {};
+    for (const { id, city } of BOOK) {
+      const c = rs.filter((m) => m.id === id), sd = (v) => { const m = mean(v); return v.length > 1 ? Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / (v.length - 1)) : 0; };
+      cities[id] = { city, La: rnd(mean(c.map((m) => m.s.La)), 5), Le: rnd(mean(c.map((m) => m.s.Le)), 5), lossP: rnd(mean(c.map((m) => m.s.lossP)), 4), lossEL: rnd(mean(c.map((m) => m.s.lossEL)), 5), events: Math.round(mean(c.map((m) => m.s.events))), t: Object.fromEntries(keys.map((k) => [k, { ...Object.fromEntries(F.map((f) => [f, rnd(mean(c.map((m) => m.s.res[k][f])), 4)])), heSd: rnd(sd(c.map((m) => m.s.res[k].he))), A: rnd(mean(c.map((m) => m.s.res[k].A)), 5), E: rnd(mean(c.map((m) => m.s.res[k].E)), 5), ...(k === 'box' ? { radius: c.map((m) => m.s.res[k].radius) } : {}) }])) };
+    }
+    const avg = Object.fromEntries(keys.map((k) => { const per = seeds.map((q) => mean(rs.filter((m) => m.seed === q).map((m) => m.s.res[k].he))), m = mean(per), se = per.length > 1 ? Math.sqrt(per.reduce((a, x) => a + (x - m) ** 2, 0) / (per.length - 1) / per.length) : null; return [k, { he: rnd(m), se: rnd(se), ...Object.fromEntries(F.slice(2).map((f) => [f, rnd(mean(rs.map((q) => q.s.res[k][f])), 4)])) }]; }));
+    out.cases[name] = { label, seeds: seeds.length, lossP: rnd(mean(rs.map((m) => m.s.lossP)), 4), avg, cities };
+    console.log(name.padEnd(9), label.padEnd(54), keys.map((k) => `${k} ${(avg[k].he * 100).toFixed(0)}±${((avg[k].se || 0) * 100).toFixed(1)}`).join('  '), '| P(payout)', keys.slice(0, 6).map((k) => (avg[k].pfl * 100).toFixed(1)).join('/'), 'P(loss)', (out.cases[name].lossP * 100).toFixed(1));
+  }
+  writeJson('data/basis_study.json', out); console.log(`total ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
-fs.writeFileSync(new URL('../data/basis_study.json', import.meta.url), JSON.stringify(out, null, 1));

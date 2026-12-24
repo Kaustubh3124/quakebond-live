@@ -16,9 +16,9 @@ export const BOOK = [
   { id: 'AMD', city: 'Ahmedabad', lat: 23.02, lon: 72.57, zone: 'III', notional: 100, pa: 0.02, pe: 0.005 },
   { id: 'BOM', city: 'Mumbai', lat: 19.08, lon: 72.88, zone: 'III', notional: 200, pa: 0.02, pe: 0.005 },
 ];
-export const DEFAULTS = { rf: 0.0425, model: 'multiple', multiple: 3, issue: Date.UTC(2025, 6, 1), years: 3, memoryYears: 5, gmpe: 'generic', clustering: 'rj', etas: null,
+export const DEFAULTS = { rf: 0.0425, model: 'multiple', multiple: 3, issue: Date.UTC(2025, 6, 1), years: 3, memoryYears: 5, gmpe: 'tested', clustering: 'rj', etas: null,
   // Assumptions varied by the sensitivity study (scripts/sensitivity.mjs).
-  corrKm: 50, bgFloor: 0.05, bShift: 0, mmaxShift: 0, indexSigma: 0.25, triggerFloor: 0.02, histStart: null };
+  smooth: 1, bigShare: 0.5, bgFloor: 0.05, bShift: 0, mmaxShift: 0, indexSigma: 0.25, triggerFloor: 0.05, histStart: null };
 const addYears = (t, y) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear() + y, d.getUTCMonth(), d.getUTCDate()); };
 
 export class Engine {
@@ -35,13 +35,14 @@ export class Engine {
     // Ground-motion and clustering models are module state shared by hazard, pricing and risk code.
     H.setGMPE(this.opts.gmpe); H.setClustering(this.opts.clustering, this.opts.etas);
     H.setAssumptions({ indexSigma: this.opts.indexSigma, mmaxShift: this.opts.mmaxShift });
-    const hist = this.events.filter((e) => e.t < issue && e.mag >= H.MC && (this.opts.histStart == null || e.t >= this.opts.histStart));
-    const years = (issue - hist[0].t) / H.YEAR;
+    // Large events count from 1900 on, smaller ones only from when the catalogue became complete for them.
+    const windows = this.opts.histStart == null ? H.WINDOWS : [[H.MMIN, new Date(this.opts.histStart).getUTCFullYear()]];
+    const hist = this.events.filter((e) => e.t < issue && H.usable(e, windows));
     this.main = H.decluster(hist);
-    this.b = H.bValue(this.main);
+    this.b = H.recurrence(this.main, issue, { windows });
     if (this.opts.bShift) this.b = { ...this.b, b: this.b.b + this.opts.bShift };
-    this.grid = H.smoothedGrid(this.main, years, { corrKm: this.opts.corrKm, floor: this.opts.bgFloor });
-    this.hist = { n: hist.length, nMain: this.main.length, years, start: hist[0].t };
+    this.grid = H.hazardGrid(this.main, this.b, { windows, until: issue, scale: this.opts.smooth, bigShare: this.opts.bigShare, floor: this.opts.bgFloor });
+    this.hist = { n: hist.length, nMain: this.main.length, years: (issue - hist[0].t) / H.YEAR, start: hist[0].t };
     this.issue = issue;
     const pricing = { model: this.opts.model, multiple: this.opts.multiple, rf: this.opts.rf, floor: this.opts.triggerFloor };
     this.book = BOOK.concat(this.opts.extra || []).map((b) => {

@@ -1,134 +1,46 @@
-// Epistemic uncertainty in the payout probability of the issued bonds (logic tree), and
-// how often the contract index disagrees with the shaking a city actually feels.
-//
-// 1. Logic tree. The contract fixes the trigger levels (A, E) and the index formula (the Indian GMPEs
-//    in the default model). What is uncertain is how often that index will cross A. Each branch rebuilds
-//    the hazard (seismicity rates, b-value, Mmax, smoothing, background floor, catalogue window, index
-//    revision noise) and re-prices the *same* contract terms. GMPE choice is not a branch here: under a
-//    modelled-index trigger it is part of the contract, and its error is basis risk (part 2).
-// 2. Index vs shaking. Recorded ground motion scatters around the GMPE median with the residual sigma
-//    measured in scripts/gmpe_residuals.mjs. Treating index and true shaking as independent draws around
-//    the same median (index: revision noise only), we compute, per bond, the share of index triggers where
-//    true shaking stayed below A ("false triggers") and the share of true exceedances the index missed.
-//
-// Usage: node scripts/logic_tree.mjs   (needs data/gmpe_residuals.json)
-import fs from 'node:fs';
+// How uncertain is the payout probability of the bonds as issued? The contract fixes the trigger levels; what is uncertain
+// is how often they are reached. Every branch of the tree rebuilds the hazard and re-prices the same terms.
+//   Tree 1, modelled index:  729 branches on seismicity. The ground-motion formula is part of the contract, so it is no branch.
+//   Tree 2, recorded index:  the same plus three ground-motion models, weighted by how well each predicts unseen
+//                            earthquakes (Scherbaum et al. 2009; weights from gmpe_test.mjs), without index-revision noise.
+// Output: data/logic_tree.json. Run: node scripts/logic_tree.mjs
+import { isMainThread, parentPort } from 'node:worker_threads';
 import * as H from '../js/hazard.js';
 import { Engine } from '../js/engine.js';
-import { rateToProb } from '../js/pricing.js';
-
-const rd = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
-const ev = H.parseCatalogue(fs.readFileSync(new URL('../data/catalogue.csv', import.meta.url), 'utf8'));
-const etas = rd('../data/etas_fit.json').pricing;
-const resid = rd('../data/gmpe_residuals.json');
-const BASE = { gmpe: 'india', clustering: 'etas', etas };
-
-// [name, [[option, weight, label], ...]]. Three-point weights 0.25/0.5/0.25 or 0.2/0.6/0.2.
-const BRANCHES = [
-  ['Background floor', [[{ bgFloor: 0.01 }, 0.25, '1%'], [{ bgFloor: 0.05 }, 0.5, '5%'], [{ bgFloor: 0.15 }, 0.25, '15%']]],
-  ['Smoothing kernel', [[{ corrKm: 30 }, 0.25, '30 km'], [{ corrKm: 50 }, 0.5, '50 km'], [{ corrKm: 75 }, 0.25, '75 km']]],
-  ['b-value', [[{ bShift: -0.1 }, 0.2, 'b − 0.1'], [{ bShift: 0 }, 0.6, 'fitted'], [{ bShift: 0.1 }, 0.2, 'b + 0.1']]],
-  ['Mmax', [[{ mmaxShift: -0.3 }, 0.2, '−0.3'], [{ mmaxShift: 0 }, 0.6, 'base'], [{ mmaxShift: 0.3 }, 0.2, '+0.3']]],
-  ['Catalogue window', [[{ histStart: null }, 0.5, 'full'], [{ histStart: Date.UTC(1990, 0, 1) }, 0.25, 'from 1990'], [{ histStart: Date.UTC(2000, 0, 1) }, 0.25, 'from 2000']]],
-  ['Index revision σ', [[{ indexSigma: 0.15 }, 0.25, '0.15'], [{ indexSigma: 0.25 }, 0.5, '0.25'], [{ indexSigma: 0.35 }, 0.25, '0.35']]],
-];
-
-// ---- contract terms from the base model ----
-const base = new Engine(ev, BASE).build();
-const multiple = base.opts.multiple;
-const contract = base.book.map((x) => ({ id: x.bond.id, city: x.bond.city, lat: x.bond.lat, lon: x.bond.lon, notional: x.bond.notional, A: x.terms.A, E: x.terms.E, el: x.terms.el, pfl: x.terms.pfl, spread: x.terms.longRunSpread }));
-
-// ---- enumerate the tree ----
-const combos = BRANCHES.reduce((acc, [, opts]) => acc.flatMap((c) => opts.map((o) => [...c, o])), [[]]);
-console.log(`${combos.length} branches`);
-const results = []; // { w, els: [per bond], pfls, spreads }
-const t0 = Date.now();
-for (const c of combos) {
-  const o = Object.assign({}, BASE, ...c.map((x) => x[0]));
-  const w = c.reduce((a, x) => a * x[1], 1);
-  const E = new Engine(ev, o).build(); // leaves the branch's GMPE / Mmax / sigma in module state
-  const per = contract.map((k) => {
-    const src = H.siteSources(E.grid, k.lat, k.lon, E.b.b);
-    const bg = H.backgroundRates(src, k.A, k.E);
-    return { el: rateToProb(bg.f), pfl: rateToProb(bg.pa), spread: multiple * bg.f };
+import { catalogue, readJson, writeJson, pool, rnd } from './lib.mjs';
+const Y = (y) => Date.UTC(y, 0, 1), W3 = [0.25, 0.5, 0.25], B3 = [0.2, 0.6, 0.2], GW = readJson('data/gmpe_test.json').weights;
+// branches that change the map of earthquakes
+const MAP = [['Uniform background share', [['1%', { bgFloor: 0.01 }], ['5%', {}], ['15%', { bgFloor: 0.15 }]], W3], ['Smoothing widths', [['× 0.7', { smooth: 0.7 }], ['× 1', {}], ['× 1.4', { smooth: 1.4 }]], W3], ['Catalogue used', [['1900 on, by size', {}], ['M≥5.5 since 1975', { histStart: Y(1975) }], ['since 1990', { histStart: Y(1990) }]], [0.6, 0.25, 0.15]]];
+// branches applied to a given map
+const SRC = [['b-value', [['−0.06', -0.06], ['fitted', 0], ['+0.06', 0.06]], B3], ['Maximum magnitude', [['−0.3', -0.3], ['base', 0], ['+0.3', 0.3]], B3]], SIG = ['Index revision σ', [['0.15', 0.15], ['0.25', 0.25], ['0.35', 0.35]], W3], GM = ['Ground-motion model', Object.keys(GW).map((k) => [{ india: 'Published Indian', global: 'BSSA14 global', tested: 'BSSA14 China/Turkey' }[k], k]), Object.values(GW)];
+const LEVELS = (eng) => eng.book.map(({ bond, terms }) => { const s = H.siteSources(eng.grid, bond.lat, bond.lon, eng.b.b, { full: true }); return { id: bond.id, city: bond.city, lat: bond.lat, lon: bond.lon, notional: bond.notional, A: terms.A, E: terms.E, pfl: terms.pfl, el: terms.el, spread: terms.longRunSpread ?? terms.spread, Ar: H.levelForRate(s, -Math.log(1 - 0.02)) }; });
+if (!isMainThread) {
+  const ev = catalogue(), base = LEVELS(new Engine(ev).build());
+  parentPort.on('message', ({ i, j, k }) => {
+    const E = new Engine(ev, { ...MAP[0][1][i][1], ...MAP[1][1][j][1], ...MAP[2][1][k][1] }).build(), wm = MAP[0][2][i] * MAP[1][2][j] * MAP[2][2][k], t1 = [], t2 = [];
+    SRC[0][1].forEach(([, db], ib) => SRC[1][1].forEach(([, dm], im) => {
+      const w = wm * B3[ib] * B3[im], b = E.b.b + db;
+      H.setAssumptions({ mmaxShift: dm });
+      const src = base.map((c) => H.siteSources(E.grid, c.lat, c.lon, b));
+      SIG[1].forEach(([, s], is) => { H.setAssumptions({ mmaxShift: dm, indexSigma: s }); t1.push({ w: w * W3[is], x: [i, j, k, ib, im, is], v: src.map((q, n) => { const r = H.backgroundRates(q, base[n].A, base[n].E); return [r.f, r.pa]; }) }); });
+      GM[1].forEach(([, g], ig) => t2.push({ w: w * GM[2][ig], x: [i, j, k, ib, im, ig], v: base.map((c) => H.exceedRate(H.siteSources(E.grid, c.lat, c.lon, b, { full: true, model: g }), c.Ar)) }));
+    }));
+    H.setAssumptions(); parentPort.postMessage({ t1, t2 });
   });
-  results.push({ w, labels: c.map((x) => x[2]), per });
+} else {
+  const jobs = [0, 1, 2].flatMap((i) => [0, 1, 2].flatMap((j) => [0, 1, 2].map((k) => ({ i, j, k })))), t0 = Date.now(), res = await pool(import.meta.url, jobs), base = LEVELS(new Engine(catalogue()).build());
+  const t1 = res.flatMap((r) => r.t1), t2 = res.flatMap((r) => r.t2), P = (r) => 1 - Math.exp(-r), tot = base.reduce((a, c) => a + c.notional, 0);
+  const stats = (T, f) => { const v = T.map((t) => [f(t), t.w]).sort((a, b) => a[0] - b[0]), W = v.reduce((a, x) => a + x[1], 0), q = (p) => { let s = 0; for (const [x, w] of v) { s += w / W; if (s >= p) return x; } return v.at(-1)[0]; }, m = v.reduce((a, [x, w]) => a + x * w, 0) / W; return { mean: m, p5: q(0.05), p50: q(0.5), p95: q(0.95), sd: Math.sqrt(v.reduce((a, [x, w]) => a + w * (x - m) ** 2, 0) / W) }; };
+  // first-order share of the variance explained by each set of branches
+  const shares = (T, defs, f) => { const all = stats(T, f); return defs.map(([name, opts, w], d) => { const c = opts.map(([label], o) => { const x = T.filter((t) => t.x[d] === o), W = x.reduce((a, t) => a + t.w, 0); return { label, w: w[o], mean: x.reduce((a, t) => a + t.w * f(t), 0) / W }; }); return { name, options: c, share: c.reduce((a, q) => a + q.w * (q.mean - all.mean) ** 2, 0) / all.sd ** 2 }; }); };
+  const D1 = [...MAP, ...SRC, SIG], D2 = [...MAP, ...SRC, GM], book1 = (t) => t.v.reduce((a, [f], n) => a + 3 * f * base[n].notional, 0) / tot, book2 = (t) => t.v.reduce((a, r, n) => a + P(r) * base[n].notional, 0) / tot;
+  const R = (o, d) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, rnd(v, d)])), S = (x) => x.map((q) => ({ name: q.name, share: rnd(q.share), options: q.options.map((o) => ({ label: o.label, w: rnd(o.w, 2), mean: rnd(o.mean, 6) })) }));
+  const out = { branches: [t1.length, t2.length], gmpeWeights: GW,
+    modelled: { bonds: base.map((c, n) => ({ id: c.id, city: c.city, A: rnd(c.A, 4), base: { spread: rnd(c.spread, 5), pfl: rnd(c.pfl, 5) }, spread: R(stats(t1, (t) => 3 * t.v[n][0]), 6), pfl: R(stats(t1, (t) => P(t.v[n][1])), 6), pLow: rnd(t1.reduce((a, t) => a + (3 * t.v[n][0] > c.spread ? t.w : 0), 0), 3) })), book: { base: rnd(base.reduce((a, c) => a + c.spread * c.notional, 0) / tot, 5), ...R(stats(t1, book1), 6) }, variance: S(shares(t1, D1, book1)) },
+    recorded: { bonds: base.map((c, n) => ({ id: c.id, city: c.city, A: rnd(c.Ar, 4), pfl: R(stats(t2, (t) => P(t.v[n])), 6) })), book: { base: 0.02, ...R(stats(t2, book2), 6) }, variance: S(shares(t2, D2, book2)) } };
+  writeJson('data/logic_tree.json', out); const bp = (v) => (v * 1e4).toFixed(0), pc = (v) => (v * 100).toFixed(2);
+  console.log(out.branches, `${((Date.now() - t0) / 1000).toFixed(0)} s`, 'book', bp(out.modelled.book.base), 'mean', bp(out.modelled.book.mean), `[${bp(out.modelled.book.p5)}, ${bp(out.modelled.book.p95)}]`);
+  for (const b of out.modelled.bonds) console.log(b.city.padEnd(11), 'spread', bp(b.base.spread), 'tree', bp(b.spread.mean), `[${bp(b.spread.p5)}, ${bp(b.spread.p95)}]`, 'P(too low)', b.pLow);
+  console.log(out.modelled.variance.map((v) => `${v.name} ${(v.share * 100).toFixed(0)}% (${v.options.map((o) => bp(o.mean)).join('/')})`).join(' | '));
+  console.log('recorded: P(attach) %', pc(out.recorded.book.mean), `[${pc(out.recorded.book.p5)}, ${pc(out.recorded.book.p95)}]`, out.recorded.bonds.map((b) => `${b.id} ${pc(b.pfl.mean)} [${pc(b.pfl.p5)}, ${pc(b.pfl.p95)}]`).join(' | ')); console.log(out.recorded.variance.map((v) => `${v.name} ${(v.share * 100).toFixed(0)}% (${v.options.map((o) => pc(o.mean)).join('/')})`).join(' | '));
 }
-H.setAssumptions();
-console.log(`enumerated in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-
-function wq(vals, ws, q) { // weighted quantile
-  const idx = vals.map((v, i) => i).sort((a, b) => vals[a] - vals[b]);
-  let acc = 0; const tot = ws.reduce((a, b) => a + b, 0);
-  for (const i of idx) { acc += ws[i]; if (acc >= q * tot) return vals[i]; }
-  return vals[idx[idx.length - 1]];
-}
-const W = results.map((r) => r.w);
-const bonds = contract.map((k, j) => {
-  const el = results.map((r) => r.per[j].el), sp = results.map((r) => r.per[j].spread), pfl = results.map((r) => r.per[j].pfl);
-  const mean = (v) => v.reduce((a, x, i) => a + x * W[i], 0);
-  const m = mean(sp);
-  return {
-    id: k.id, city: k.city, notional: k.notional, A: +k.A.toFixed(4), E: +k.E.toFixed(4),
-    base: { el: k.el, pfl: k.pfl, spread: k.spread },
-    el: { mean: mean(el), p5: wq(el, W, 0.05), p50: wq(el, W, 0.5), p95: wq(el, W, 0.95) },
-    pfl: { mean: mean(pfl), p5: wq(pfl, W, 0.05), p95: wq(pfl, W, 0.95) },
-    spread: { mean: m, p5: wq(sp, W, 0.05), p50: wq(sp, W, 0.5), p95: wq(sp, W, 0.95), sd: Math.sqrt(mean(sp.map((v) => (v - m) ** 2))) },
-    // Weight of branches under which the coupon (set from the base model) is too low.
-    pUnderpriced: results.reduce((a, r, i) => a + (r.per[j].spread > k.spread ? W[i] : 0), 0),
-  };
-});
-// Book totals (notional-weighted).
-const tot = contract.reduce((a, k) => a + k.notional, 0);
-const bookSp = results.map((r) => r.per.reduce((a, p, j) => a + p.spread * contract[j].notional, 0) / tot);
-const book = { base: contract.reduce((a, k) => a + k.spread * k.notional, 0) / tot, mean: bookSp.reduce((a, v, i) => a + v * W[i], 0), p5: wq(bookSp, W, 0.05), p50: wq(bookSp, W, 0.5), p95: wq(bookSp, W, 0.95) };
-
-// Variance share of each branch set (first-order: variance of the conditional mean).
-const varShare = BRANCHES.map(([name, opts], b) => {
-  const cond = opts.map(([, w, lab]) => {
-    const sel = results.map((r, i) => i).filter((i) => results[i].labels[b] === lab);
-    const ws = sel.reduce((a, i) => a + W[i], 0);
-    return { w, m: sel.reduce((a, i) => a + bookSp[i] * W[i], 0) / ws, lab };
-  });
-  const mu = cond.reduce((a, c) => a + c.w * c.m, 0);
-  return { name, v: cond.reduce((a, c) => a + c.w * (c.m - mu) ** 2, 0), cond: cond.map((c) => ({ label: c.lab, book: c.m })) };
-});
-const totVar = bookSp.reduce((a, v, i) => a + W[i] * (v - book.mean) ** 2, 0);
-varShare.forEach((v) => { v.share = v.v / totVar; });
-
-// ---- index vs shaking ----
-H.setGMPE('india'); H.setAssumptions();
-const scen = {
-  epicentral: { sigma: resid.subsets.large.models.india.sigma, label: 'Index on epicentral distance (as priced)' },
-  rupture: { sigma: resid.subsets.large.models.indiaRup.sigma, label: 'Index on rupture distance (finite fault)' },
-};
-const basis = contract.map((k) => {
-  const src = H.siteSources(base.grid, k.lat, k.lon, base.b.b);
-  const lA = Math.log(k.A), sI = H.INDEX_SIGMA;
-  const row = { id: k.id, city: k.city };
-  for (const [name, s] of Object.entries(scen)) {
-    let RI = 0, RY = 0, RB = 0;
-    for (const so of src) so.bins.forEach(([, wb], i) => {
-      const mu = so.mus[i]; if (mu + 5 * Math.max(sI, s.sigma) < lA) return;
-      const pI = 1 - H.Phi((lA - mu) / sI), pY = 1 - H.Phi((lA - mu) / s.sigma), r = so.rate * wb;
-      RI += r * pI; RY += r * pY; RB += r * pI * pY;
-    });
-    row[name] = { indexRate: RI, shakeRate: RY, both: RB, falseShare: 1 - RB / RI, missShare: 1 - RB / RY };
-  }
-  return row;
-});
-const avg = (k, f) => basis.reduce((a, b) => a + b[k][f], 0) / basis.length;
-
-const out = {
-  generated: new Date().toISOString(), nBranches: combos.length,
-  branches: BRANCHES.map(([n, o]) => ({ name: n, options: o.map(([, w, l]) => ({ label: l, w })) })),
-  book, bonds, varShare, basis, basisScenarios: scen,
-  basisMean: Object.fromEntries(Object.keys(scen).map((k) => [k, { falseShare: avg(k, 'falseShare'), missShare: avg(k, 'missShare') }])),
-};
-fs.writeFileSync(new URL('../data/logic_tree.json', import.meta.url), JSON.stringify(out, null, 1));
-const bp = (v) => (v * 1e4).toFixed(0);
-console.log('book spread bp: base', bp(book.base), 'mean', bp(book.mean), '5–95%', bp(book.p5), '–', bp(book.p95));
-for (const b of bonds) console.log(b.id, 'base', bp(b.base.spread), 'mean', bp(b.spread.mean), `[${bp(b.spread.p5)}, ${bp(b.spread.p95)}]`, 'P(under)', b.pUnderpriced.toFixed(2));
-for (const v of varShare) console.log(v.name.padEnd(18), (v.share * 100).toFixed(0) + '%', v.cond.map((c) => `${c.label}:${bp(c.book)}`).join(' '));
-for (const b of basis) console.log(b.id, 'epi false/miss', b.epicentral.falseShare.toFixed(2), b.epicentral.missShare.toFixed(2), '| rup', b.rupture.falseShare.toFixed(2), b.rupture.missShare.toFixed(2));
-console.log(out.basisMean);

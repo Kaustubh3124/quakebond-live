@@ -2,6 +2,7 @@
 // basis risk of alternative trigger designs, and live-cat event response.
 // Pure functions (no DOM) so they are unit-tested in Node.
 import * as H from './hazard.js';
+import * as G from './gmm.js';
 
 export function rng(seed = 1) {
   let a = seed >>> 0;
@@ -11,22 +12,21 @@ export const gauss = (r) => Math.sqrt(-2 * Math.log(r() || 1e-12)) * Math.cos(2 
 const clamp01 = H.clamp01;
 
 // ---------- stochastic event set ----------
-// Grid cells within rmax km of any site, with their annual M >= MC rates.
+// Grid cells within rmax km of any site, with their annual M >= MMIN rates; shallow and in-slab layers are separate.
 export function localCells(grid, sites, rmax = 300) {
   const cells = [], cum = []; let total = 0;
   for (let y = 0; y < grid.ny; y++) {
     const lat = grid.lat0 + (y + 0.5) * grid.cell;
     if (!sites.some((s) => Math.abs(s.lat - lat) * 111 <= rmax)) continue;
     for (let x = 0; x < grid.nx; x++) {
-      const lon = grid.lon0 + (x + 0.5) * grid.cell;
+      const lon = grid.lon0 + (x + 0.5) * grid.cell, k = y * grid.nx + x;
       if (!sites.some((s) => H.distKm(s.lat, s.lon, lat, lon) <= rmax)) continue;
-      const rate = grid.rate[y * grid.nx + x];
-      total += rate; cells.push({ lat, lon, rate }); cum.push(total);
+      for (const [rate, z] of [[grid.up[k], 0], [grid.dn[k], grid.dz[k]]]) { if (!(rate > 0)) continue; total += rate; cells.push({ lat, lon, rate, z }); cum.push(total); }
     }
   }
   return { cells, cum, total };
 }
-// Synthetic catalogue: `years` of M >= MC events sampled from the smoothed grid.
+// Synthetic catalogue: `years` of M >= MMIN events sampled from the smoothed grid.
 export function stochasticSet(grid, sites, b, years, seed = 1, rmax = 300) {
   const { cells, cum, total } = localCells(grid, sites, rmax), r = rng(seed), beta = b * Math.LN10;
   const n = Math.round(total * years), events = new Array(n);
@@ -34,8 +34,8 @@ export function stochasticSet(grid, sites, b, years, seed = 1, rmax = 300) {
     const u = r() * total; let lo = 0, hi = cum.length - 1;
     while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < u) lo = m + 1; else hi = m; }
     const c = cells[lo], lat = c.lat + (r() - 0.5) * grid.cell, lon = c.lon + (r() - 0.5) * grid.cell;
-    const mmax = H.mmaxAt(lat, lon), mag = H.MC - Math.log(1 - r() * (1 - Math.exp(-beta * (mmax - H.MC)))) / beta;
-    events[i] = { lat, lon, mag, depth: 8 + r() * 25, year: Math.floor(r() * years) };
+    const mmax = H.mmaxAt(c.lat, c.lon, c.z > 0), mag = H.MMIN - Math.log(1 - r() * (1 - Math.exp(-beta * (mmax - H.MMIN)))) / beta;
+    events[i] = { lat, lon, mag, depth: c.z || H.SOURCE_DEPTH - 10 + r() * 20, year: Math.floor(r() * years) };
   }
   return { events, years, rate: total };
 }
@@ -72,159 +72,220 @@ export function bookRisk(set, book, seed = 21) {
   return { years: Y, events: set.events.length, el, pAny, var99: t.varQ, tvar99: t.tvar, sumTvar, divBenefit: sumTvar > 0 ? 1 - t.tvar / sumTvar : 0, perBond, corr, curve };
 }
 
-// ---------- basis risk of trigger designs ----------
-// Composite vulnerability of a city's building stock: mean damage ratio vs PGA (g).
-export const VULN = { median: 0.5, beta: 0.8 };
-export const mdr = (pga) => H.Phi(Math.log(pga / VULN.median) / VULN.beta);
-// Exposure: city centre plus eight points on a 15 km ring (centre carries 30% of value).
-export function exposure(site, ringKm = 15) {
-  const pts = [{ lat: site.lat, lon: site.lon, w: 0.3 }];
-  for (let k = 0; k < 8; k++) { const [lat, lon] = H.offset(site.lat, site.lon, ringKm, (k * Math.PI) / 4); pts.push({ lat, lon, w: 0.7 / 8 }); }
-  return pts;
+// ---------- buildings: GEM Foundation curves and India's 2025 residential mix (data/gem) ----------
+export const GRID = { first: 0.05, step: Math.log(200) / 49, n: 50 }; // intensity steps shared by every GEM curve, 0.05-10 g
+export const intensityGrid = Float64Array.from({ length: GRID.n }, (_, i) => GRID.first * Math.exp(GRID.step * i));
+let CLASSES = null;
+// Loss per unit of insured value (building plus contents). GEM gives separate curves for the structure, the
+// non-structural parts and the contents, but not how a building's cost splits between the first two: `split` is assumed.
+export function combinedCurve(c, contents, split = 0.5) {
+  return Float64Array.from(c.structural, (s, i) => (split * s + (1 - split) * c.nonstructural[i] + contents * c.contents[i]) / (1 + contents));
 }
-export const TRIGGERS = {
-  point: { name: 'Point PGA', unit: 'g', note: 'Modelled PGA at the city centre' },
-  station: { name: 'Station network', unit: 'g', note: 'Mean recorded PGA at four strong-motion stations in the city' },
-  ml: { name: 'ML station index', unit: '', note: 'Regression of log loss on the four station PGAs, M and distance (fitted on the first half of the simulated years)' },
-  box: { name: 'Cat-in-a-box', unit: 'M', note: 'Magnitude of any quake inside the box radius' },
-};
-const levelAt = (vals, rate, years) => { const s = Float64Array.from(vals).sort().reverse(); const k = Math.min(s.length - 1, Math.max(0, Math.round(rate * years) - 1)); return s[k]; };
-
-// ---------- building portfolio (same model as the companion Seismic Risk Lab) ----------
-// RC buildings within 10 km of the centre; lognormal fragility, beta 0.6, base medians
-// 0.09 / 0.17 / 0.32 / 0.55 g (slight..complete), scaled by code era, height and irregularity;
-// damage ratios 2 / 10 / 45 / 100 %; soil amplification 1 / 1.25 / 1.5; Rs 28,000 per m2.
-export const FRAG = { med: [0.09, 0.17, 0.32, 0.55], beta: 0.6, dr: [0.02, 0.10, 0.45, 1], amp: [1, 1.25, 1.5], era: [1, 1.35, 1.6], costPerM2: 28000 };
+export function setBuildings(json, { split = 0.5 } = {}) {
+  let cum = 0; const tot = json.classes.reduce((a, c) => a + c.costShare, 0);
+  CLASSES = json.classes.map((c) => {
+    cum += c.costShare / tot;
+    const up = Object.fromEntries(Object.entries(c.upgraded || {}).map(([k, u]) => [k, { im: u.im, lr: combinedCurve(u, c.contents, split), fatal: Float64Array.from(u.fatalities) }]));
+    return { ...c, share: c.costShare / tot, cum, im: c.curve.im, lr: combinedCurve(c.curve, c.contents, split), fatal: Float64Array.from(c.curve.fatalities), up };
+  });
+  return CLASSES;
+}
+export const buildings = () => { if (!CLASSES) throw new Error('call setBuildings(data/gem/buildings.json) first'); return CLASSES; };
+// Read a curve at intensity x (g); below the first step it falls linearly to zero.
+export function curveAt(lr, x) {
+  if (x <= GRID.first) return (lr[0] * x) / GRID.first;
+  const u = Math.log(x / GRID.first) / GRID.step, i = Math.floor(u);
+  return i >= GRID.n - 1 ? lr[GRID.n - 1] : lr[i] + (lr[i + 1] - lr[i]) * (u - i);
+}
+// City portfolio: n exposure points of equal value within radiusKm, classes drawn in proportion to their share of
+// national residential value. Ground: 30% rock (760 m/s), 45% stiff soil (450), 25% soft soil (270), an assumption.
+export const SOILS = [[0.3, 760], [0.45, 450], [0.25, 270]];
 export function portfolio(site, { n = 150, seed = 7, radiusKm = 10 } = {}) {
-  const r = rng(seed), B = [];
+  const r = rng(seed), C = buildings(), B = [];
   for (let i = 0; i < n; i++) {
-    const rad = radiusKm * Math.sqrt(r()), th = 2 * Math.PI * r();
-    const st = 1 + Math.floor(r() ** 1.8 * 12), yr = 1965 + Math.floor(r() * 60), era = yr < 2002 ? 0 : yr < 2016 ? 1 : 2;
-    const u = r(), soil = u < 0.3 ? 0 : u < 0.75 ? 1 : 2, irr = r() < 0.3, area = Math.round(st * (150 + r() * 450));
-    const mult = FRAG.era[era] * (st <= 3 ? 1 : st <= 7 ? 0.9 : 0.85) * (irr ? 0.8 : 1);
-    const [lat, lon] = H.offset(site.lat, site.lon, rad, th);
-    B.push({ lat, lon, st, yr, era, soil, irr, area, value: area * FRAG.costPerM2, mult });
+    const [lat, lon] = H.offset(site.lat, site.lon, radiusKm * Math.sqrt(r()), 2 * Math.PI * r()), u = r(), v = r();
+    B.push({ lat, lon, c: C.find((c) => u <= c.cum) || C[C.length - 1], vs30: v < 0.3 ? 760 : v < 0.75 ? 450 : 270 });
   }
-  return { B, value: B.reduce((a, q) => a + q.value, 0) };
+  return B;
 }
-// Mean damage ratio of a building at PGA (g) for a fragility multiplier.
-export function bldgMdr(pga, mult) {
-  const p = FRAG.med.map((m) => H.Phi(Math.log(pga / (m * mult)) / FRAG.beta));
-  let out = 0; for (let k = 0; k < 4; k++) out += FRAG.dr[k] * (p[k] - (k < 3 ? p[k + 1] : 0));
-  return out;
+// Strong-motion stations spread evenly over the same disc (sunflower layout; one station sits at the centre).
+export function stationLayout(site, n, radiusKm = 10) {
+  if (n <= 1) return [{ lat: site.lat, lon: site.lon }];
+  return Array.from({ length: n }, (_, k) => { const [lat, lon] = H.offset(site.lat, site.lon, radiusKm * Math.sqrt((k + 0.5) / n), k * Math.PI * (3 - Math.sqrt(5))); return { lat, lon }; });
 }
 
-// Trigger indices and simulated "true" loss ratio for each synthetic event near a site.
-// lossModel 'composite': one city-wide vulnerability curve on nine exposure points.
-// lossModel 'portfolio': building-by-building loss of a synthetic RC portfolio.
-// truth: ground-motion model that generates the shaking buildings and stations actually feel (defaults to
-// the contract model). The point index always uses the contract (active) model, so truth != active measures
-// the basis risk of a mis-specified index GMPE.
-export function siteEvents(set, site, { boxKm = 100, seed = 11, rmax = 300, lossModel = 'composite', truth } = {}) {
-  const T = truth || H.getGMPE();
-  const r = rng(seed), pts = exposure(site), out = [];
-  const pf = lossModel === 'portfolio' ? portfolio(site) : null;
-  const stations = [0, 2, 4, 6].map((j) => pts[j]);
-  for (const e of set.events) {
-    const d0 = H.distKm(e.lat, e.lon, site.lat, site.lon); if (d0 > rmax) continue;
-    const point = Math.exp(H.gm(e.mag, d0, e.depth, e.lat, e.lon)), muC = H.gm(e.mag, d0, e.depth, e.lat, e.lon, T);
-    // Shaking shares the event term; total sigma split between-event 0.54 / within-event 0.84
-    // (0.35 / 0.55 of 0.65 for the generic model).
-    const sg = H.gmSigma(e.lat, e.lon, T), eta = 0.54 * sg * gauss(r), sw = 0.84 * sg;
-    const st = stations.map((p) => Math.exp(H.gm(e.mag, H.distKm(e.lat, e.lon, p.lat, p.lon), e.depth, e.lat, e.lon, T) + eta + sw * gauss(r)));
-    let loss = 0;
-    if (pf) {
-      if (muC + eta + 3 * sw > Math.log(0.02)) {
-        for (const q of pf.B) {
-          const sa = Math.exp(H.gm(e.mag, H.distKm(e.lat, e.lon, q.lat, q.lon), e.depth, e.lat, e.lon, T) + eta + sw * gauss(r)) * FRAG.amp[q.soil];
-          loss += q.value * bldgMdr(Math.min(sa, 3), q.mult);
-        }
-        loss /= pf.value;
-      }
-    } else {
-      pts.forEach((p, j) => {
-        const sa = j % 2 === 0 && j <= 6 ? st[j / 2] : Math.exp(H.gm(e.mag, H.distKm(e.lat, e.lon, p.lat, p.lon), e.depth, e.lat, e.lon, T) + eta + sw * gauss(r));
-        loss += p.w * mdr(sa);
-      });
+// ---------- shaking: one random field per earthquake ----------
+export function cholesky(A) {
+  const n = A.length, L = Array.from({ length: n }, () => new Float64Array(n));
+  for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+    let s = A[i][j]; for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+    L[i][j] = i === j ? Math.sqrt(Math.max(s, 1e-10)) : s / L[j][j];
+  }
+  return L;
+}
+export function solveSym(A, b) { // solves A x = b through the Cholesky factor
+  const L = cholesky(A), n = b.length, y = new Float64Array(n), x = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let s = b[i]; for (let k = 0; k < i; k++) s -= L[i][k] * y[k]; y[i] = s / L[i][i]; }
+  for (let i = n - 1; i >= 0; i--) { let s = y[i]; for (let k = i + 1; k < n; k++) s -= L[k][i] * x[k]; x[i] = s / L[i][i]; }
+  return x;
+}
+const PERIODS = [0.01, 0.3, 0.6, 1.0], PAIR = PERIODS.map((a) => PERIODS.map((b) => G.rhoPeriod(a, b))), PL = cholesky(PAIR);
+
+export const TRIGGERS = {
+  box: { name: 'Cat-in-a-circle', unit: 'M', note: 'Magnitude of any quake within a circle; the radius (25 to 200 km) is the one that hedges best in the design years' },
+  point: { name: 'Modelled PGA', unit: 'g', note: 'PGA at the city centre, computed from the reported magnitude and location' },
+  model: { name: 'Modelled loss', unit: '', note: 'Loss of the portfolio computed from the reported magnitude and location, with no recordings' },
+  station: { name: 'Station average', unit: 'g', note: 'Mean PGA recorded by the strong-motion stations in the city' },
+  ml: { name: 'ML index', unit: '', note: 'Statistical model of the loss, fitted on the design years, from the station records, magnitude, distance and depth' },
+  shakemap: { name: 'Station + model map', unit: '', note: 'Portfolio loss computed from a shaking map that blends the station records with the ground-motion model' },
+};
+const RADII = [25, 50, 75, 100, 150, 200];
+
+// Simulated earthquakes near a site with the loss they cause and every trigger's reading.
+//   truth    model set that generates the shaking felt by buildings and stations
+//   contract model set written into the bond (modelled PGA, modelled loss and the shaking map)
+//   stations number of stations; outage = chance that each one fails to report
+//   clustered spatial correlation range of the real shaking: 40.7 km (true) or 8.5 km (Jayaram & Baker 2009, two
+//            published cases); mapClustered is the range the shaking map assumes, by default the right one
+//   sM, sKm  error of the reported magnitude and of each epicentre coordinate
+export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, stations = 4, outage = 0, clustered = true, mapClustered = clustered, sM = 0.1, sKm = 5, n = 150, pf = portfolio(site, { n }), ims = 0 } = {}) {
+  const T = truth || H.getGMPE(), K = contract || H.getGMPE(), r = rng(seed), out = [];
+  const st = stationLayout(site, stations), nS = st.length, P = st.concat(pf), N = P.length, nB = pf.length;
+  const rho = (c) => P.map((a) => P.map((b) => G.rhoSpace(H.distKm(a.lat, a.lon, b.lat, b.lon), 0, c))), RHO = rho(clustered), L = cholesky(RHO), MAP = mapClustered === clustered ? RHO : rho(mapClustered);
+  const used = [...new Set([0, ...pf.map((q) => q.c.im)])].sort(), top = Math.max(ims, used[used.length - 1] + 1); // ims: draw at least this many intensity measures, so that two portfolios can share the same shaking
+  const maps = new Map(); // interpolation weights by (tau, phi) and set of working stations
+  const weights = (s, live) => {
+    const key = s.tau.toFixed(3) + s.phi.toFixed(3) + live.join(); let W = maps.get(key);
+    if (!W) {
+      const cov = (i, j) => s.tau ** 2 + s.phi ** 2 * MAP[i][j], A = live.map((i) => live.map((j) => cov(i, j) + (i === j ? 1e-6 : 0)));
+      W = pf.map((_, b) => solveSym(A, live.map((i) => cov(nS + b, i)))); maps.set(key, W);
     }
-    out.push({ e, d0, point, st, station: st.reduce((a, v) => a + v, 0) / 4, box: d0 <= boxKm ? e.mag : 0, loss });
+    return W;
+  };
+  const F = Array.from({ length: top }, () => new Float64Array(N)), z = new Float64Array(N);
+  for (const e of set.events) {
+    const d0 = H.distKm(e.lat, e.lon, site.lat, site.lon); if (d0 > rmax) continue;
+    const s0 = H.gmSigma(e.mag, d0, e.depth, e.lat, e.lon, T), mu0 = H.gm(e.mag, Math.max(0, d0 - 10), e.depth, e.lat, e.lon, T);
+    // Weak even three sigma up and on soft soil: no loss, no trigger.
+    if (mu0 + 3 * s0.sigma + 0.6 < Math.log(0.04) && (K === T || H.gm(e.mag, d0, e.depth, e.lat, e.lon, K) < Math.log(0.02))) continue;
+    const eta = PL.slice(0, top).map(() => gauss(r));
+    for (let k = 0; k < top; k++) {
+      for (let i = 0; i < N; i++) z[i] = gauss(r);
+      const f = F[k]; for (let i = 0; i < N; i++) { const Li = L[i]; let s = 0; for (let j = 0; j <= i; j++) s += Li[j] * z[j]; f[i] = s; }
+    }
+    // residual of intensity measure im at point i: between-event plus within-event part, correlated between periods
+    const sg = []; for (const im of used) sg[im] = H.gmSigma(e.mag, d0, e.depth, e.lat, e.lon, T, im);
+    const res = (im, i) => { let b = 0, w = 0; for (let k = 0; k <= im; k++) { b += PL[im][k] * eta[k]; w += PL[im][k] * F[k][i]; } return sg[im].tau * b + sg[im].phi * w; };
+    const rec = st.map((p, i) => H.gm(e.mag, H.distKm(e.lat, e.lon, p.lat, p.lon), e.depth, e.lat, e.lon, T) + res(0, i));
+    let loss = 0;
+    for (let j = 0; j < nB; j++) {
+      const q = pf[j], d = H.distKm(e.lat, e.lon, q.lat, q.lon), rock = H.gm(e.mag, d, e.depth, e.lat, e.lon, T), im = q.c.im;
+      const mu = im ? H.gm(e.mag, d, e.depth, e.lat, e.lon, T, im) : rock;
+      loss += curveAt(q.c.lr, Math.exp(mu + H.siteAmp(q.vs30, Math.exp(rock), im) + res(im, nS + j)));
+    }
+    loss /= nB;
+    // what the calculation agent sees: reported parameters and the stations that worked
+    const la = e.lat + (sKm * gauss(r)) / 111.2, lo = e.lon + (sKm * gauss(r)) / (111.2 * Math.cos((e.lat * Math.PI) / 180)), M = Math.min(8.9, e.mag + sM * gauss(r));
+    const dr = H.distKm(la, lo, site.lat, site.lon), live = []; for (let i = 0; i < nS; i++) if (r() >= outage) live.push(i);
+    const muR = (p) => H.gm(M, H.distKm(la, lo, p.lat, p.lon), e.depth, la, lo, K);
+    const point = Math.exp(muR(site)), station = live.length ? live.reduce((a, i) => a + Math.exp(rec[i]), 0) / live.length : 0;
+    let shakemap = 0, model = 0;
+    if (point > 0.005 || station > 0.005) {
+      const sK = H.gmSigma(M, dr, e.depth, la, lo, K), W = live.length ? weights(sK, live) : null, dl = live.map((i) => rec[i] - muR(st[i]));
+      for (let j = 0; j < nB; j++) {
+        const q = pf[j], dq = H.distKm(la, lo, q.lat, q.lon), rock = H.gm(M, dq, e.depth, la, lo, K), im = q.c.im, mu = (im ? H.gm(M, dq, e.depth, la, lo, K, im) : rock) + H.siteAmp(q.vs30, Math.exp(rock), im);
+        let del = 0; if (W) { const w = W[j]; for (let k = 0; k < w.length; k++) del += w[k] * dl[k]; }
+        model += curveAt(q.c.lr, Math.exp(mu)); shakemap += curveAt(q.c.lr, Math.exp(mu + (im ? PAIR[0][im] : 1) * del));
+      }
+      shakemap /= nB; model /= nB;
+    }
+    out.push({ e, year: e.year, d0, dr, M, depth: e.depth, point, rec: rec.map((v, i) => (live.includes(i) ? v : NaN)), live: live.length, station, model, shakemap, loss });
   }
   return out;
 }
 
-// ---------- retrofit (Topic B) ----------
-// Annual losses of a city's RC portfolio as built and after retrofitting every pre-2016 building to
-// current-code fragility (its era multiplier raised to that of post-2016 buildings). Both states see
-// the same simulated shaking (common random numbers), so the loss difference has little Monte Carlo noise.
-export const retrofitMult = (q) => (q.era < 2 ? q.mult * (FRAG.era[2] / FRAG.era[q.era]) : q.mult);
-export function retrofitLosses(set, site, { seed = 13, rmax = 300, pf = portfolio(site) } = {}) {
-  const r = rng(seed), nB = pf.B.length, Y = set.years;
-  const asIs = new Float64Array(nB), retro = new Float64Array(nB), yAsIs = new Float64Array(Y), yRetro = new Float64Array(Y);
-  const rm = pf.B.map(retrofitMult);
-  for (const e of set.events) {
-    const d0 = H.distKm(e.lat, e.lon, site.lat, site.lon); if (d0 > rmax) continue;
-    const muC = H.gm(e.mag, d0, e.depth, e.lat, e.lon), sg = H.gmSigma(e.lat, e.lon), eta = 0.54 * sg * gauss(r), sw = 0.84 * sg;
-    if (muC + eta + 3 * sw < Math.log(0.02)) continue;
-    pf.B.forEach((q, i) => {
-      const sa = Math.min(3, Math.exp(H.gm(e.mag, H.distKm(e.lat, e.lon, q.lat, q.lon), e.depth, e.lat, e.lon) + eta + sw * gauss(r)) * FRAG.amp[q.soil]);
-      const l0 = q.value * bldgMdr(sa, q.mult), l1 = q.value * bldgMdr(sa, rm[i]);
-      asIs[i] += l0; retro[i] += l1; yAsIs[e.year] += l0; yRetro[e.year] += l1;
-    });
-  }
-  for (let i = 0; i < nB; i++) { asIs[i] /= Y; retro[i] /= Y; }
-  return { pf, eal: asIs, ealRetro: retro, yAsIs, yRetro, years: Y };
-}
+// ---------- comparing triggers ----------
+// Every trigger is DESIGNED on one simulated history (thresholds, circle radius, ML weights) and SCORED on another.
+// The two histories may use different ground-motion models: designing with a wrong model and living in the right world
+// is what a bond with a bad hazard model goes through.
+
+// Smallest index value exceeded `rate` times a year, on average, in the simulated years.
+const levelAt = (vals, rate, years) => { const s = Float64Array.from(vals).sort().reverse(), k = Math.min(s.length - 1, Math.max(0, Math.round(rate * years) - 1)); return s.length ? s[k] : 0; };
 
 // Ordinary least squares via normal equations (small k), with a ridge for stability.
 export function ols(X, y, ridge = 1e-6) {
-  const k = X[0].length, A = Array.from({ length: k }, () => new Float64Array(k + 1));
-  X.forEach((x, i) => { for (let a = 0; a < k; a++) { for (let b = 0; b < k; b++) A[a][b] += x[a] * x[b]; A[a][k] += x[a] * y[i]; } });
+  const k = X[0].length, A = Array.from({ length: k }, () => new Float64Array(k)), b = new Float64Array(k);
+  X.forEach((x, i) => { for (let a = 0; a < k; a++) { for (let c = 0; c < k; c++) A[a][c] += x[a] * x[c]; b[a] += x[a] * y[i]; } });
   for (let a = 0; a < k; a++) A[a][a] += ridge;
-  for (let c = 0; c < k; c++) {
-    let piv = c; for (let rr = c + 1; rr < k; rr++) if (Math.abs(A[rr][c]) > Math.abs(A[piv][c])) piv = rr;
-    [A[c], A[piv]] = [A[piv], A[c]];
-    for (let rr = 0; rr < k; rr++) { if (rr === c) continue; const f = A[rr][c] / A[c][c]; for (let q = c; q <= k; q++) A[rr][q] -= f * A[c][q]; }
-  }
-  return A.map((row, i) => row[k] / row[i]);
+  return solveSym(A, b);
 }
-// ML station index: predicted loss ratio from station PGAs, magnitude and distance.
-// Fitted on events in the first half of the simulated years; applied to all events.
-const feats = (v) => [1, ...v.st.map((x) => Math.log(x)), v.e.mag, Math.log(v.d0 + 10)];
-export function fitMlIndex(evs, years) {
-  const tr = evs.filter((v) => v.e.year < years / 2 && v.station > 0.01);
-  if (tr.length < 50) return () => 0;
-  const w = ols(tr.map(feats), tr.map((v) => Math.log(1e-4 + v.loss)));
-  return (v) => (v.station > 0.01 ? Math.max(0, Math.exp(feats(v).reduce((a, x, i) => a + x * w[i], 0)) - 1e-4) : 0);
+// Features available to an index within hours of a quake: station records, magnitude, distance, depth.
+export function features(v) {
+  const s = v.rec.filter((x) => x === x), n = s.length, m = n ? s.reduce((a, x) => a + x, 0) / n : Math.log(Math.max(v.point, 1e-4)), hi = n ? Math.max(...s) : m;
+  return [1, m, m * m, hi - m, v.M, Math.log(v.dr + 10), v.depth > H.SHALLOW_KM ? 1 : 0];
+}
+export const relevant = (v) => v.station > 0.01 || v.point > 0.01;
+// ML index in the browser: regression of log loss on those features. scripts/ml_triggers.py fits tree ensembles and a
+// neural network to the same data.
+export function fitMlIndex(evs) {
+  const tr = evs.filter(relevant); if (tr.length < 50) return () => 0;
+  const w = ols(tr.map(features), tr.map((v) => Math.log(1e-4 + v.loss)), 1e-3);
+  return (v) => (relevant(v) ? Math.max(0, Math.exp(features(v).reduce((a, x, i) => a + x * w[i], 0)) - 1e-4) : 0);
+}
+// Annual loss-layer and payout fractions, each capped at 1.
+const annual = (evs, fr, years) => { const a = new Float64Array(years); evs.forEach((v, i) => { if (fr[i] > 0) a[v.year] = Math.min(1, a[v.year] + fr[i]); }); return a; };
+// Hedge effectiveness: share of the variance of the sponsor's annual layer loss that the payouts remove.
+export function hedge(L, P) {
+  const n = L.length; let ml = 0, mp = 0; for (let i = 0; i < n; i++) { ml += L[i] / n; mp += P[i] / n; }
+  let vl = 0, vd = 0, cv = 0, vp = 0; for (let i = 0; i < n; i++) { const a = L[i] - ml, b = P[i] - mp; vl += a * a; vp += b * b; cv += a * b; vd += (a - b) ** 2; }
+  return { he: vl > 0 ? 1 - vd / vl : 0, corr: vl > 0 && vp > 0 ? cv / Math.sqrt(vl * vp) : 0 };
+}
+// Attachment and exhaustion levels reached with annual probabilities pa and pe.
+export function calibrate(idx, years, pa, pe, key = '') {
+  let A = levelAt(idx, -Math.log(1 - pa), years), E = levelAt(idx, -Math.log(1 - pe), years);
+  if (key === 'box') { A = Math.max(A, H.MMIN); if (E < A + 0.1) E = A + 0.1; } else { A = Math.max(A, 1e-6); if (E <= A * 1.05) E = A * 1.5; }
+  return { A, E };
+}
+const frac = (idx, { A, E }) => idx.map((x) => clamp01((x - A) / (E - A)));
+const reading = (key, d) => (key === 'box' ? (v) => (v.dr <= d.radius ? v.M : 0) : d.fn || ((v) => v[key]));
+export function designTriggers(evs, years, pa, pe, { keys = Object.keys(TRIGGERS), extra = {} } = {}) {
+  const layer = calibrate(evs.map((v) => v.loss), years, pa, pe), Ly = annual(evs, frac(evs.map((v) => v.loss), layer), years), trig = {};
+  for (const key of keys.concat(Object.keys(extra))) {
+    if (key === 'box') {
+      let best = -Infinity;
+      for (const radius of RADII) { const idx = evs.map(reading('box', { radius })), c = calibrate(idx, years, pa, pe, 'box'), h = hedge(Ly, annual(evs, frac(idx, c), years)).he; if (h > best) { best = h; trig.box = { ...c, radius }; } }
+    } else { const fn = extra[key] || (key === 'ml' ? fitMlIndex(evs) : null); trig[key] = { ...calibrate(evs.map(reading(key, { fn })), years, pa, pe, key), fn }; }
+  }
+  return { layer, trig };
+}
+export function scoreTriggers(evs, years, { layer, trig }) {
+  const L = annual(evs, frac(evs.map((v) => v.loss), layer), years), res = {}; let hitL = 0, el = 0; for (const x of L) { if (x > 0) hitL++; el += x / years; }
+  for (const [key, d] of Object.entries(trig)) {
+    const P = annual(evs, frac(evs.map(reading(key, d)), d), years), pts = []; let miss = 0, fals = 0, hitP = 0, ep = 0;
+    for (let y = 0; y < years; y++) { if (P[y] > 0) { hitP++; ep += P[y] / years; if (!L[y]) fals++; } else if (L[y] > 0) miss++; if ((P[y] > 0 || L[y] > 0) && pts.length < 700) pts.push([L[y], P[y]]); }
+    res[key] = { A: d.A, E: d.E, radius: d.radius, el: ep, pfl: hitP / years, ...hedge(L, P), miss: miss / years, fals: fals / years, missShare: hitL ? miss / hitL : 0, falseShare: hitP ? fals / hitP : 0, pts };
+  }
+  return { La: layer.A, Le: layer.E, lossEL: el, lossP: hitL / years, events: evs.length, res };
+}
+// One call for the app: design on `design` events, score on `test` events. With trueLayer the sponsor knows its own loss
+// levels, so only the triggers inherit the errors of the design model; otherwise the layer inherits them too.
+export function basisStudy(design, test, years, pa, pe, { trueLayer = false, ...opts } = {}) {
+  const d = designTriggers(design, years, pa, pe, opts);
+  return scoreTriggers(test, years, trueLayer ? { ...d, layer: calibrate(test.map((v) => v.loss), years, pa, pe) } : d);
 }
 
-// Compare trigger designs against the loss layer they are meant to hedge.
-export function basisStudy(evs, years, pa, pe) {
-  const ra = -Math.log(1 - pa), re = -Math.log(1 - pe);
-  const La = Math.max(1e-6, levelAt(evs.map((v) => v.loss), ra, years)), Le = Math.max(La * 1.5, levelAt(evs.map((v) => v.loss), re, years));
-  const fl = evs.map((v) => clamp01((v.loss - La) / (Le - La)));
-  const ml = fitMlIndex(evs, years); evs.forEach((v) => { v.ml = ml(v); });
-  const res = {};
-  for (const key of Object.keys(TRIGGERS)) {
-    const idx = evs.map((v) => v[key]);
-    let A = levelAt(idx, ra, years), E = levelAt(idx, re, years);
-    if (key === 'box') { A = Math.max(A, 5.5); if (E <= A + 0.2) E = A + 0.5; }
-    else if (key === 'ml') { A = Math.max(A, 1e-6); if (E <= A * 1.2) E = A * 2; }
-    else { A = Math.max(A, 0.02); if (E <= A * 1.2) E = A * 2; }
-    let sseT = 0, sslT = 0;
-    let el = 0, years1 = new Set(), sxy = 0, sxx = 0, syy = 0, sx = 0, sy = 0, n = 0, miss = 0, fals = 0, sse = 0, ssl = 0; const pts = [];
-    idx.forEach((x, i) => {
-      const f = clamp01((x - A) / (E - A)), l = fl[i];
-      el += f / years; if (f > 0) years1.add(evs[i].e.year);
-      if (l > 0 && f === 0) miss++; if (f > 0 && l === 0) fals++;
-      sse += (l - f) ** 2; ssl += l * l;
-      if (evs[i].e.year >= years / 2) { sseT += (l - f) ** 2; sslT += l * l; }
-      if (f > 0 || l > 0) { n++; sx += f; sy += l; sxx += f * f; syy += l * l; sxy += f * l; if (pts.length < 700) pts.push([l, f]); }
-    });
-    const cov = sxy / n - (sx / n) * (sy / n), vx = sxx / n - (sx / n) ** 2, vy = syy / n - (sy / n) ** 2;
-    res[key] = { A, E, el, pfl: years1.size / years, corr: n && vx > 0 && vy > 0 ? cov / Math.sqrt(vx * vy) : 0, miss: miss / years, fals: fals / years, he: ssl > 0 ? 1 - sse / ssl : 0, heTest: sslT > 0 ? 1 - sseT / sslT : 0, pts };
-  }
-  const lossEL = fl.reduce((a, v) => a + v, 0) / years;
-  return { La, Le, lossEL, events: evs.length, res };
+// ---------- expected annual loss by integrating the hazard curve (retrofit study) ----------
+// Annual rate of exceeding each step of the GEM intensity grid at a site, for recorded shaking with its full scatter.
+export function hazardCurve(grid, site, b, { im = 0, vs30 = 760, model, rmax = 300 } = {}) {
+  const src = H.siteSources(grid, site.lat, site.lon, b, { im, model, full: true, rmax });
+  if (vs30 !== 760) { const rock = im ? H.siteSources(grid, site.lat, site.lon, b, { im: 0, model, rmax }) : src.map((s) => ({ mus: s.mus.slice() })); src.forEach((s, i) => { for (let k = 0; k < s.mus.length; k++) s.mus[k] += H.siteAmp(vs30, Math.exp(rock[i].mus[k]), im); }); }
+  return intensityGrid.map((x) => H.exceedRate(src, x));
+}
+// Expected annual value of a curve: sum over the steps of (rate of landing in the step) x (curve in the middle of it).
+export function annualLoss(lr, lam) {
+  let a = lam[GRID.n - 1] * lr[GRID.n - 1];
+  for (let i = 0; i < GRID.n - 1; i++) a += (lam[i] - lam[i + 1]) * 0.5 * (lr[i] + lr[i + 1]);
+  return a;
 }
 
 // ---------- live-cat event response ----------

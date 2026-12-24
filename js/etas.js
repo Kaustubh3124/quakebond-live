@@ -14,6 +14,12 @@ import { rng } from './risk.js';
 
 const DAYS = H.DAY;
 
+// Smoothed map of M >= MC mainshocks: where background earthquakes start. It is finer than the map used for the bond's
+// hazard, which is tied to M >= 5.5.
+export function backgroundGrid(main) {
+  const g = H.smoothedDensity(main, { width: H.adaptiveWidths(main) });
+  return { ...g, rate: g.p, total: 1 };
+}
 // Background density lookup (1/km^2) from a smoothed grid.
 export function densityFn(grid) {
   return (lat, lon) => {
@@ -65,6 +71,17 @@ export function logLik(D, P, i0, i1, T0, T1) {
   return { ll: ll - integral, n: i1 - i0, integral };
 }
 
+// ln of the conditional rate at each event in [i0, i1), for comparing models event by event.
+export function lnRates(D, { nu, K, alpha, c, p }, i0, i1) {
+  const out = new Float64Array(i1 - i0);
+  for (let i = i0; i < i1; i++) {
+    let lam = nu * D.bg[i]; const row = D.pairs[i];
+    for (let k = 0; k < row.length; k += 3) lam += K * Math.exp(alpha * D.m[row[k]]) * (row[k + 1] + c) ** -p * row[k + 2];
+    out[i - i0] = Math.log(Math.max(lam, 1e-300));
+  }
+  return out;
+}
+
 // Nelder-Mead minimiser.
 export function nelderMead(f, x0, { step = 0.5, iters = 1500, tol = 1e-7 } = {}) {
   const n = x0.length;
@@ -94,8 +111,12 @@ export const toP = (z) => ({ nu: Math.exp(z[0]), K: Math.exp(z[1]), alpha: z[2],
 export const toZ = (P) => [Math.log(P.nu), Math.log(P.K), P.alpha, Math.log(P.c), P.p];
 const negLL = (D, iTrain, T) => (z) => (z[4] < 0.2 || z[4] > 3 || z[2] < 0 || z[2] > 4 ? 1e12 : -logLik(D, toP(z), 0, iTrain, 0, T).ll);
 
-// Fit ETAS on events [0, iTrain) over [0, T]. fixed: optionally hold K, alpha, c, p (fit nu only).
-export function fit(D, iTrain, T, fixed = null) {
+// Fit ETAS on events [0, iTrain) over [0, T]. fixed: optionally hold K, alpha, c, p (fit nu only, or nu and K).
+export function fit(D, iTrain, T, fixed = null, { freeK = false } = {}) {
+  if (fixed && freeK) {
+    const r = nelderMead((z) => -logLik(D, { ...fixed, nu: Math.exp(z[0]), K: Math.exp(z[1]) }, 0, iTrain, 0, T).ll, [Math.log((0.5 * iTrain) / T), Math.log(fixed.K)], { step: 0.3 });
+    return { P: { ...fixed, nu: Math.exp(r.x[0]), K: Math.exp(r.x[1]) }, ll: -r.f };
+  }
   if (fixed) {
     const r = nelderMead((z) => -logLik(D, { ...fixed, nu: Math.exp(z[0]) }, 0, iTrain, 0, T).ll, [Math.log((0.5 * iTrain) / T)], { step: 0.3 });
     const P = { ...fixed, nu: Math.exp(r.x[0]) };
