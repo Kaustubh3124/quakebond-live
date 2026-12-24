@@ -81,7 +81,7 @@ const STRIKES = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4].map((t) => [Mat
 const halfWidth = (M) => 10 ** (-1.01 + 0.32 * M) * Math.SQRT1_2 / 2; // half the down-dip width, seen from above or from the side
 export function rjbApprox(repi, M) {
   const hl = ruptureKm(M) / 2, hw = halfWidth(M); let s = 0;
-  for (const [cs, sn] of STRIKES) s += Math.hypot(Math.max(0, Math.abs(repi * cs) - hl), Math.max(0, Math.abs(repi * sn) - hw));
+  for (const [cs, sn] of STRIKES) { const a = Math.max(0, Math.abs(repi * cs) - hl), b = Math.max(0, Math.abs(repi * sn) - hw); s += Math.sqrt(a * a + b * b); }
   return s / 4;
 }
 // Depth to the top of the same rupture, with the hypocentre at its centre.
@@ -192,7 +192,9 @@ export function decluster(events) {
 
 // Maximum magnitude: collision zone and plate boundaries, peninsula, and in-slab events. The largest observed
 // since 1900 are 8.6 (Assam 1950), 7.7 (Bhuj 2001) and 7.8 (Hindu Kush 1921).
-export const mmaxAt = (lat, lon, deep = false) => (deep ? 8.0 : tectonicRegion(lat, lon) === 'active' ? 8.6 : 7.8) + MMAX_SHIFT;
+export const MMAX = { active: 8.6, stable: 7.8, deep: 8.0 };
+const sourceClass = (lat, lon, deep) => (deep ? 'deep' : tectonicRegion(lat, lon) === 'active' ? 'active' : 'stable');
+export const mmaxAt = (lat, lon, deep = false) => MMAX[sourceClass(lat, lon, deep)] + MMAX_SHIFT;
 
 // Truncated Gutenberg-Richter: [[magnitude, probability], ...] in 0.1 bins.
 export function grBins(b, mmin, mmax, dm = 0.1) {
@@ -313,38 +315,54 @@ export function hazardGrid(main, fit, { shallowKm = null, ...opts } = {}) {
   return { cell: U.cell, nx: U.nx, ny: U.ny, lat0: U.lat0, lon0: U.lon0, up, uz, dn, dz: D.depth, rate: up.map((v, k) => v + dn[k]), total: fit.rate, deepShare: share };
 }
 
-// Source cells around a site: annual rate, magnitude bins, and the median index for each bin.
-// full = true also stores each bin's total ground-motion sigma, for recorded rather than modelled shaking.
-export function siteSources(grid, lat, lon, b, { rmax = 300, im = 0, model = ACTIVE, full = false } = {}) {
-  const bins = new Map(), binsFor = (mx) => { if (!bins.has(mx)) bins.set(mx, grBins(b, MMIN, mx)); return bins.get(mx); };
-  const out = [];
+// How focal depths scatter around the typical value of a cell: even within 12 km (shallow) or 20 km (deep) of it. Pricing
+// integrates over three depths; the simulation in risk.js draws them at random.
+export const DEPTH_HALF = { shallow: 12, deep: 20 };
+export const spreadDepth = (z, deep, u) => (deep ? Math.max(SHALLOW_KM + 1, z + u * DEPTH_HALF.deep) : Math.min(SHALLOW_KM, Math.max(5, z + u * DEPTH_HALF.shallow)));
+const DEPTH_POINTS = [-Math.SQRT1_2, 0, Math.SQRT1_2]; // equal weights
+// What every magnitude would do at a site: annual rates of the source cells within rmax km by the median motion they cause,
+// kept apart by source class and magnitude, so that any b-value or maximum magnitude can be applied afterwards.
+// full = true also keeps each event's ground-motion scatter, for recorded rather than modelled shaking.
+const MU0 = -14, DMU = 0.02, NMU = 900, DM = 0.1;
+export function siteHistogram(grid, lat, lon, { rmax = 300, im = 0, model = ACTIVE, full = false, vs30 = 760, extra = 0 } = {}) {
+  const out = {}, top = Math.max(extra, MMAX_SHIFT);
   for (let y = 0; y < grid.ny; y++) {
     const clat = grid.lat0 + (y + 0.5) * grid.cell;
     if (Math.abs(clat - lat) * 111 > rmax) continue;
     for (let x = 0; x < grid.nx; x++) {
       const clon = grid.lon0 + (x + 0.5) * grid.cell, d = distKm(lat, lon, clat, clon), k = y * grid.nx + x;
       if (d > rmax) continue;
-      for (const [rate, z, deep] of [[grid.up[k], grid.uz[k], false], [grid.dn[k], grid.dz[k], true]]) {
+      for (const [rate, z0, deep] of [[grid.up[k], grid.uz[k], false], [grid.dn[k], grid.dz[k], true]]) {
         if (!(rate > 0)) continue;
-        const bn = binsFor(mmaxAt(clat, clon, deep)), src = { r: hypo(d, z), rate, bins: bn, mus: Float64Array.from(bn, ([m]) => gm(m, d, z, clat, clon, model, im)) };
-        if (full) src.sig = Float64Array.from(bn, ([m]) => gmSigma(m, d, z, clat, clon, model, im).sigma);
-        out.push(src);
+        const cls = sourceClass(clat, clon, deep), nm = Math.round((MMAX[cls] + top - MMIN) / DM), H1 = (out[cls] ||= []), r = rate / DEPTH_POINTS.length;
+        for (const u of DEPTH_POINTS) {
+          const z = spreadDepth(z0, deep, u);
+          for (let q = 0; q < nm; q++) {
+            const m = MMIN + (q + 0.5) * DM; let mu = gm(m, d, z, clat, clon, model, im);
+            if (vs30 !== 760) mu += siteAmp(vs30, Math.exp(im ? gm(m, d, z, clat, clon, model) : mu), im);
+            const key = full ? Math.round(gmSigma(m, d, z, clat, clon, model, im).sigma * 200) : 0, G = (H1[q] ||= new Map()); let g = G.get(key); if (!g) G.set(key, g = new Float64Array(NMU));
+            const v = Math.min(NMU - 2, Math.max(0, (mu - MU0) / DMU)), i = Math.floor(v); g[i] += r * (1 - v + i); g[i + 1] += r * (v - i); // shared between two steps, so the mean is exact
+          }
+        }
       }
     }
   }
-  return out;
+  return { full, classes: out };
 }
+// The earthquakes that matter at a site for a given b-value: a list of { s, mu, w }, where w[i] is the yearly rate of events
+// with ln median mu[i], and s their scatter (null: that of the modelled index).
+export function sourcesFrom({ full, classes }, b) {
+  const groups = new Map();
+  for (const [cls, byMag] of Object.entries(classes)) grBins(b, MMIN, MMAX[cls] + MMAX_SHIFT, DM).forEach(([, p], q) => { for (const [key, g] of byMag[q] || []) { let t = groups.get(key); if (!t) groups.set(key, t = new Float64Array(NMU)); for (let i = 0; i < NMU; i++) if (g[i]) t[i] += p * g[i]; } });
+  return [...groups].map(([key, g]) => { const mu = [], w = []; g.forEach((v, i) => { if (v > 0) { mu.push(MU0 + i * DMU); w.push(v); } }); return { s: full ? key / 200 : null, mu, w }; });
+}
+export const siteSources = (grid, lat, lon, b, opts) => sourcesFrom(siteHistogram(grid, lat, lon, opts), b);
 
 // Annual rate at which the motion exceeds x. Sources built with full = true use each event's own ground-motion
 // scatter (recorded shaking); otherwise the small spread of the modelled index applies.
 export function exceedRate(sources, x, s0 = INDEX_SIGMA) {
   const lx = Math.log(x); let acc = 0;
-  for (const src of sources) {
-    let p = 0;
-    const bins = src.bins, mus = src.mus;
-    for (let i = 0; i < bins.length; i++) { const mu = mus[i], s = src.sig ? src.sig[i] : s0; if (mu + 4.5 * s < lx) continue; p += bins[i][1] * (1 - Phi((lx - mu) / s)); }
-    acc += src.rate * p;
-  }
+  for (const { s, mu, w } of sources) { const sd = s ?? s0; for (let i = mu.length - 1; i >= 0 && mu[i] + 4.5 * sd >= lx; i--) acc += w[i] * (1 - Phi((lx - mu[i]) / sd)); }
   return acc;
 }
 // Index level exceeded at a given annual rate (bisection in log space).
@@ -356,11 +374,7 @@ export function levelForRate(sources, targetRate) {
 // Annual payout intensity (expected fraction of principal) and attachment rate.
 export function backgroundRates(sources, A, E) {
   let f = 0, pa = 0;
-  for (const src of sources) {
-    let sf = 0, sp = 0;
-    src.bins.forEach(([, w], i) => { const st = payoutStats(src.mus[i], A, E); sf += w * st.f; sp += w * st.pa; });
-    f += src.rate * sf; pa += src.rate * sp;
-  }
+  for (const { mu, w } of sources) for (let i = 0; i < mu.length; i++) { const st = payoutStats(mu[i], A, E); f += w[i] * st.f; pa += w[i] * st.pa; }
   return { f, pa };
 }
 

@@ -7,7 +7,8 @@
 import * as H from '../js/hazard.js';
 import * as R from '../js/risk.js';
 import { Engine } from '../js/engine.js';
-import { catalogue, writeJson, readJson, rnd, quant } from './lib.mjs';
+import { isMainThread, parentPort } from 'node:worker_threads';
+import { catalogue, writeJson, readJson, rnd, quant, pool } from './lib.mjs';
 import { CITIES } from './cities.mjs';
 const ev = catalogue(), end = ev.at(-1).t, SPANS = [[1990, 2000], [2000, 2010], [2010, 2027]], PA = [0.05, 0.02, 0.01], SIMS = 1000, Y = (y) => Date.UTC(y, 0, 1);
 function count(events, sites, levels, y0, years, noise) { // city-years in which the index reached each level
@@ -16,18 +17,19 @@ function count(events, sites, levels, y0, years, noise) { // city-years in which
   const hit = PA.map(() => []); for (const [k, v] of best) { const j = k % sites.length; PA.forEach((_, i) => { if (v >= levels[j][i]) hit[i].push([Math.floor(k / sites.length), j]); }); }
   return hit;
 }
-const out = { cities: CITIES.length, spans: SPANS, probabilities: PA, sims: SIMS, models: {} };
+if (!isMainThread) parentPort.on('message', ({ gmpe, span: [y0, y1] }) => {
+  const E = new Engine(ev, { gmpe, indexSigma: 0.01 }).build(Y(y0)), stop = Math.min(Y(y1), end), years = (stop - Y(y0)) / H.YEAR;
+  const levels = CITIES.map((c) => { const s = H.siteSources(E.grid, c.lat, c.lon, E.b.b, { rmax: 400 }); return PA.map((p) => Math.log(H.levelForRate(s, -Math.log(1 - p)))); });
+  const real = ev.filter((e) => e.t >= Y(y0) && e.t < stop && e.mag >= H.MMIN).map((e) => ({ ...e, year: Math.floor((e.t - Y(y0)) / H.YEAR) })), hit = count(real, CITIES, levels, y0, years);
+  // the same length of history, simulated many times from the model
+  const n = Math.round(years), sim = R.stochasticSet(E.grid, CITIES, E.b.b, n * SIMS, y0, 400), sh = count(sim.events, CITIES, levels, 0, n * SIMS), row = { from: y0, to: Math.min(y1, new Date(end).getUTCFullYear() + 1), b: rnd(E.b.b), rate: rnd(E.b.rate, 2), byLevel: [] };
+  const acc = PA.map((p, i) => { const s = new Float64Array(SIMS); for (const [y] of sh[i]) s[Math.floor(y / n)] += years / n; const promised = p * years * CITIES.length; row.byLevel.push({ p, promised: rnd(promised, 1), observed: hit[i].length, lo: rnd(quant([...s], 0.025), 0), hi: rnd(quant([...s], 0.975), 0) }); return { promised, observed: hit[i].length, sims: s, hits: hit[i].map(([y, j]) => [y0 + y, CITIES[j].city]) }; });
+  parentPort.postMessage({ gmpe, y0, row, acc });
+});
+else {
+const out = { cities: CITIES.length, spans: SPANS, probabilities: PA, sims: SIMS, models: {} }, res = await pool(import.meta.url, ['tested', 'india'].flatMap((gmpe) => SPANS.map((span) => ({ gmpe, span }))));
 for (const gmpe of ['tested', 'india']) {
-  const acc = PA.map(() => ({ promised: 0, observed: 0, sims: new Float64Array(SIMS), hits: [] })), per = [];
-  for (const [y0, y1] of SPANS) {
-    const E = new Engine(ev, { gmpe, indexSigma: 0.01 }).build(Y(y0)), stop = Math.min(Y(y1), end), years = (stop - Y(y0)) / H.YEAR;
-    const levels = CITIES.map((c) => { const s = H.siteSources(E.grid, c.lat, c.lon, E.b.b, { rmax: 400 }); return PA.map((p) => Math.log(H.levelForRate(s, -Math.log(1 - p)))); });
-    const real = ev.filter((e) => e.t >= Y(y0) && e.t < stop && e.mag >= H.MMIN).map((e) => ({ ...e, year: Math.floor((e.t - Y(y0)) / H.YEAR) })), hit = count(real, CITIES, levels, y0, years);
-    // the same length of history, simulated many times from the model
-    const n = Math.round(years), sim = R.stochasticSet(E.grid, CITIES, E.b.b, n * SIMS, y0, 400), sh = count(sim.events, CITIES, levels, 0, n * SIMS), row = { from: y0, to: Math.min(y1, new Date(end).getUTCFullYear() + 1), b: rnd(E.b.b), rate: rnd(E.b.rate, 2), byLevel: [] };
-    PA.forEach((p, i) => { const s = new Float64Array(SIMS); for (const [y] of sh[i]) s[Math.floor(y / n)] += years / n; const pr = p * years * CITIES.length; acc[i].promised += pr; acc[i].observed += hit[i].length; for (let k = 0; k < SIMS; k++) acc[i].sims[k] += s[k]; hit[i].forEach(([y, j]) => acc[i].hits.push([y0 + y, CITIES[j].city])); row.byLevel.push({ p, promised: rnd(pr, 1), observed: hit[i].length, lo: rnd(quant([...s], 0.025), 0), hi: rnd(quant([...s], 0.975), 0) }); });
-    per.push(row);
-  }
+  const mine = res.filter((r) => r.gmpe === gmpe).sort((a, b) => a.y0 - b.y0), per = mine.map((r) => r.row), acc = PA.map((_, i) => ({ promised: mine.reduce((a, r) => a + r.acc[i].promised, 0), observed: mine.reduce((a, r) => a + r.acc[i].observed, 0), sims: mine.reduce((a, r) => a.map((v, k) => v + r.acc[i].sims[k]), new Float64Array(SIMS)), hits: mine.flatMap((r) => r.acc[i].hits) }));
   out.models[gmpe] = { spans: per, pooled: acc.map((a, i) => { const s = [...a.sims], below = s.filter((v) => v < a.observed).length / SIMS, eq = s.filter((v) => Math.abs(v - a.observed) < 0.5).length / SIMS; return { p: PA[i], promised: rnd(a.promised, 1), observed: a.observed, ratio: rnd(a.observed / a.promised, 2), realised: rnd(a.observed / (a.promised / PA[i]), 4), lo: rnd(quant(s, 0.025), 0), hi: rnd(quant(s, 0.975), 0), simMean: rnd(s.reduce((x, y) => x + y, 0) / SIMS, 1), percentile: rnd(below + eq / 2, 2), hits: a.hits.length < 60 ? a.hits : undefined }; }) };
   console.log(gmpe); for (const r of per) console.log(' ', r.from, r.to, 'b', r.b, 'rate', r.rate, r.byLevel.map((q) => `${q.p}: ${q.observed} of ${q.promised} [${q.lo}, ${q.hi}]`).join(' | ')); console.table(out.models[gmpe].pooled.map(({ hits, ...q }) => q));
 }
@@ -48,3 +50,4 @@ for (const gmpe of ['tested', 'india']) {
   console.table(out.maps.levels);
 }
 writeJson('data/trigger_calibration.json', out);
+}

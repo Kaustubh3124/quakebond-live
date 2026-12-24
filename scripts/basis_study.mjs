@@ -17,7 +17,7 @@ const CASES = {
   base: ['Right model, 4 stations', {}, {}],
   wrong: ['Trigger and loss layer from the published Indian model', { truth: 'india', contract: 'india' }, { truth: 'tested', contract: 'india' }],
   wrongtrig: ['Trigger only from the published Indian model', { truth: 'india', contract: 'india' }, { truth: 'tested', contract: 'india' }, { trueLayer: true }],
-  slight: ['Designed without the regional attenuation term', { truth: 'global', contract: 'global' }, { truth: 'tested', contract: 'global' }],
+  slight: ['Trigger and loss layer from the second model set', { truth: 'alt', contract: 'alt' }, { truth: 'tested', contract: 'alt' }],
   n1: ['1 station', { stations: 1 }, { stations: 1 }], n2: ['2 stations', { stations: 2 }, { stations: 2 }], n8: ['8 stations', { stations: 8 }, { stations: 8 }], n16: ['16 stations', { stations: 16 }, { stations: 16 }],
   outage: ['4 stations, each fails 1 time in 4', { outage: 0.25 }, { outage: 0.25 }],
   patchy: ['Shaking correlated over 8.5 km, not 40.7 km', { clustered: false }, { clustered: false }],

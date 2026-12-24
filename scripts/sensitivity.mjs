@@ -6,7 +6,8 @@ import { catalogue, readJson, writeJson, pool, rnd } from './lib.mjs';
 const Y = (y) => Date.UTC(y, 0, 1);
 // [name, low option, high option, low label, high label]; b varies by two standard errors
 const FACTORS = [
-  ['Ground-motion model', { gmpe: 'global' }, { gmpe: 'india' }, 'no regional attenuation', 'published Indian'],
+  ['Ground-motion model', { gmpe: 'alt' }, { gmpe: 'india' }, 'second set', 'published Indian'],
+  ['Depth of shallow earthquakes', { shallowKm: 10 }, { shallowKm: 25 }, '10 km everywhere', '25 km everywhere'],
   ['b-value ± 0.06', { bShift: -0.06 }, { bShift: 0.06 }, 'b − 0.06', 'b + 0.06'],
   ['Maximum magnitude ± 0.3', { mmaxShift: -0.3 }, { mmaxShift: 0.3 }, '−0.3', '+0.3'],
   ['Smoothing widths', { smooth: 0.7 }, { smooth: 1.4 }, '× 0.7', '× 1.4'],

@@ -26,8 +26,8 @@ export function localCells(grid, sites, rmax = 300) {
   }
   return { cells, cum, total };
 }
-// Synthetic catalogue: `years` of M >= MMIN events sampled from the smoothed grid, with depths spread evenly around the
-// typical depth of the cell (12 km either side in the shallow layer, 20 km in the deep one).
+// Synthetic catalogue: `years` of M >= MMIN events sampled from the smoothed grid, with depths spread around the typical
+// depth of the cell as in pricing.
 export function stochasticSet(grid, sites, b, years, seed = 1, rmax = 300) {
   const { cells, cum, total } = localCells(grid, sites, rmax), r = rng(seed), beta = b * Math.LN10;
   const n = Math.round(total * years), events = new Array(n);
@@ -36,7 +36,7 @@ export function stochasticSet(grid, sites, b, years, seed = 1, rmax = 300) {
     while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < u) lo = m + 1; else hi = m; }
     const c = cells[lo], lat = c.lat + (r() - 0.5) * grid.cell, lon = c.lon + (r() - 0.5) * grid.cell;
     const mmax = H.mmaxAt(c.lat, c.lon, c.deep), mag = H.MMIN - Math.log(1 - r() * (1 - Math.exp(-beta * (mmax - H.MMIN)))) / beta;
-    events[i] = { lat, lon, mag, depth: c.deep ? Math.max(H.SHALLOW_KM + 1, c.z + 40 * (r() - 0.5)) : Math.min(H.SHALLOW_KM, Math.max(5, c.z + 24 * (r() - 0.5))), year: Math.floor(r() * years) };
+    events[i] = { lat, lon, mag, depth: H.spreadDepth(c.z, c.deep, 2 * r() - 1), year: Math.floor(r() * years) };
   }
   return { events, years, rate: total };
 }
@@ -148,8 +148,8 @@ const RADII = [25, 50, 75, 100, 150, 200];
 //   stations number of stations; outage = chance that each one fails to report
 //   clustered spatial correlation range of the real shaking: 40.7 km (true) or 8.5 km (Jayaram & Baker 2009, two
 //            published cases); mapClustered is the range the shaking map assumes, by default the right one
-//   sM, sKm  error of the reported magnitude and of each epicentre coordinate
-export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, stations = 4, outage = 0, clustered = true, mapClustered = clustered, sM = 0.1, sKm = 5, n = 150, pf = portfolio(site, { n }), ims = 0 } = {}) {
+//   sM, sKm, sZ  error of the reported magnitude, of each epicentre coordinate and of the reported depth (km)
+export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, stations = 4, outage = 0, clustered = true, mapClustered = clustered, sM = 0.1, sKm = 5, sZ = 5, n = 150, pf = portfolio(site, { n }), ims = 0 } = {}) {
   const T = truth || H.getGMPE(), K = contract || H.getGMPE(), r = rng(seed), out = [];
   const st = stationLayout(site, stations), nS = st.length, P = st.concat(pf), N = P.length, nB = pf.length;
   const rho = (c) => P.map((a) => P.map((b) => G.rhoSpace(H.distKm(a.lat, a.lon, b.lat, b.lon), 0, c))), RHO = rho(clustered), L = cholesky(RHO), MAP = mapClustered === clustered ? RHO : rho(mapClustered);
@@ -186,21 +186,21 @@ export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, 
     }
     loss /= nB;
     // what the calculation agent sees: reported parameters and the stations that worked
-    const la = e.lat + (sKm * gauss(r)) / 111.2, lo = e.lon + (sKm * gauss(r)) / (111.2 * Math.cos((e.lat * Math.PI) / 180)), M = Math.min(8.9, e.mag + sM * gauss(r));
+    const la = e.lat + (sKm * gauss(r)) / 111.2, lo = e.lon + (sKm * gauss(r)) / (111.2 * Math.cos((e.lat * Math.PI) / 180)), M = Math.min(8.9, e.mag + sM * gauss(r)), zr = Math.max(2, e.depth + sZ * gauss(r));
     const dr = H.distKm(la, lo, site.lat, site.lon), live = []; for (let i = 0; i < nS; i++) if (r() >= outage) live.push(i);
-    const muR = (p) => H.gm(M, H.distKm(la, lo, p.lat, p.lon), e.depth, la, lo, K);
+    const muR = (p) => H.gm(M, H.distKm(la, lo, p.lat, p.lon), zr, la, lo, K);
     const point = Math.exp(muR(site)), station = live.length ? live.reduce((a, i) => a + Math.exp(rec[i]), 0) / live.length : 0;
     let shakemap = 0, model = 0;
     if (point > 0.005 || station > 0.005) {
-      const sK = H.gmSigma(M, dr, e.depth, la, lo, K), W = live.length ? weights(sK, live) : null, dl = live.map((i) => rec[i] - muR(st[i]));
+      const sK = H.gmSigma(M, dr, zr, la, lo, K), W = live.length ? weights(sK, live) : null, dl = live.map((i) => rec[i] - muR(st[i]));
       for (let j = 0; j < nB; j++) {
-        const q = pf[j], dq = H.distKm(la, lo, q.lat, q.lon), rock = H.gm(M, dq, e.depth, la, lo, K), im = q.c.im, mu = (im ? H.gm(M, dq, e.depth, la, lo, K, im) : rock) + H.siteAmp(q.vs30, Math.exp(rock), im);
+        const q = pf[j], dq = H.distKm(la, lo, q.lat, q.lon), rock = H.gm(M, dq, zr, la, lo, K), im = q.c.im, mu = (im ? H.gm(M, dq, zr, la, lo, K, im) : rock) + H.siteAmp(q.vs30, Math.exp(rock), im);
         let del = 0; if (W) { const w = W[j]; for (let k = 0; k < w.length; k++) del += w[k] * dl[k]; }
         model += curveAt(q.c.lr, Math.exp(mu)); shakemap += curveAt(q.c.lr, Math.exp(mu + (im ? PAIR[0][im] : 1) * del));
       }
       shakemap /= nB; model /= nB;
     }
-    out.push({ e, year: e.year, d0, dr, M, depth: e.depth, point, rec: rec.map((v, i) => (live.includes(i) ? v : NaN)), live: live.length, station, model, shakemap, loss });
+    out.push({ e, year: e.year, d0, dr, M, depth: zr, point, rec: rec.map((v, i) => (live.includes(i) ? v : NaN)), live: live.length, station, model, shakemap, loss });
   }
   return out;
 }
@@ -278,8 +278,7 @@ export function basisStudy(design, test, years, pa, pe, { trueLayer = false, ...
 // ---------- expected annual loss by integrating the hazard curve (retrofit study) ----------
 // Annual rate of exceeding each step of the GEM intensity grid at a site, for recorded shaking with its full scatter.
 export function hazardCurve(grid, site, b, { im = 0, vs30 = 760, model, rmax = 300 } = {}) {
-  const src = H.siteSources(grid, site.lat, site.lon, b, { im, model, full: true, rmax });
-  if (vs30 !== 760) { const rock = im ? H.siteSources(grid, site.lat, site.lon, b, { im: 0, model, rmax }) : src.map((s) => ({ mus: s.mus.slice() })); src.forEach((s, i) => { for (let k = 0; k < s.mus.length; k++) s.mus[k] += H.siteAmp(vs30, Math.exp(rock[i].mus[k]), im); }); }
+  const src = H.siteSources(grid, site.lat, site.lon, b, { im, model, full: true, rmax, vs30 });
   return intensityGrid.map((x) => H.exceedRate(src, x));
 }
 // Expected annual value of a curve: sum over the steps of (rate of landing in the step) x (curve in the middle of it).
@@ -290,12 +289,12 @@ export function annualLoss(lr, lam) {
 }
 
 // ---------- live-cat event response ----------
-// Uncertainty in the final index from magnitude and location revisions after an event.
-export function eventResponse(ev, site, A, E, { n = 3000, sM = 0.2, sKm = 10, seed = 5 } = {}) {
+// Uncertainty in the final index from magnitude, location and depth revisions after an event.
+export function eventResponse(ev, site, A, E, { n = 3000, sM = 0.2, sKm = 10, sZ = 5, seed = 5 } = {}) {
   const r = rng(seed), xs = [], fs = [];
   for (let i = 0; i < n; i++) {
     const M = ev.mag + sM * gauss(r), [la, lo] = H.offset(ev.lat, ev.lon, Math.abs(sKm * gauss(r)), 2 * Math.PI * r());
-    const x = Math.exp(H.gm(M, H.distKm(la, lo, site.lat, site.lon), Math.max(ev.depth || 10, 5), la, lo));
+    const x = Math.exp(H.gm(M, H.distKm(la, lo, site.lat, site.lon), Math.max((ev.depth || 10) + sZ * gauss(r), 5), la, lo));
     xs.push(x); fs.push(clamp01((x - A) / (E - A)));
   }
   xs.sort((a, b) => a - b);

@@ -12,7 +12,7 @@ import { isMainThread, parentPort } from 'node:worker_threads';
 import * as R from '../js/risk.js';
 import { Engine, BOOK } from '../js/engine.js';
 import { catalogue, loadBuildings, writeJson, pool, mean, rnd } from './lib.mjs';
-const YEARS = 20000, SEEDS = 4, HORIZON = 50, RATES = [0.04, 0.08, 0.12], VSL = 420000, PRESENT = 0.65, MODELS = ['tested', 'global', 'india'], LEVELS = ['moderate', 'high'], MULTIPLE = 3;
+const YEARS = 20000, SEEDS = 4, HORIZON = 50, RATES = [0.04, 0.08, 0.12], VSL = 420000, PRESENT = 0.65, MODELS = ['tested', 'alt', 'india'], LEVELS = ['moderate', 'high'], MULTIPLE = 3;
 const af = (r) => (1 - (1 + r) ** -HORIZON) / r;
 if (!isMainThread) {
   const eng = new Engine(catalogue()).build(), B = loadBuildings(), RC = B.filter((c) => c.up.moderate);

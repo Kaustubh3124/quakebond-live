@@ -7,7 +7,7 @@
 import * as H from '../js/hazard.js';
 import { Engine } from '../js/engine.js';
 import { catalogue, writeJson, rnd, mean } from './lib.mjs';
-const ev = catalogue(), eng = new Engine(ev).build(), KEYS = ['tested', 'global', 'india', 'generic'], RA = -Math.log(1 - 0.02), RE = -Math.log(1 - 0.005);
+const ev = catalogue(), eng = new Engine(ev).build(), KEYS = ['tested', 'alt', 'india', 'generic'], RA = -Math.log(1 - 0.02), RE = -Math.log(1 - 0.005);
 // expected annual payout fraction of a layer A..E on recorded shaking
 const payout = (src, A, E, n = 12) => { let s = 0; for (let i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * H.exceedRate(src, A + ((E - A) * i) / n); return s / (3 * n); };
 const rows = eng.book.map(({ bond: b }) => {
