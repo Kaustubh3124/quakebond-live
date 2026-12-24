@@ -84,7 +84,7 @@ USGS ShakeMap publishes, for each earthquake it maps, the list of stations it us
 The same lists hold felt intensities. We use those of $M \geq 5$ earthquakes: 3,353 values from 127 earthquakes. Intensities assigned by experts and those from the online questionnaire ``Did You Feel It?'' are also shown separately; for online values we then require at least three responses. A model's PGA is moved from rock to the ground at the site as above and converted to intensity with \citet{worden2012}. Every earthquake counts equally in the averages, because a few earthquakes have hundreds of reports.
 
 \subsection{Buildings}
-Table~\ref{tab:buildings} lists the building classes, taken from the Global Earthquake Model (GEM) exposure model for India \citep{yepes2026,yepes2023} and paired with GEM's vulnerability curves \citep{nafeh2025}. The curves give the mean damage to the structure, to the non-structural parts and to the contents, and the share of occupants killed, at 50 steps of shaking between 0.05 and 10 g. Below 0.05 g we let them fall linearly to zero. The loss of a building is
+Table~\ref{tab:buildings} lists the building classes, taken from the Global Earthquake Model (GEM) exposure model for India \citep{yepes2026,yepes2023} and paired with GEM's vulnerability curves \citep{nafeh2025,aljawhari2026}. The curves give the mean damage to the structure, to the non-structural parts and to the contents, and the share of occupants killed, at 50 steps of shaking between 0.05 and 10 g. Below 0.05 g we let them fall linearly to zero. The loss of a building is
 \begin{equation}
 \ell(x) = \frac{w\,\ell_s(x) + (1-w)\,\ell_n(x) + k\,\ell_c(x)}{1+k}, \label{eq:loss}
 \end{equation}
