@@ -1,0 +1,244 @@
+% Manuscript. Build everything with: npm run docs   (or, with this folder alone: latexmk -pdf paper.tex)
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\usepackage[authoryear,round]{natbib}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\emergencystretch=1.5em
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.8}
+
+% ---- Fill in before submission ----
+\newcommand{\authorblock}{[Author names, affiliations and corresponding author's e-mail to be added]}
+
+\title{Testing ground-motion models for parametric earthquake catastrophe bonds in India: effects on trigger calibration, basis risk and retrofit value}
+\author{\authorblock}
+\date{Draft for supervisor review --- December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Parametric earthquake catastrophe bonds pay when shaking passes an agreed level. That level is set with a ground-motion model, so an error in the model becomes an error in the bond. We test <<gt.candidates.crustal.list.length - 1>> published models for shallow crust, <<gt.candidates.slab.list.length>> for deep earthquakes and <<gt.candidates.stable.list.length>> for stable crust against <<gt.data.used>> strong-motion records and <<big(gt.data.intensities)>> felt reports from India and its neighbours, scoring each on earthquakes held out of its calibration. Two global models fit shallow earthquakes best. The Himalayan model of Sharma et al.\ (2009) ranks last: between M5 and M7 within 100 km, recorded peaks average <<pct(Math.exp(gt.sets.range.models.india.mean))>> of its predictions (95\% range <<pct(Math.exp(gt.sets.range.models.india.lo))>>--<<pct(Math.exp(gt.sets.range.models.india.hi))>>). We then design bonds for nine Indian cities with each set of models and score them under the best-tested set. A bond on recorded shaking that the published Indian models promise to trigger in 2\% of years does so in <<pct(gc.summary.india.pReal, 1)>>. Against simulated losses of 150 homes per city, triggers computed from magnitude, location and depth remove at most <<pct(bs.cases.base.avg.best_src.he)>> of the variance of a sponsor's loss; four strong-motion stations raise this to <<pct(bs.cases.base.avg.station.he)>>--<<pct(bs.cases.base.avg.best_all.he)>>. Designed with the wrong models, conventional triggers of the first kind add risk, while those that use recordings still remove <<pct(bs.cases.wrong.avg.nn.he)>>--<<pct(bs.cases.wrong.avg.best_all.he)>>. Against real earthquakes since 1990, calibrated probabilities pass at 1\% and 2\% a year and fail at 5\%. Strengthening concrete frames pays for itself only if it costs less than <<pct(rs.models.tested.find((q) => q.id === 'IMF').levels.high.breakEven[0.08][1], 1)>> of the building in Imphal and <<pct(Math.max(...rs.models.tested.filter((q) => q.id !== 'IMF').map((q) => q.levels.high.breakEven[0.08][1])), 1)>> elsewhere. Parametric cover for India needs tested ground-motion models and strong-motion stations in the insured cities.
+
+\medskip\noindent\textbf{Keywords:} catastrophe bonds; parametric insurance; basis risk; ground-motion models; seismic hazard; strong-motion networks; retrofit; India
+\end{abstract}
+
+\section{Introduction}
+A parametric catastrophe (cat) bond moves a sponsor's disaster risk to investors. If a measured index of the event, here the ground shaking at a city, passes an agreed level called the trigger, investors lose some or all of their principal and the sponsor receives it \citep{cummins2008}. No loss has to be surveyed, so such bonds can pay quickly. After the 2011 Tohoku earthquake, a US\$300 million bond with an index built from recorded peak accelerations was confirmed as a total loss within two months \citep{artemis2011}. After the 2017 Chiapas earthquake, Mexico's US\$150 million bond was confirmed to pay in full about five weeks after the event \citep{artemis2017}.
+
+The weak point of a parametric bond is the match between its index and the sponsor's real loss, known as basis risk. Studies of this mismatch compare trigger designs: magnitude in a box or circle \citep{franco2010}, recorded intensity at one or more stations \citep{goda2013,pucciano2017,goda2021}, and triggers shaped by statistical and machine-learning methods \citep{calvet2017}. Others price bonds from the simulated losses of a town's buildings \citep{mistry2022}. In general these studies measure basis risk with a hazard model that is taken as correct. In practice the hazard model is itself uncertain, and its most uncertain part is the ground-motion model, the formula that turns an earthquake's magnitude and distance into shaking. The formula is used to set the trigger level that will be reached with the promised annual probability and, in many designs, to compute the index as well. If it predicts too much shaking, the level is set too high and the bond pays too seldom. Nothing in the bond's documents shows this, because the same formula produced the promised probability.
+
+India is a place where this matters. Several ground-motion models have been published for its regions: for the Himalaya \citep{sharma2009}, the peninsula \citep{raghukanth2007}, the Indo-Burma subduction zone \citep{gupta2010}, the Shillong plateau \citep{nathshillong2012} and, more recently, the Himalaya again \citep{bajaj2019}. They were built from few records or from simulations, and later tests against Indian records often favour models from other regions \citep{nath2011,selvan2024}. Hazard maps of the country disagree by a factor of two or more (Section~\ref{sec:checks}). We know of no earthquake cat bond for India, but parametric cover for other hazards has been piloted in several of its states \citep{bansal2026}. We found no published study of a parametric earthquake cat bond for Indian cities, and we are not aware of a study for any country that first tests the ground-motion models against data and then follows their error through to what the bond delivers.
+
+This paper does both. Its contributions are:
+\begin{enumerate}
+\item A test of published ground-motion models for the three tectonic settings that matter to Indian cities (shallow active crust, deep earthquakes and the stable peninsula) against instrumental records and felt reports. Every score is computed on earthquakes held out of the calibration, and every interval comes from resampling whole earthquakes (Section~\ref{sec:models}).
+\item A measurement of what a wrong model does to a bond: its trigger level, real attachment probability, price and basis risk, for triggers that use recordings and triggers that do not, including machine-learned ones. We also estimate the best that any payout based on magnitude and location could achieve (Sections~\ref{sec:delivered} and~\ref{sec:basis}).
+\item A comparison of which uncertainty matters to which kind of trigger, and a test of the calibrated probabilities on 36 years of real earthquakes at 72 cities (Sections~\ref{sec:drivers} and~\ref{sec:checks}).
+\item A comparison of the bond with the alternative of strengthening the buildings (Section~\ref{sec:retrofit}).
+\end{enumerate}
+All data, code and results are public, together with a web application that runs the model in the browser on live earthquake data. The supplement gives every table behind the figures.
+
+\section{Data}
+\subsection{Earthquakes}
+The earthquake catalogue is the U.S.\ Geological Survey (USGS) ComCat catalogue \citep{usgs} for 5--40\textdegree N and 60--100\textdegree E: <<big(cc.events)>> earthquakes from August 1902 to 24 December 2026. Magnitudes of other types were converted to moment magnitude \textit{M}. For body-wave magnitudes we fitted an orthogonal regression to <<mw.fits.symmetric.n>> earthquakes of the region with both magnitudes ($M = <<num(mw.used.slope, 3)>>\,m_b + <<num(mw.used.intercept, 3)>>$); surface-wave magnitudes follow \citet{scordilis2006}. Foreshocks and aftershocks were removed with the windows of \citet{gardner1974}, which leaves <<big(cc.mainshocks)>> mainshocks. We treat the catalogue as complete for $M \geq 5.5$ from 1975, $M \geq 6$ from 1950, $M \geq 6.5$ from 1925 and $M \geq 7$ from 1900, after checking that the yearly counts are steady over these periods.
+
+\subsection{Recorded and felt shaking}
+\begin{figure}[tbp]\centering
+\includegraphics{figures/map.pdf}
+\caption{Earthquakes used to test the ground-motion models, and the nine cities of the example bonds. Circle size grows with magnitude.}\label{fig:map}
+\end{figure}
+
+Peak ground accelerations (PGA) come from the station lists that USGS ShakeMap and the ShakeMap Atlas publish for each earthquake \citep{garcia2012}. We took every earthquake of $M \geq 4.5$ since 1960 between 6--38\textdegree N and 66--98\textdegree E and every instrument within 400 km of the rupture. Vertical channels were left out, the two horizontal channels combined as a geometric mean, and instruments within 1 km of each other merged. This gave <<gt.data.records>> records of <<gt.data.events>> earthquakes. Two screens were applied. <<gt.data.dead.length === 5 ? 'Five' : gt.data.dead.length>> records more than 100 times weaker than the lowest prediction were removed as dead channels. Networks that record only when shaking passes a threshold report the strong cases and are silent about the weak ones, which biases a comparison at long distance. Records of such networks were therefore kept only where the expected shaking was at least <<num(gt.data.threshold, 3)>> g. This left <<gt.data.used>> records of <<gt.data.usedEvents>> earthquakes between <<gt.data.span[0]>> and <<gt.data.span[1]>> (Figure~\ref{fig:map}). Records were corrected to rock with a shear-wave velocity of 760 m/s using the site term of \citet{boore2014} and ShakeMap's estimate of site velocity, which is based on topographic slope \citep{wald2007}. The style of faulting comes from USGS moment tensors.
+
+The second body of evidence is felt intensity. The same source lists intensities assigned by experts from damage reports and intensities from the public ``Did You Feel It?'' questionnaire. We use <<big(gt.data.intensities)>> values of <<gt.data.intensityEvents>> earthquakes of $M \geq 5$. To compare them with a model we convert its PGA to intensity with the relation of \citet{worden2012}.
+
+\subsection{Buildings}
+Building stock and damage come from the Global Earthquake Model (GEM) Foundation: the exposure model for India \citep{yepes2026,yepes2023} and the global vulnerability model \citep{nafeh2025}. We use the <<gem.classes.length>> largest residential classes, which hold <<pct(gem.classes.reduce((a, c) => a + c.costShare, 0))>> of the replacement value of India's homes; more than half of that is concrete frames with brick infill. Each class has curves for the average damage to the structure, the non-structural parts and the contents, and for deaths, as functions of PGA or of the spectral acceleration at 0.3, 0.6 or 1.0 s. We assume that structure and non-structural parts each make up half of a building's value and vary this share in the tests.
+
+\section{Methods}
+\subsection{Testing the ground-motion models}\label{sec:testing}
+<<gt.candidates.crustal.list.length - 1>> models for shallow crust, <<gt.candidates.slab.list.length>> for earthquakes inside a subducting plate and <<gt.candidates.stable.list.length>> for stable crust were evaluated at every record and felt report with the OpenQuake engine \citep{pagani2014}. They include every model for an Indian region that the engine contains, the models most used in national hazard maps, and those that did well in earlier Indian tests. Earthquakes north of 26\textdegree N, east of 89\textdegree E or west of 67.5\textdegree E are treated as active crust down to 50 km and as in-slab events below; the rest belongs to the peninsula.
+
+For record $i$ of earthquake $e$, the residual is $\delta_{i} = \ln y_i - \mu_i$, where $y_i$ is the recorded PGA on rock and $\mu_i$ the model's median. A negative mean residual means that the model predicts too much shaking. Models are ranked by the average surprise per record of \citet{scherbaum2009},
+\begin{equation}
+\mathrm{LLH} = -\frac{1}{N}\sum_{i=1}^{N} \log_2 \varphi\!\left(\ln y_i;\ \mu_i,\ \sigma_{-e(i)}\right), \label{eq:llh}
+\end{equation}
+where $\varphi$ is the normal density. Lower is better, and a model that scores one bit less gives the data twice the likelihood per record. We depart from the usual form in one way. The spread $\sigma_{-e(i)}$ is estimated from all earthquakes except the one that produced record $i$, so every earthquake is predicted from the others and models are judged on their medians and not on their published spread. Refitted versions of a model have their coefficients estimated in the same way, by mixed-effects regression \citep{abrahamson1992} on the other earthquakes. Ranking uses $M \geq 5$ and distances up to 300 km.
+
+Records of one earthquake share its source and are not independent. All 95\% intervals therefore resample whole earthquakes with replacement. We also checked whether the best model could have won by luck, by choosing the winner on all earthquakes but one, scoring it on the one left out, and repeating this for each earthquake.
+
+The models are grouped into three sets (Table~\ref{tab:sets}). The \emph{best-tested set} takes the model with the best evidence in each setting. The \emph{published Indian set} takes the models of \citet{sharma2009} and \citet{raghukanth2007}, the choice a designer looking for local models could make. The \emph{second set} takes well-founded alternatives from other model families \citep{boore2014,abrahamson2016,somerville2009}, and shows how far two reasonable choices differ.
+
+\begin{table}[tbp]\centering\small
+\caption{The three sets of ground-motion models.}\label{tab:sets}
+<<T('sets', { note: false, wrap: { 0: '28mm', 1: '38mm', 2: '44mm', 3: '36mm' } })>>
+\end{table}
+
+\subsection{Hazard model}\label{sec:hazard}
+Mainshocks of $M \geq 5.5$ follow a Gutenberg--Richter law truncated at $M_{\max}$ of 8.6 for active crust, 8.0 for deep earthquakes and 7.8 for the peninsula. Its slope and rate are fitted by maximum likelihood with unequal observation periods \citep{weichert1980}: $b = <<num(cc.fit.b)>> \pm <<num(cc.fit.se)>>$ and <<num(cc.fit.rate, 1)>> mainshocks a year in the whole region. Fitting from $M5$ instead gives $b = <<num(cc.scan[0].b)>>$ and only <<num(cc.scan[0].rateM7 / cc.seen.find((q) => q.m === 7).observed, 2)>> of the observed rate of $M \geq 7$, which would understate the earthquakes that matter most to a bond.
+
+Rates are spread over the region on a 0.2\textdegree{} grid by smoothing past epicentres \citep{frankel1995}, separately above and below 50 km depth. The kernel width adapts to the local density of earthquakes \citep{helmstetter2007}: it is the distance to the fourth-nearest epicentre, between 20 and 120 km. The map averages two versions, one from $M \geq 5$ since 1975 and one from $M \geq 5.5$ weighted by the length of the complete period, and 5\% of the rate is spread evenly. We chose this map by building <<cc.maps.length>> candidates from the earthquakes known in 1990, 2000 and 2010 and scoring each on the earthquakes that followed (supplement).
+
+Many catalogue depths are default values such as 10 or 33 km. We therefore take the depth of shallow earthquakes from measured values only, averaged over 300 km around each point. This gives depths of 15 to 31 km under the nine cities. Each source then takes three depths around that value. Distances are measured to a rupture whose length and width follow \citet{wells1994}, averaged over strike.
+
+\subsection{Index, trigger and price}
+We structure nine hypothetical bonds, one for each of nine cities: Delhi, Guwahati, Imphal, Gangtok, Dehradun, Srinagar, Patna, Ahmedabad and Mumbai. The index $I$ is the PGA on rock at the city centre. It is either \emph{modelled}, computed with the formula written into the contract from the reported magnitude, location and depth, or \emph{recorded} by a station. A bond pays the share
+\begin{equation}
+P = \min\!\left(1,\ \max\!\left(0,\ \frac{I-A}{E-A}\right)\right) \label{eq:payout}
+\end{equation}
+of its principal, where the attachment level $A$ is set to be passed with a probability of 2\% a year and the exhaustion level $E$ with 0.5\%. In the priced bonds $A$ is never set below 0.05 g, because the building curves start there. The modelled index carries a lognormal error with a standard deviation of 0.25 that stands for later revisions of magnitude and location. The recorded index carries the full variability of the ground-motion model.
+
+Expected loss is the integral of the payout over all sources, magnitudes and distances. The spread over the risk-free rate is three times the expected loss, the average for new bonds in 2025; it was 3.7 in 2024 and 2.4 in the first part of 2026 \citep{artemis2026}. A spread proportional to expected loss is among the more accurate pricing rules for cat bonds \citep{galeotti2013}. No result about triggers, basis risk or probabilities depends on the multiple.
+
+\subsection{Simulated losses and basis risk}\label{sec:simulation}
+For each city we place 150 homes of equal value at random within 10 km of the centre, with classes drawn from the GEM exposure model and ground conditions assumed to be 30\% rock, 45\% stiff soil and 25\% soft soil. A simulated history has 20,000 years of earthquakes drawn from the hazard model. Every earthquake gets one between-event term and a spatially correlated field of within-event terms \citep{jayaram2009}, correlated between periods \citep{baker2008}. The field gives the shaking at each home and at each strong-motion station, so stations and buildings see the same earthquake. The calculation agent sees less: magnitude with an error of 0.1, each epicentre coordinate and the depth with an error of 5 km, and the station records.
+
+The sponsor wants to cover the layer of loss between the 1-in-50-year and the 1-in-200-year level. We compare eleven triggers:
+\begin{itemize}
+\item from magnitude, location and depth alone: the magnitude of an earthquake within a circle, with the radius chosen from six between 25 and 200 km; the PGA at the city centre computed with the contract's model; the portfolio loss computed from the median shaking of that model;
+\item with four stations in the city: the average recorded PGA; a regression of loss on station records, magnitude, distance and depth; boosted trees, a random forest and a neural network \citep{pedregosa2011} trained on the same inputs; and the portfolio loss computed from a shaking map that blends the records with the contract's model, as ShakeMap does;
+\item two payouts of no fixed form, learned by boosted trees directly from the simulated layer losses, one from magnitude, distance and depth alone and one from all inputs. The average layer loss given the inputs is the payout with the smallest possible error variance, so these two estimate the best that any design can do with the same information.
+\end{itemize}
+Trigger levels, circle radius and learned models are fixed on one simulated history and scored on another. The score is hedge effectiveness \citep{cummins2004},
+\begin{equation}
+\mathit{HE} = 1 - \frac{\mathrm{Var}(L-P)}{\mathrm{Var}(L)}, \label{eq:he}
+\end{equation}
+the share of the variance of the annual layer loss $L$ that the payouts $P$ remove. A value of 1 is a perfect hedge, 0 is no hedge, and below 0 the bond adds risk.
+
+To see what a wrong model does, the design history is simulated with the published Indian set or the second set, and the scoring history with the best-tested set. The errors enter in two ways that we keep apart: only the trigger inherits the wrong model (the sponsor knows its own loss levels), or the trigger and the layer both do. Every main case is repeated with five random seeds.
+
+\subsection{Uncertainty and tests}
+Two logic trees with <<big(lt.branches[0])>> branches each vary the assumptions while the contract terms stay fixed: one for the spread of modelled-index bonds, one for the real attachment probability of recorded-index bonds. The second tree also varies the ground-motion model, with weights proportional to $2^{-\mathrm{LLH}}$ \citep{scherbaum2009}: <<num(gt.weights.tested)>> for the best-tested set, <<num(gt.weights.alt)>> for the second and <<num(gt.weights.india)>> for the published Indian set. In the first tree the ground-motion model is part of the contract and so is not uncertain.
+
+We also test the probabilities against real earthquakes. At the start of 1990, 2000 and 2010 the model is rebuilt from the earthquakes known by then, and for <<tc.cities>> cities it sets the levels that the modelled index should pass with a probability of 5\%, 2\% and 1\% a year. We then count how often the earthquakes that followed passed them. One earthquake can reach many cities, so the range that chance allows comes from <<big(tc.sims)>> simulated histories of the same length and not from a binomial formula.
+
+After a large earthquake the chance of another payout rises for months. We fitted the epidemic-type aftershock sequence (ETAS) model \citep{ogata1988,ogata1998} to <<big(et.data.nTrain)>> earthquakes from 1975 to 2015 and compared its forecasts for the <<et.data.nTest>> earthquakes from 2016 on with the generic model of \citet{reasenberg1989}, using the number test \citep{zechar2010} and the information gain per earthquake \citep{rhoades2011}. The better model reprices the bonds after an earthquake.
+
+\subsection{Retrofit}
+The alternative to insuring a loss is to prevent it. The GEM vulnerability model gives curves for infilled concrete frames designed to low, moderate and high ductility. We take the move from low to high ductility as the benefit of a full retrofit and integrate the curves over the hazard. The \emph{break-even cost} is the present value, over 50 years at 8\%, of the damage avoided, with or without the deaths avoided. Deaths are valued at US\$420,000, the average value of a statistical life in lower-middle-income countries \citep{viscusi2017}. A retrofit that costs more than this share of the building's value does not pay for itself.
+
+\section{Results}
+\subsection{Which models fit}\label{sec:models}
+\begin{figure}[tbp]\centering
+\includegraphics[width=\textwidth]{figures/ranking.pdf}
+\caption{Held-out score of <<gt.candidates.crustal.list.length - 1>> published models for shallow crust, as the difference from Abrahamson et al.\ (2014). Further right is worse. Instruments: <<gt.candidates.crustal.n>> records of <<gt.candidates.crustal.events>> earthquakes. Felt reports: <<gt.candidates.crustal.nFelt>> places, <<gt.candidates.crustal.eventsFelt>> earthquakes. Bars are 95\% ranges from resampling whole earthquakes.}\label{fig:ranking}
+\end{figure}
+
+\paragraph{Shallow crust.} The models of \citet{chiou2014} and \citet{ask2014} score best and cannot be told apart (Figure~\ref{fig:ranking}). We use the second, because it does better for the earthquakes that move a bond ($M$5--7 within 100 km, a score of <<num(gt.candidates.crustal.list.find((q) => q.name === 'Abrahamson et al. 2014').range)>> against <<num(gt.candidates.crustal.list.find((q) => q.name === 'Chiou & Youngs 2014').range)>>) and on felt reports. Choosing the winner on all earthquakes but one and scoring it on the one left out gives <<num(gt.candidates.crustal.nested.score)>> instead of <<num(gt.candidates.crustal.list[0].loeo)>>, so little of the lead is luck. The Shillong model of \citet{nathshillong2012} is fourth and unbiased on felt reports. The model of \citet{sharma2009} is last on both kinds of evidence. In the range where it was meant to be used, $M$5--7 within 100 km, records average <<pct(Math.exp(gt.sets.range.models.india.mean))>> of its predictions [<<pct(Math.exp(gt.sets.range.models.india.lo))>>, <<pct(Math.exp(gt.sets.range.models.india.hi))>>] when it is applied for reverse faulting throughout, and <<pct(Math.exp(gt.sets.range.models.indiaMech.mean))>> with its term for the style of faulting (Table~\ref{tab:settings}). Leaving out any one earthquake moves the mean residual only between <<num(gt.headline.dropOne.india[0])>> and <<num(gt.headline.dropOne.india[1])>>. The best-tested set over-predicts slightly there (<<pct(Math.exp(gt.sets.range.models.tested.mean))>>). Refitting the Indian model to the regional records improves it but leaves it behind the unchanged model of \citet{ask2014}, and adding a regional offset or attenuation term to the latter makes held-out predictions no better. With the open records available now, a tested global model is a better choice than a local refit.
+
+\begin{table}[tbp]\centering
+\caption{Average residual of the three model sets. Negative means that the models predict more shaking than was recorded or felt. Brackets are 95\% ranges from resampling whole earthquakes; in the lower half every earthquake counts equally.}\label{tab:settings}
+<<T('settings', { note: false })>>
+\end{table}
+
+\begin{figure}[tbp]\centering
+\includegraphics[width=\textwidth]{figures/resid.pdf}
+\caption{Residuals of shallow earthquakes against distance for two model sets. Dots are records; bars are averages with 95\% ranges from resampling whole earthquakes.}\label{fig:resid}
+\end{figure}
+
+\paragraph{Deep earthquakes.} \citet{parker2022} scores best on the <<gt.candidates.slab.n>> usable records of <<gt.candidates.slab.events>> earthquakes deeper than 50 km. The evidence is mixed, however: its lead over \citet{atkinsonboore2003} is within chance, it under-predicts recorded shaking on average (Table~\ref{tab:settings}), and felt reports favour the stronger predictions of \citet{abrahamson2016}, which is in the second set.
+
+\paragraph{Peninsula.} Only one peninsular earthquake in the data was recorded by instruments, the 2001 Bhuj earthquake, so we rank the models on felt reports within 100 km and use Bhuj as a check. \citet{raghukanth2007} matches Bhuj but predicts intensities that are <<num(Math.abs(gt.intensity.stableI.models.india.mean), 1)>> units too high near smaller earthquakes. Several models for other stable regions do better. Our choice, \citet{atkinsonadams2013}, is unbiased on both kinds of evidence.
+
+These results do not say that Indian models are wrong as a class, since the Shillong model does well. They say that a model's region of origin does not predict its performance, and that a test is needed.
+
+\subsection{What a wrong model does to a bond}\label{sec:delivered}
+\begin{figure}[tbp]\centering
+\includegraphics[width=\textwidth]{figures/delivered.pdf}
+\caption{Real chance of a payout, under the best-tested models, of bonds on recorded shaking that were set for 2\% a year with another model set.}\label{fig:delivered}
+\end{figure}
+
+For a \emph{modelled} index the formula is written into the contract. The same formula sets the level and settles the bond, so an error in it largely cancels from the attachment probability, although the index then follows the real loss less closely. For a \emph{recorded} index nothing cancels: the level comes from the model and the reading from the ground. Trigger levels set with the published Indian models average <<num(gc.summary.india.levelRatioRecorded, 1)>> times those of the best-tested set. If the best-tested set is right, bonds promised to attach in 2\% of years attach in <<pct(gc.summary.india.pReal, 1)>> (Figure~\ref{fig:delivered}), and in the mountain-side cities of Guwahati, Gangtok, Dehradun and Srinagar in <<pct(Math.min(...gc.rows.filter((r) => ['GAU', 'GTK', 'DDN', 'SXR'].includes(r.id)).map((r) => r.recorded.india.pReal)), 1)>>--<<pct(Math.max(...gc.rows.filter((r) => ['GAU', 'GTK', 'DDN', 'SXR'].includes(r.id)).map((r) => r.recorded.india.pReal)), 1)>>. The sponsor still pays for 2\%: a price meant to be three times the expected loss becomes <<num(gc.rows.find((r) => r.id === 'IMF').recorded.india.multiple, 1)>> times in Imphal and <<num(gc.rows.find((r) => r.id === 'DDN').recorded.india.multiple, 1)>> times in Dehradun. The second set errs the other way: its levels are lower and its bonds attach in <<pct(gc.summary.alt.pReal, 1)>> of years.
+
+\begin{table}[tbp]\centering
+\caption{The nine modelled-index bonds, designed and priced with each model set. A trigger never attaches below 0.05 g, so bonds shown at 0.050 g attach less often than 2\% a year. Spreads are long-run values in basis points, without aftershock effects; the last row weights the bonds by size.}\label{tab:book}
+<<T('book', { note: false })>>
+\end{table}
+
+Table~\ref{tab:book} shows the priced bonds. In seven of the nine cities the 2\% level is so low that the 0.05 g floor applies, and in Delhi, Patna, Ahmedabad and Mumbai a bond on this index would attach less than once in 500 years. Parametric cover of moderate cost and moderate frequency is therefore a product for Himalayan and north-eastern cities; for the large cities of the plains and the peninsula the earthquake risk lies in rarer events than a cat bond usually covers.
+
+\subsection{Basis risk}\label{sec:basis}
+\begin{table}[tbp]\centering
+\caption{What each trigger is worth. Columns 2--5: share of the variance of the sponsor's annual layer loss that the payouts remove, by the models used in the design; average of nine cities and <<bs.cases.base.seeds>> random seeds. The last two columns refer to the right model: share of loss years without a payout, and of payout years without a loss.}\label{tab:triggers}
+<<T('triggers', { note: false, wrap: { 0: '46mm' } })>>
+\end{table}
+
+\begin{figure}[tbp]\centering
+\includegraphics[width=\textwidth]{figures/hedge.pdf}
+\caption{Share of loss variance removed by nine of the triggers of Table~\ref{tab:triggers}, by the models used in the design. Values left of the line mean that the bond adds risk.}\label{fig:hedge}
+\end{figure}
+
+\paragraph{With the right model.} Triggers without recordings remove little to moderate variance (Table~\ref{tab:triggers}, Figure~\ref{fig:hedge}). A magnitude in a circle removes <<pct(bs.cases.base.avg.box.he)>>. The modelled loss, which uses everything the contract's model knows about the portfolio, removes <<pct(bs.cases.base.avg.model.he)>>. The learned payout shows the ceiling for such designs at <<pct(bs.cases.base.avg.best_src.he)>>. What is missing is the part of the shaking that differs from the median, and only instruments supply it. The average of four stations removes <<pct(bs.cases.base.avg.station.he)>>, and one station already <<pct(bs.cases.n1.avg.station.he)>>. The tree models reach <<pct(bs.cases.base.avg.rf.he)>>, and a shaking map that blends the records with a ground-motion model reaches almost the same (<<pct(bs.cases.base.avg.shakemap.he)>>). Their gain over the map comes from the quiet cities of Delhi, Patna and Mumbai; in the active cities it is nil. All of them are close to the ceiling for this information, <<pct(bs.cases.base.avg.best_all.he)>>. Once the recordings are there, the statistical method matters less than the recordings.
+
+\paragraph{With a wrong model.} When trigger and layer are both designed with the published Indian models, every conventional trigger without recordings adds risk: the average is <<pct(bs.cases.wrong.avg.model.he)>> for the modelled loss and <<pct(bs.cases.wrong.avg.point.he)>> for the modelled PGA. The averages are pulled down by the quiet cities, but the median city is also negative (<<pct(median(cityHe(bs, 'wrong', 'model')))>> and <<pct(median(cityHe(bs, 'wrong', 'point')))>>). The reason is timing and size together: the layer now sits above most real losses, while the modelled index still pays in 2\% of years, so <<pct(bs.cases.wrong.avg.point.falseShare)>> of payout years have no layer loss. Even with the hedge ratio that turns out best in hindsight, these two triggers would remove only <<pct(hindsight(bs, 'wrong', 'point'))>>--<<pct(hindsight(bs, 'wrong', 'model'))>>. Triggers that use recordings keep <<pct(bs.cases.wrong.avg.nn.he)>>--<<pct(bs.cases.wrong.avg.rf.he)>>, because the index and the loss both follow the real ground. They pay less often than promised, but at the right times. If the sponsor knows its loss levels and only the trigger inherits the error, the modelled loss removes <<pct(bs.cases.wrongtrig.avg.model.he)>> and the recorded triggers <<pct(bs.cases.wrongtrig.avg.nn.he)>>--<<pct(bs.cases.wrongtrig.avg.shakemap.he)>>; they now miss almost half of the loss years (<<pct(bs.cases.wrongtrig.avg.station.missShare)>> for the station average). The second set, a mild error, costs little.
+
+\paragraph{Station count, outages and other assumptions.} Eight stations instead of four raise the station average to <<pct(bs.cases.n8.avg.station.he)>>, and sixteen leave it at <<pct(bs.cases.n16.avg.station.he)>>. If each station fails one time in four, the station average still removes <<pct(bs.cases.outage.avg.station.he)>>. Shaking that is correlated over 8.5 km instead of 40.7 km changes the recorded triggers by less than <<Math.ceil(Math.max(...['station', 'ml', 'shakemap'].map((k) => Math.abs(bs.cases.patchy.avg[k].he - bs.cases.base.avg[k].he))) * 100)>> point<<Math.ceil(Math.max(...['station', 'ml', 'shakemap'].map((k) => Math.abs(bs.cases.patchy.avg[k].he - bs.cases.base.avg[k].he))) * 100) === 1 ? '' : 's'>>. Moving the layer to 1-in-100 to 1-in-500 years lowers the modelled loss to <<pct(bs.cases.remote.avg.model.he)>> and leaves the shaking map at <<pct(bs.cases.remote.avg.shakemap.he)>> (supplement).
+
+\subsection{Which uncertainty matters}\label{sec:drivers}
+\begin{figure}[tbp]\centering
+\includegraphics[width=\textwidth]{figures/drivers.pdf}
+\caption{First-order share of variance explained by each assumption in the two logic trees. Left: spread of the nine modelled-index bonds. Right: attachment probability of recorded-index bonds.}\label{fig:drivers}
+\end{figure}
+
+The two kinds of trigger are exposed to different things (Figure~\ref{fig:drivers}). For the modelled index, the depth assigned to shallow earthquakes explains <<pct(lt.modelled.variance.find((v) => /Depth/.test(v.name)).share)>> of the variance of the spread and the $b$-value <<pct(lt.modelled.variance.find((v) => v.name === 'b-value').share)>>. The spread of the whole book is <<bp(lt.modelled.book.base)>> basis points as issued; the tree gives a mean of <<bp(lt.modelled.book.mean)>> with 90\% of the weight between <<bp(lt.modelled.book.p5)>> and <<bp(lt.modelled.book.p95)>>. For the recorded index, the ground-motion model explains <<pct(lt.recorded.variance.find((v) => /Ground/.test(v.name)).share)>> of the variance. A bond set for 2\% with the best-tested set has a real attachment probability of <<pct(lt.recorded.book.mean, 1)>> on average over the tree, with 90\% of the weight between <<pct(lt.recorded.book.p5, 1)>> and <<pct(lt.recorded.book.p95, 1)>>. Better depth estimates would therefore narrow the price of the first kind of bond, and more strong-motion records that of the second.
+
+\subsection{Checks against real earthquakes and published maps}\label{sec:checks}
+\begin{figure}[tbp]\centering
+\includegraphics[width=\textwidth]{figures/attach.pdf}
+\caption{How often real earthquakes from 1990 to 2026 passed levels set beforehand at <<tc.cities>> Indian cities, relative to what the model expects. Bars are the 95\% range over <<big(tc.sims)>> simulated histories.}\label{fig:attach}
+\end{figure}
+
+\paragraph{Attachment probabilities.} Levels set for 1\% a year were passed <<tc.models.tested.pooled[2].observed>> times where the model expects <<num(tc.models.tested.pooled[2].simMean, 0)>>, and levels set for 2\% <<tc.models.tested.pooled[1].observed>> times where it expects <<num(tc.models.tested.pooled[1].simMean, 0)>>; both are within the range that chance allows (Figure~\ref{fig:attach}). At 5\% the count is <<tc.models.tested.pooled[0].observed>> against <<num(tc.models.tested.pooled[0].simMean, 0)>>, below the range of <<tc.models.tested.pooled[0].lo>>--<<tc.models.tested.pooled[0].hi>>. The whole shortfall lies in earthquakes of $M$5.5--6.5, which passed the 5\% levels <<tc.models.tested.why.magnitude.slice(0, 2).reduce((a, q) => a + q.seen, 0)>> times where <<num(tc.models.tested.why.magnitude.slice(0, 2).reduce((a, q) => a + q.expected, 0), 0)>> were expected; above $M$6.5 the counts agree (<<tc.models.tested.why.magnitude.slice(2).reduce((a, q) => a + q.seen, 0)>> and <<num(tc.models.tested.why.magnitude.slice(2).reduce((a, q) => a + q.expected, 0), 0)>>). It is not explained by the number of earthquakes, since <<cc.maps.find((q) => /chosen/.test(q.name)).near200[0]>> of $M \geq 5.5$ occurred within 200 km of the cities and <<cc.maps.find((q) => /chosen/.test(q.name)).near200[1]>> were expected, and only in small part by focal depth: with the model's depths instead of the catalogue's the count is <<tc.models.tested.why.modelDepth[0]>>. The published Indian set does no better (<<tc.models.india.pooled[0].observed>> against <<num(tc.models.india.pooled[0].simMean, 0)>>). The model thus overstates how often moderate earthquakes shake a city, and its probabilities should not be used for frequent layers. For the rarer layers of a cat bond, which larger earthquakes dominate, the test finds no error.
+
+\paragraph{Published hazard.} Our PGA with a 10\% chance in 50 years is <<num(hb.ratios.testedToNT.ratio)>> times the values of \citet{nath2012} on average, <<num(hb.ratios.testedToGshap.ratio)>> times those of the Global Seismic Hazard Assessment Program \citep{bhatia1999} and close to half the zone factor of the Indian code \citep{bis2016} (<<num(hb.ratios.testedToCode.ratio)>> times, though single cities range from <<num(hb.ratios.testedToCode.min, 1)>> to <<num(hb.ratios.testedToCode.max, 1)>>). The two published studies differ from each other by a factor of <<num(hb.ratios.ntToGshap.ratio, 1)>>. Our earthquake rates agree with those of \citet{nath2012}, so the difference comes from the ground-motion models. Under the best-tested set, earthquakes since 1975 would have exceeded the 1-in-<<tc.maps.levels[0].returnPeriod>>-year levels of that map in <<num(tc.maps.levels[0].published_tested, 0)>> city-years, against the <<num(tc.maps.levels[0].promised, 0)>> that such levels imply.
+
+\paragraph{After a large earthquake.} ETAS forecasts the <<et.data.nTest>> later earthquakes better than the other models: it expects <<big(et.test.etas.expected)>> and gains <<ci({ mean: et.compared.etas_rj.gain, ...et.compared.etas_rj })>> nats per earthquake over the generic aftershock model, which expects too many and fails the number test (supplement). We replayed seven past sequences with bonds issued one week before each from the data known then. The 2005 Kashmir, 2011 Sikkim and 2016 Manipur earthquakes would have triggered the Srinagar, Gangtok and Imphal bonds. The 2015 Gorkha earthquake reached <<num(bt.replays.find((q) => q.id === 'gorkha').results['tested-etas'].find((q) => q.id === 'PAT').index)>> times the attachment level at Patna, and with ETAS its price barely moves. The replay cannot be compared with market prices, because no such bond has traded.
+
+\subsection{Strengthening the buildings instead}\label{sec:retrofit}
+\begin{figure}[tbp]\centering
+\includegraphics[width=\textwidth]{figures/retro.pdf}
+\caption{The most that a retrofit of concrete-frame homes may cost, as a share of the building's replacement value, and still pay for itself over 50 years at a discount rate of 8\%.}\label{fig:retro}
+\end{figure}
+
+Counting damage only, the benefits of a full retrofit repay at most <<pct(rs.models.tested.find((q) => q.id === 'IMF').levels.high.breakEven[0.08][0], 1)>> of the building's value in Imphal and at most <<pct(Math.max(...rs.models.tested.filter((q) => q.id !== 'IMF').map((q) => q.levels.high.breakEven[0.08][0])), 1)>> in the other cities; counting the deaths avoided raises this to <<pct(rs.models.tested.find((q) => q.id === 'IMF').levels.high.breakEven[0.08][1], 1)>> and <<pct(Math.max(...rs.models.tested.filter((q) => q.id !== 'IMF').map((q) => q.levels.high.breakEven[0.08][1])), 1)>> (Figure~\ref{fig:retro}). Of the <<rs.cells.n>> combinations of height, ground and city, <<pct(rs.cells.livesOver5, 1)>> would repay more than 5\% of the building's value and none 15\%. Indian guidance for masonry buildings recommends retrofitting when repair and strengthening cost less than about 30\% of rebuilding \citep{bis2009}, which is far above these values. As a check on the level of these losses, GEM's national profile puts the average annual loss of Indian homes at 0.27\textperthousand{} of their value \citep{gemprofile2019}; ours for concrete frames run from <<num(Math.min(...rs.models.tested.map((q) => q.eal)) * 1000)>>\textperthousand{} in Mumbai to <<num(Math.max(...rs.models.tested.map((q) => q.eal)) * 1000)>>\textperthousand{} in Imphal. \citet{smyth2004} found that strengthening an apartment building in Istanbul, near a major active fault, paid for itself over all but the shortest horizons, so the answer depends on the place. For Indian cities, general retrofitting of ordinary homes cannot be justified by the average loss avoided. It should start with the weakest buildings on soft ground in the most active cities, and with buildings whose failure costs more than their own value. The published Indian models raise the break-even cost, to about twice the value in most cities.
+
+Retrofit and risk transfer also interact. If every concrete frame in the portfolio were strengthened, the expected loss of the same fixed layer would fall by <<pct(rs.bond.find((q) => q.id === 'IMF').layerCut.high)>> in Imphal and by <<pct(rs.bond.find((q) => q.id === 'GTK').layerCut.high)>>--<<pct(rs.bond.find((q) => q.id === 'DDN').layerCut.high)>> in the other Himalayan and north-eastern cities. A parametric bond would not reward this, because its payout does not depend on the buildings; a sponsor would have to buy a smaller or higher layer to collect the benefit.
+
+\section{Discussion}
+\paragraph{What it means for a bond on an Indian city.} Three design choices follow from the results. First, test the ground-motion model on regional records before setting a trigger. The difference between a tested and an untested model was a factor of about two in the real attachment probability, more than any other assumption we varied. Second, tie the index to recordings if the city has instruments, or pay for instruments if it has not. Four stations raise the hedge from about a half to about four fifths, and they protect the sponsor even when the model used in the design is wrong. Third, keep the statistics simple. A shaking map or an average of stations performs about as well as machine learning trained on 20,000 simulated years, and its settlement can be explained to an investor.
+
+\paragraph{Relation to earlier work.} Our ranking for shallow crust agrees with earlier Indian tests in finding that models from other regions can outperform local ones, though \citet{selvan2024}, with more accelerograms from a smaller region, favour \citet{zhao2006}, \citet{kanno2006} and \citet{bajaj2019}. The first is fifth in our list and the third could not be tested, because it is not available in the software we used. \citet{goda2013} found that triggers based on station intensity do at least as well as scenario-based triggers and that wrong assumptions about spatial correlation add error; we find the same ordering, a small effect of the correlation, and a much larger effect of the ground-motion model.
+
+\paragraph{Limits.} The records are few. The central comparison, $M$5--7 within 100 km, rests on <<gt.sets.range.n>> records of <<gt.sets.range.events>> earthquakes, and the choice for the peninsula mostly on felt reports. The Indian national network holds more accelerograms than the open sources we used, and they should be added. Site velocities were estimated from topography. Felt reports depend on who replies, although the expert values point the same way. The best-tested set is our reference and not the truth: the fail at 5\% a year shows that it still overstates weak shaking at the cities, and felt reports suggest that it understates deep earthquakes. The hazard model has no fault sources and no memory of past ruptures, and it under-predicts the number of earthquakes of $M \geq 7.5$ since 1900 (<<num((cc.seen.find((q) => q.m === 7.5).model * cc.seen.find((q) => q.m === 7.5).n) / cc.seen.find((q) => q.m === 7.5).observed, 0)>> expected, <<cc.seen.find((q) => q.m === 7.5).n>> seen). The effect of being above a dipping fault is ignored. The portfolio is synthetic. Class shares are national, soils are assumed, and business interruption, landslides and liquefaction are left out. Vulnerability curves describe average buildings and carry no uncertainty here, which makes every trigger look better than it would in practice. The retrofit curves assume that a strengthened building behaves like one designed to a higher standard. Prices are a multiple of the expected loss, since there is no Indian market to calibrate to.
+
+\section{Conclusions}
+\begin{enumerate}
+\item Published ground-motion models differ greatly in how well they fit earthquakes in and around India. Global models by \citet{chiou2014} and \citet{ask2014} fit shallow earthquakes best. The Himalayan model of \citet{sharma2009} predicts about <<factor(gt.sets.range.models.india.mean)>> times the recorded peaks for $M$5--7 within 100 km.
+\item Used to set the trigger of a bond on recorded shaking, the published Indian models would halve the chance of a payout, from the promised 2\% a year to about <<pct(gc.summary.india.pReal)>>, while the sponsor pays for 2\%.
+\item Triggers computed from magnitude, location and depth cannot remove more than about <<pct(bs.cases.base.avg.best_src.he)>> of the variance of a city's loss. Four strong-motion stations raise this to <<pct(bs.cases.base.avg.station.he)>>--<<pct(bs.cases.base.avg.best_all.he)>>, and only triggers with recordings survive a wrong model. Machine learning adds little to a good shaking map.
+\item Focal depth dominates the price uncertainty of bonds on a modelled index; the ground-motion model dominates that of bonds on a recorded one. On real earthquakes the calibrated probabilities pass at 1\% and 2\% a year but fail at 5\%.
+\item Strengthening ordinary concrete-frame homes repays at most a few per cent of their value, and in most cities less than one per cent.
+\end{enumerate}
+
+\section*{Data and code availability}
+The code, the input data, every result file and the tests are at \url{https://github.com/Kaustubh3124/quakebond-live}, and the application runs at \url{https://kaustubh3124.github.io/quakebond-live/}. Every number in this paper is inserted from the result files when the document is built. Earthquake data are from the USGS, and building data are from the GEM Foundation under a CC BY-NC-SA 4.0 licence.
+
+\section*{Use of AI tools}
+This project was carried out with an AI coding assistant, Claude Code (Anthropic). Working under the author's direction, it wrote the software, ran the analyses, searched for literature and drafted this text. The first version of the study contained errors in the analysis, which a later audit with the same tool found and corrected; the record is public (\url{https://kaustubh3124.github.io/quakebond-live/journey.html}). The author chose the subject and its extensions, is responsible for the content, and will list here, before submission, the parts that were checked or derived independently of the tool.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

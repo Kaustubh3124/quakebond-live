@@ -2,7 +2,6 @@
 import * as H from './hazard.js';
 import * as R from './risk.js';
 import { simulate } from './sim.js';
-import { laneSpread } from './pricing.js';
 import { esc, curveChart, scatterChart, multiChart, legendHtml } from './charts.js';
 import { TABLES, tableHtml, num } from './tables.js';
 import { drawFigures, load } from './article.js';
@@ -114,7 +113,7 @@ export function createLab(ctx) {
     const job = (designId += 1); let s = basisFor(eng, { lat, lon }, pa, pe);
     if (s.then) { $('dsOut').innerHTML = `<p class="muted">Simulating ${(2 * YEARS).toLocaleString()} years of earthquakes around ${esc(name)}…</p>`; try { s = await s; } catch (e) { $('dsOut').innerHTML = `<p class="down">The simulation failed (${esc(e.message || e)}).</p>`; return; } if (job !== designId) return; }
     const set = ctx.settings(), keys = Object.keys(R.TRIGGERS);
-    const price = (k) => { const v = s.res[k]; const sp = set.model === 'lane' ? laneSpread(v.pfl, v.pfl > 0 ? v.el / v.pfl : 0) : set.multiple * v.el; return { sp, coupon: set.rf + sp, prem: sp * notional }; };
+    const price = (k) => { const v = s.res[k]; const sp = set.multiple * v.el; return { sp, coupon: set.rf + sp, prem: sp * notional }; };
     const best = keys.reduce((a, k) => (s.res[k].he > s.res[a].he ? k : a), keys[0]);
     const rows = [
       ['Attaches → exhausts', (k) => `${fmtIdx(k, s.res[k].A)} → ${fmtIdx(k, s.res[k].E)}${k === 'box' ? `, ${s.res[k].radius} km` : ''}`],
@@ -129,7 +128,7 @@ export function createLab(ctx) {
       ${thin ? '<p class="small down">Few quakes reach this site, so these estimates are noisy.</p>' : ''}${weak ? `<p class="small down">Losses here are tiny: even a 1-in-${Math.round(1 / pe)}-year loss is ${pct(s.Le, 2)} of building value, so a bond at these probabilities would insure next to nothing.</p>` : ''}
       <div class="scroll"><table><thead><tr><th></th>${keys.map((k) => `<th class="n${k === best ? ' best' : ''}">${esc(R.TRIGGERS[k].name)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(([l, f]) => `<tr><td>${l}</td>${keys.map((k) => `<td class="n">${f(k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-      <p class="small muted">${s.events.toLocaleString()} quakes strong enough to matter in ${YEARS.toLocaleString()} test years. Spread from the ${set.model === 'lane' ? 'Lane (2000) model' : `${set.multiple}× expected-loss multiple`}, collateral yield ${pct(set.rf, 2)}. Prices are per dollar of layer; the loss layer runs from ${pct(s.La, 2)} to ${pct(s.Le, 2)} of building value.</p>
+      <p class="small muted">${s.events.toLocaleString()} quakes strong enough to matter in ${YEARS.toLocaleString()} test years. Spread: ${set.multiple}× expected loss, collateral yield ${pct(set.rf, 2)}. Prices are per dollar of layer; the loss layer runs from ${pct(s.La, 2)} to ${pct(s.Le, 2)} of building value.</p>
       <div class="btnrow"><button type="button" class="pri" id="dsAdd">Add to the live book (modelled-PGA trigger)</button></div>
       <p class="small muted">The live book values modelled-PGA triggers only, with a floor of 0.05 g; the other designs are priced here.</p>
       ${customList()}`;

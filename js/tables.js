@@ -22,6 +22,12 @@ export const TRIG = { box: 'Magnitude in a circle', point: 'Modelled PGA', model
 const MAIN = ['box', 'point', 'model', 'station', 'ml', 'shakemap'];
 const best = (cells, vals, hi = true) => { const b = hi ? Math.max(...vals) : Math.min(...vals); return cells.map((c, i) => (vals[i] === b ? `**${c}**` : c)); };
 
+// Trigger results by city: all values of `he` for one case and trigger, their median, and the average hedge effectiveness
+// with the hedge ratio that turns out best in hindsight (the squared correlation).
+export const cityHe = (bs, c, k) => Object.values(bs.cases[c].cities).map((q) => q.t[k].he).sort((a, b) => a - b);
+export const median = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+export const hindsight = (bs, c, k) => { const v = Object.values(bs.cases[c].cities).map((q) => q.t[k].corr ** 2); return v.reduce((a, b) => a + b, 0) / v.length; };
+
 export const TABLES = {
   // ---------- ground motion ----------
   crustal: ({ gt }) => { const c = gt.candidates.crustal; return {
@@ -39,11 +45,17 @@ export const TABLES = {
     head: ['Model', 'Bhuj 2001: bias', 'Felt ≤ 100 km: score', 'Minus Raghukanth & Iyengar', 'Felt ≤ 100 km: bias', 'Felt > 100 km: bias'],
     rows: c.list.map((q) => [clean(q.name), sgn(q.bhuj), num(q.felt.score), q.felt.minusRI ? sci(q.felt.minusRI) : 'reference', sci(q.felt.bias), sci(q.felt.far)]),
     note: `Bhuj 2001 is the only peninsular earthquake with instrumental records here (${c.n} records), so the models are ranked on felt reports within 100 km (${c.nFelt} places, ${c.eventsFelt} earthquakes) and the Bhuj residual (natural-log units) serves as a check. Beyond 100 km, ${c.nFar} places.` }; },
+  sets: () => ({
+    title: 'The three sets of ground-motion models', align: 'llll', head: ['Setting', 'Best-tested set', 'Second set', 'Published Indian set'],
+    rows: [['Shallow active crust', 'Abrahamson et al. (2014)', 'Boore et al. (2014), China and Turkey version', 'Sharma et al. (2009)'],
+      ['Deeper than 50 km', 'Parker et al. (2022), in-slab', 'Abrahamson et al. (2016), BC Hydro in-slab', 'Sharma et al. (2009)'],
+      ['Peninsula', 'Atkinson and Adams (2013), eastern Canada', 'Somerville et al. (2009), non-cratonic Australia', 'Raghukanth and Iyengar (2007)']],
+    note: 'Models without spectral accelerations borrow the spectral shape of the best-tested set.' }),
   settings: ({ gt }) => ({
     title: 'Average residual of the three model sets', align: 'lrrrrr',
     head: ['Where', 'Records', 'Quakes', 'Published Indian', 'Second set', 'Best-tested set'],
-    rows: [{ group: 'Instruments: ln(recorded) − ln(predicted)' }, ...Object.entries(gt.sets).map(([k, s]) => [{ range: 'Shallow, M5–7, within 100 km', near: 'Shallow, any size, within 100 km', far: 'Shallow, 100–400 km', slab: 'Deeper than 50 km', stable: 'Peninsula (Bhuj 2001)' }[k], s.n, s.events, ...['india', 'alt', 'tested'].map((m) => (s.events > 1 ? sci(s.models[m]) : sgn(s.models[m].mean)))]),
-      { group: 'Felt reports: observed − predicted intensity' }, ...['range', 'assigned', 'online', 'large', 'slabI', 'stableI'].map((k) => { const s = gt.intensity[k]; return [{ range: 'Shallow, M5–7, within 100 km', assigned: '   intensities assigned by experts', online: '   online reports', large: 'Shallow, M > 7, within 100 km', slabI: 'Deeper than 50 km', stableI: 'Peninsula, within 100 km' }[k], s.n, s.events, ...['india', 'alt', 'tested'].map((m) => sci(s.models[m]))]; })],
+    rows: [{ group: 'Instruments: ln(recorded) − ln(predicted)' }, ...Object.entries(gt.sets).map(([k, s]) => [{ range: 'Shallow, M5–7, ≤ 100 km', near: 'Shallow, all sizes, ≤ 100 km', far: 'Shallow, 100–400 km', slab: 'Deeper than 50 km', stable: 'Peninsula (Bhuj 2001)' }[k], s.n, s.events, ...['india', 'alt', 'tested'].map((m) => (s.events > 1 ? sci(s.models[m]) : sgn(s.models[m].mean)))]),
+      { group: 'Felt reports: observed − predicted intensity' }, ...['range', 'assigned', 'online', 'large', 'slabI', 'stableI'].map((k) => { const s = gt.intensity[k]; return [{ range: 'Shallow, M5–7, ≤ 100 km', assigned: '   assigned by experts', online: '   reported online', large: 'Shallow, M > 7, ≤ 100 km', slabI: 'Deeper than 50 km', stableI: 'Peninsula, ≤ 100 km' }[k], s.n, s.events, ...['india', 'alt', 'tested'].map((m) => sci(s.models[m]))]; })],
     note: 'Negative means the models predict more shaking than was recorded or felt. Brackets are 95% ranges from resampling whole earthquakes. For felt reports every earthquake counts equally.' }),
   refits: ({ gt }) => ({
     title: 'Does fitting a model to the regional records help?', align: 'lrrr',
@@ -174,13 +186,13 @@ export function tableHtml(t) {
   return `<div class="tbl scroll"><table><thead><tr>${t.head.map((h, i) => `<th${c(i)}>${htmlCell(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => (r.group ? `<tr class="grp"><td colspan="${k}">${htmlCell(r.group)}</td></tr>` : `<tr>${r.map((v, i) => `<td${c(i)}>${htmlCell(v)}</td>`).join('')}</tr>`)).join('')}</tbody></table></div>`;
 }
 // LaTeX: escape, then map the few symbols the tables use.
-const SYM = { '−': '$-$', '–': '--', '±': '$\\pm$', '≥': '$\\geq$', '≤': '$\\leq$', '×': '$\\times$', '→': '$\\to$', 'α': '$\\alpha$', 'ν': '$\\nu$', 'σ': '$\\sigma$', 'τ': '$\\tau$', 'φ': '$\\phi$', '‰': '\\textperthousand{}', '·': '$\\cdot$', '²': '\\textsuperscript{2}', '’': "'", ' ': '~' };
-export const texEscape = (s) => String(s).replace(/[&%$#_{}]/g, (c) => '\\' + c).replace(/[<>]/g, (c) => `$${c}$`).replace(/[−–±≥≤×→αντσφ‰·²’ ]/g, (c) => SYM[c]).replace(/\*\*(.+?)\*\*/g, '\\textbf{$1}');
+const SYM = { '−': '$-$', '–': '--', '±': '$\\pm$', '≥': '$\\geq$', '≤': '$\\leq$', '×': '$\\times$', '→': '$\\to$', 'α': '$\\alpha$', 'ν': '$\\nu$', 'σ': '$\\sigma$', 'τ': '$\\tau$', 'φ': '$\\phi$', '‰': '\\textperthousand{}', '·': '$\\cdot$', '²': '\\textsuperscript{2}', '’': "'", '\u00a0': '~' };
+export const texEscape = (s) => String(s).replace(/[&%$#_{}]/g, (c) => '\\' + c).replace(/[<>]/g, (c) => `$${c}$`).replace(/^ +/, '\\hspace*{1em}').replace(/[−–±≥≤×→αντσφ‰·²’\u00a0]/g, (c) => SYM[c]).replace(/\*\*(.+?)\*\*/g, '\\textbf{$1}');
 export function tableTex(t, { size = '\\footnotesize', wrap = {} } = {}) {
   const k = t.head.length, spec = [...t.align].map((a, i) => (wrap[i] ? `>{\\raggedright\\arraybackslash}p{${wrap[i]}}` : a)).join('');
   const head = t.head.map((h, i) => (t.align[i] === 'r' && h.length > 12 ? `\\multicolumn{1}{r}{\\shortstack[r]{${split(h).map(texEscape).join(' \\\\ ')}}}` : texEscape(h))).join(' & ');
-  const body = t.rows.map((r, i) => (r.group ? `${i ? '\\addlinespace\n' : ''}\\multicolumn{${k}}{l}{\\emph{${texEscape(r.group)}}} \\\\` : r.map((v) => texEscape(String(v).replace(/^ +/, '  '))).join(' & ') + ' \\\\')).join('\n');
-  return `{${size}\n\\begin{tabular}{@{}${spec}@{}}\n\\toprule\n${head} \\\\\n\\midrule\n${body}\n\\bottomrule\n\\end{tabular}}`;
+  const body = t.rows.map((r, i) => (r.group ? `${i ? '\\addlinespace\n' : ''}\\multicolumn{${k}}{l}{\\emph{${texEscape(r.group)}}} \\\\` : r.map(texEscape).join(' & ') + ' \\\\')).join('\n');
+  return `{${size}\\setlength{\\tabcolsep}{3.5pt}\n\\begin{tabular}{@{}${spec}@{}}\n\\toprule\n${head} \\\\\n\\midrule\n${body}\n\\bottomrule\n\\end{tabular}}`;
 }
 // Break a long column heading into lines of roughly equal length.
 function split(h, max = 13) { const out = []; for (const w of h.split(' ')) { if (out.length && (out[out.length - 1] + ' ' + w).length <= max) out[out.length - 1] += ' ' + w; else out.push(w); } return out; }

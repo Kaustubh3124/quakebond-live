@@ -14,7 +14,7 @@ test('payout statistics are bounded, monotone and equal a numerical average', ()
   let f = 0, w = 0; for (let z = -6; z <= 6; z += 0.001) { const p = Math.exp(-z * z / 2), x = 0.15 * Math.exp(0.25 * z); f += p * H.clamp01((x - 0.1) / 0.1); w += p; } near(mid.f, f / w, 1e-3);
 });
 
-test('Lane (2000) spread for a 1% first loss and 50% severity is about 5.1%', () => near(Pr.laneSpread(0.01, 0.5), 0.0511, 0.001));
+test('the spread is the chosen multiple of the expected loss', () => { const { bond, terms } = bondOf(E, 'IMF'); near(terms.spread, 3 * terms.bg.f, 1e-9); assert.ok(bond.pa === 0.02); });
 
 test('triggers attach at 2% a year unless the 0.05 g floor decides', () => {
   for (const { bond, terms: T } of E.book) { assert.ok(T.A >= 0.05 && T.E > T.A && T.E >= T.A * 1.5, bond.city); if (T.A > 0.0501) near(T.pfl, 0.02, 1e-4, bond.city); else assert.ok(T.pfl <= 0.02 + 1e-6, bond.city); }

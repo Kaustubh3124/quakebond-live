@@ -1,20 +1,19 @@
 // Cat bond structuring and mark-to-market valuation. Pure functions.
 import { DAY, YEAR, MC, MMIN, rjCount, rjRate, levelForRate, backgroundRates, clamp01 } from './hazard.js';
 
-// Lane (2000): spread = 0.55 * PFL^0.49 * CEL^0.57, with PFL and CEL in percent.
-export const laneSpread = (pfl, cel) => (pfl > 0 && cel > 0 ? (0.55 * (pfl * 100) ** 0.49 * (cel * 100) ** 0.57) / 100 : 0);
 export const rateToProb = (r) => 1 - Math.exp(-r);
 export const probToRate = (p) => -Math.log(1 - p);
 
 // Calibrate the parametric trigger and price the bond at issue from background hazard. The bond attaches at the index
 // level reached with annual probability pa, but never below `floor` (0.05 g), where the building curves show no damage.
-// pricing: { model: 'lane' | 'multiple', multiple, rf }
+// pricing: { multiple, rf }: the spread is a multiple of the expected loss. New bonds paid 3.7 times it in 2024, 3.0 in 2025 and
+// 2.4 in 2026 so far (AM Best, reported by Artemis).
 export function structure(bond, sources, pricing) {
   const A = Math.max(pricing.floor ?? 0.05, levelForRate(sources, probToRate(bond.pa)));
   const E = Math.max(2 * A, levelForRate(sources, probToRate(bond.pe)));
   const bg = backgroundRates(sources, A, E);
   const el = rateToProb(bg.f), pfl = rateToProb(bg.pa), cel = pfl > 0 ? el / pfl : 0;
-  const spread = pricing.model === 'lane' ? laneSpread(pfl, cel) : pricing.multiple * bg.f;
+  const spread = pricing.multiple * bg.f;
   const theta = bg.f > 0 ? spread / bg.f : 1; // risk-neutral loading on the payout intensity
   return { A, E, bg, el, pfl, cel, spread, theta, coupon: pricing.rf + spread, rf: pricing.rf };
 }

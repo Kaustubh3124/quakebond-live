@@ -225,7 +225,7 @@ function renderStats() {
     ['b-value (Weichert)', `${E.b.b.toFixed(2)} ± ${E.b.se.toFixed(2)}`], ['Mainshocks a year, M≥5.5', E.b.rate.toFixed(1)], ['Earthquakes a year, M≥5', hs.perYear5.toFixed(0)],
     ['Event–bond pairs with live clustering', clusters.toLocaleString()], ['Events in catalogue', E.events.length.toLocaleString()],
     ['Ground motion', H.GMPES[E.opts.gmpe].name], ['Clustering', H.getClustering() === 'etas' ? `ETAS fit (n = ${S.etas.n.toFixed(2)}, p = ${S.etas.p.toFixed(2)})` : 'Reasenberg–Jones generic'],
-    ['Spread model', S.settings.model === 'lane' ? 'Lane (2000)' : `${S.settings.multiple}× expected loss`], ['Model build', `${Math.round(E.buildMs)} ms in your browser`],
+    ['Spread model', `${S.settings.multiple}× expected loss`], ['Model build', `${Math.round(E.buildMs)} ms in your browser`],
   ];
   $('statTab').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('');
 }
@@ -384,9 +384,9 @@ function bindUI() {
   };
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.armed) setArmed(false); });
   $('stGmpe').value = S.settings.gmpe; $('stClust').value = S.settings.clustering;
-  $('stModel').value = S.settings.model; $('stMult').value = S.settings.multiple; $('stRf').value = (S.settings.rf * 100).toFixed(2);
+  $('stMult').value = S.settings.multiple; $('stRf').value = (S.settings.rf * 100).toFixed(2);
   $('stApply').onclick = async () => {
-    S.settings = { model: $('stModel').value, multiple: Math.max(1, +$('stMult').value || 3), rf: Math.max(0, +$('stRf').value || 0) / 100, gmpe: $('stGmpe').value, clustering: $('stClust').value };
+    S.settings = { multiple: Math.max(1, +$('stMult').value || 3), rf: Math.max(0, +$('stRf').value || 0) / 100, gmpe: $('stGmpe').value, clustering: $('stClust').value };
     store.set('settings2', S.settings);
     loading('Re-structuring the book…'); await frame();
     await rebuildLive();

@@ -12,28 +12,9 @@ from openquake.hazardlib.gsim import get_available_gsims
 from openquake.hazardlib.imt import PGA
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-# class in OpenQuake -> name used in the paper
-CRUSTAL = {
-    "SharmaEtAl2009": "Sharma et al. 2009 (Himalaya, Zagros)", "ZhaoEtAl2006Asc": "Zhao et al. 2006 (Japan)", "Kanno2006Shallow": "Kanno et al. 2006 (Japan)",
-    "BooreAtkinson2008": "Boore & Atkinson 2008", "CampbellBozorgnia2008": "Campbell & Bozorgnia 2008", "AkkarBommer2010": "Akkar & Bommer 2010 (Europe, Middle East)",
-    "AbrahamsonEtAl2014": "Abrahamson et al. 2014", "AbrahamsonEtAl2014RegCHN": "Abrahamson et al. 2014, China", "BooreEtAl2014": "Boore et al. 2014", "BooreEtAl2014HighQ": "Boore et al. 2014, China/Turkey",
-    "CampbellBozorgnia2014": "Campbell & Bozorgnia 2014", "ChiouYoungs2014": "Chiou & Youngs 2014", "CauzziEtAl2014": "Cauzzi et al. 2015 (global)",
-    "NathEtAl2012": "Nath et al. 2012 (Shillong)",  # two versions, for earthquakes above and below 25 km
-}
-SLAB = {
-    "SharmaEtAl2009": "Sharma et al. 2009 (Himalaya, Zagros)", "AtkinsonBoore2003SSlab": "Atkinson & Boore 2003", "ZhaoEtAl2006SSlab": "Zhao et al. 2006 (Japan)", "Kanno2006Deep": "Kanno et al. 2006 (Japan)",
-    "LinLee2008SSlab": "Lin & Lee 2008 (Taiwan)", "Gupta2010SSlab": "Gupta 2010 (Indo-Burma)", "AbrahamsonEtAl2015SSlab": "Abrahamson et al. 2016 (BC Hydro)",
-    "AbrahamsonGulerce2020SSlab": "Abrahamson & Gulerce 2020", "ParkerEtAl2020SSlab": "Parker et al. 2020",
-}
-
-# Stable continental crust, all on 760 m/s rock. Raghukanth & Iyengar (2007) is added in scripts/gmpe_test.mjs.
-STABLE = {
-    "SomervilleEtAl2009NonCratonic_SS14": "Somerville et al. 2009, non-cratonic (Australia)", "SomervilleEtAl2009YilgarnCraton_SS14": "Somerville et al. 2009, cratonic (Australia)", "Allen2012_SS14": "Allen 2012 (Australia)",
-    "EasternCan15Mid": "Atkinson & Adams 2013 (eastern Canada)", "AtkinsonBoore2006": "Atkinson & Boore 2006 (eastern North America)", "Atkinson2008prime": "Atkinson 2008, updated 2011 (eastern North America)",
-    "PezeshkEtAl2011NEHRPBC": "Pezeshk et al. 2011 (eastern North America)", "Campbell2003MwNSHMP2008": "Campbell 2003 (eastern North America)", "FrankelEtAl1996MwNSHMP2008": "Frankel et al. 1996 (eastern North America)",
-    "SilvaEtAl2002MwNSHMP2008": "Silva et al. 2002 (eastern North America)", "SomervilleEtAl2001NSHMP2008": "Somerville et al. 2001 (eastern North America)", "TavakoliPezeshk2005MwNSHMP2008": "Tavakoli & Pezeshk 2005 (eastern North America)",
-    "ToroEtAl1997MwNSHMP2008": "Toro et al. 1997 (eastern North America)",
-}
+# Class in OpenQuake -> name used in the paper, for each tectonic setting (stable crust: all on 760 m/s rock). NathEtAl2012
+# has two versions, for earthquakes above and below 25 km. Raghukanth & Iyengar (2007) is added in scripts/gmpe_test.mjs.
+CRUSTAL, SLAB, STABLE = (json.load(open(os.path.join(ROOT, "gmpe_models.json")))[k] for k in ("crustal", "slab", "stable"))
 
 def contexts(rec, ev, vs30):
     """OpenQuake context for each record, on ground with the given Vs30."""

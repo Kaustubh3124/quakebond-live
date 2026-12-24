@@ -12,12 +12,15 @@ import { catalogue, writeJson, readJson, rnd, quant, pool } from './lib.mjs';
 import { CITIES } from './cities.mjs';
 const ZONE = CITIES.map((c) => (H.tectonicRegion(c.lat, c.lon) === 'active' ? 'active' : 'stable')); // Himalaya, north-east India, the plains and Kutch against the peninsula
 const ev = catalogue(), end = ev.at(-1).t, SPANS = [[1990, 2000], [2000, 2010], [2010, 2027]], PA = [0.05, 0.02, 0.01], SIMS = 1000, Y = (y) => Date.UTC(y, 0, 1);
-function count(events, sites, levels, y0, years, noise) { // city-years in which the index reached each level
+function count(events, sites, levels, y0, years, noise) { // city-years in which the index reached each level, with the size and distance of the quake that did it
   const best = new Map();
-  for (const e of events) sites.forEach((s, j) => { if (Math.abs(e.lat - s.lat) > 3.7) return; const d = H.distKm(e.lat, e.lon, s.lat, s.lon); if (d > 400) return; const k = e.year * sites.length + j, v = H.gm(e.mag, d, Math.max(5, e.depth), e.lat, e.lon); if (v > (best.get(k) ?? -9)) best.set(k, v); });
-  const hit = PA.map(() => []); for (const [k, v] of best) { const j = k % sites.length; PA.forEach((_, i) => { if (v >= levels[j][i]) hit[i].push([Math.floor(k / sites.length), j]); }); }
+  for (const e of events) sites.forEach((s, j) => { if (Math.abs(e.lat - s.lat) > 3.7) return; const d = H.distKm(e.lat, e.lon, s.lat, s.lon); if (d > 400) return; const k = e.year * sites.length + j, v = H.gm(e.mag, d, Math.max(5, e.depth), e.lat, e.lon); if (v > (best.get(k)?.v ?? -9)) best.set(k, { v, m: e.mag, d }); });
+  const hit = PA.map(() => []); for (const [k, q] of best) { const j = k % sites.length; PA.forEach((_, i) => { if (q.v >= levels[j][i]) hit[i].push([Math.floor(k / sites.length), j, q.m, q.d]); }); }
   return hit;
 }
+// Where do the 5% exceedances come from? The same count split by magnitude and by distance.
+const BINS = { magnitude: [['5.5–6', (h) => h[2] < 6], ['6–6.5', (h) => h[2] >= 6 && h[2] < 6.5], ['6.5–7', (h) => h[2] >= 6.5 && h[2] < 7], ['7 and above', (h) => h[2] >= 7]], distance: [['0–100 km', (h) => h[3] < 100], ['100–200 km', (h) => h[3] >= 100 && h[3] < 200], ['200–400 km', (h) => h[3] >= 200]] };
+const split = (hits, w) => Object.fromEntries(Object.entries(BINS).map(([k, bs]) => [k, bs.map(([, f]) => hits.filter(f).length * w)]));
 if (!isMainThread) parentPort.on('message', ({ gmpe, span: [y0, y1] }) => {
   const E = new Engine(ev, { gmpe, indexSigma: 0.01 }).build(Y(y0)), stop = Math.min(Y(y1), end), years = (stop - Y(y0)) / H.YEAR;
   const levels = CITIES.map((c) => { const s = H.siteSources(E.grid, c.lat, c.lon, E.b.b, { rmax: 400 }); return PA.map((p) => Math.log(H.levelForRate(s, -Math.log(1 - p)))); });
@@ -25,7 +28,9 @@ if (!isMainThread) parentPort.on('message', ({ gmpe, span: [y0, y1] }) => {
   // the same length of history, simulated many times from the model
   const n = Math.round(years), sim = R.stochasticSet(E.grid, CITIES, E.b.b, n * SIMS, y0, 400), sh = count(sim.events, CITIES, levels, 0, n * SIMS), row = { from: y0, to: Math.min(y1, new Date(end).getUTCFullYear() + 1), b: rnd(E.b.b), rate: rnd(E.b.rate, 2), byLevel: [] };
   const acc = PA.map((p, i) => { const s = new Float64Array(SIMS); for (const [y] of sh[i]) s[Math.floor(y / n)] += years / n; const promised = p * years * CITIES.length; row.byLevel.push({ p, promised: rnd(promised, 1), observed: hit[i].length, lo: rnd(quant([...s], 0.025), 0), hi: rnd(quant([...s], 0.975), 0) }); const zones = Object.fromEntries(['active', 'stable'].map((z) => { const q = new Float64Array(SIMS); for (const [y, j] of sh[i]) if (ZONE[j] === z) q[Math.floor(y / n)] += years / n; return [z, { observed: hit[i].filter(([, j]) => ZONE[j] === z).length, sims: q }]; })); return { promised, observed: hit[i].length, sims: s, zones, hits: hit[i].map(([y, j]) => [y0 + y, CITIES[j].city]) }; });
-  parentPort.postMessage({ gmpe, y0, row, acc });
+  const atModelDepth = (e) => { const g = E.grid, k = Math.floor((e.lat - g.lat0) / g.cell) * g.nx + Math.floor((e.lon - g.lon0) / g.cell); return e.depth > H.SHALLOW_KM ? e : { ...e, depth: g.uz[k] }; };
+  const why = { seen: split(hit[0], 1), expected: split(sh[0], years / n / SIMS), modelDepth: count(real.map(atModelDepth), CITIES, levels, y0, years).map((h) => h.length) };
+  parentPort.postMessage({ gmpe, y0, row, acc, why });
 });
 else {
 const out = { cities: CITIES.length, spans: SPANS, probabilities: PA, sims: SIMS, models: {} }, res = await pool(import.meta.url, ['tested', 'india'].flatMap((gmpe) => SPANS.map((span) => ({ gmpe, span }))));
@@ -33,7 +38,9 @@ for (const gmpe of ['tested', 'india']) {
   const mine = res.filter((r) => r.gmpe === gmpe).sort((a, b) => a.y0 - b.y0), per = mine.map((r) => r.row), acc = PA.map((_, i) => ({ promised: mine.reduce((a, r) => a + r.acc[i].promised, 0), observed: mine.reduce((a, r) => a + r.acc[i].observed, 0), sims: mine.reduce((a, r) => a.map((v, k) => v + r.acc[i].sims[k]), new Float64Array(SIMS)), hits: mine.flatMap((r) => r.acc[i].hits), zones: Object.fromEntries(['active', 'stable'].map((z) => [z, { observed: mine.reduce((a, r) => a + r.acc[i].zones[z].observed, 0), sims: mine.reduce((a, r) => a.map((v, k) => v + r.acc[i].zones[z].sims[k]), new Float64Array(SIMS)) }])) }));
   const summary = (s0, o) => { const s = [...s0], below = s.filter((v) => v < o - 0.5).length / SIMS, eq = s.filter((v) => Math.abs(v - o) <= 0.5).length / SIMS; return { observed: o, simMean: rnd(s.reduce((x, y) => x + y, 0) / SIMS, 1), lo: rnd(quant(s, 0.025), 0), hi: rnd(quant(s, 0.975), 0), percentile: rnd(below + eq / 2, 3) }; };
   out.models[gmpe] = { spans: per, pooled: acc.map((a, i) => ({ p: PA[i], promised: rnd(a.promised, 1), ...summary(a.sims, a.observed), ratio: rnd(a.observed / a.promised, 2), realised: rnd(a.observed / (a.promised / PA[i]), 4), zones: Object.fromEntries(Object.entries(a.zones).map(([z, q]) => [z, { cities: ZONE.filter((x) => x === z).length, ...summary(q.sims, q.observed) }])), hits: a.hits.length < 60 ? a.hits : undefined })) };
-  console.log(gmpe); for (const r of per) console.log(' ', r.from, r.to, 'b', r.b, 'rate', r.rate, r.byLevel.map((q) => `${q.p}: ${q.observed} of ${q.promised} [${q.lo}, ${q.hi}]`).join(' | ')); console.table(out.models[gmpe].pooled.map(({ hits, zones, ...q }) => ({ ...q, ...Object.fromEntries(Object.entries(zones).map(([z, v]) => [z, `${v.observed} of ${v.simMean} [${v.lo}, ${v.hi}] ${v.percentile}`])) })));
+  const add = (f) => mine.map(f).reduce((a, r) => a.map((v, i) => v + r[i]));
+  out.models[gmpe].why = { p: PA[0], modelDepth: add((r) => r.why.modelDepth), ...Object.fromEntries(Object.entries(BINS).map(([k, bs]) => { const seen = add((r) => r.why.seen[k]), exp = add((r) => r.why.expected[k]); return [k, bs.map(([label], i) => ({ label, seen: seen[i], expected: rnd(exp[i], 1) }))]; })) };
+  console.log(gmpe, JSON.stringify(out.models[gmpe].why)); for (const r of per) console.log(' ', r.from, r.to, 'b', r.b, 'rate', r.rate, r.byLevel.map((q) => `${q.p}: ${q.observed} of ${q.promised} [${q.lo}, ${q.hi}]`).join(' | ')); console.table(out.models[gmpe].pooled.map(({ hits, zones, ...q }) => ({ ...q, ...Object.fromEntries(Object.entries(zones).map(([z, v]) => [z, `${v.observed} of ${v.simMean} [${v.lo}, ${v.hi}] ${v.percentile}`])) })));
 }
 
 // The same question for hazard maps: given the real earthquakes since 1975 (M >= 5.5), in how many city-years would recorded
