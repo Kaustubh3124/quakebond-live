@@ -6,6 +6,7 @@ cd "$(dirname "$0")/../latex"
 for d in paper supplement; do
   latexmk -pdf -interaction=nonstopmode -halt-on-error "$d.tex" > "$d.build.log" 2>&1 || { tail -40 "$d.build.log"; exit 1; }
   if grep -qE "Reference .* undefined|Citation .* undefined" "$d.log"; then echo "$d: undefined references"; exit 1; fi
+  if grep -q "^Overfull" "$d.log"; then echo "$d: something is wider than the page"; grep "^Overfull" "$d.log"; exit 1; fi
   cp "$d.pdf" "../$d.pdf"
 done
 rm -f quakebond-paper-latex.zip

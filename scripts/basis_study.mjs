@@ -51,6 +51,7 @@ if (!isMainThread) {
     const w = new Worker(new URL(import.meta.url)), next = () => { const j = jobs.shift(); if (j) w.postMessage(j); else { w.terminate(); done(); } };
     w.on('message', (m) => { if (!m.tune) all.push(m); next(); }); w.on('error', fail); next();
   })));
+  all.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id) || a.seed - b.seed); // not the order in which the workers finished
   console.log(`${all.length} simulations in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   // tree ensembles and a neural network, trained on the design years only
   execFileSync('python3', [new URL('ml_triggers.py', import.meta.url).pathname, dir], { stdio: 'inherit' });

@@ -54,7 +54,8 @@ export function lme(rows, y, X, key = (r) => r.ev) {
   return { ...best, tau: Math.exp(lt), phi: Math.exp(lf), sigma: Math.hypot(Math.exp(lt), Math.exp(lf)), se: best.cov.map((r, i) => Math.sqrt(r[i])), n: rows.length, events: ev.length };
 }
 // Run jobs on all cores: `file` is a script that answers each message it receives as a worker with one result.
-export const pool = (file, jobs, onResult = () => {}) => { const queue = jobs.slice(), out = []; return Promise.all(Array.from({ length: Math.min(os.cpus().length, 8, jobs.length) }, () => new Promise((done, fail) => {
-  const w = new Worker(new URL(file)), next = () => { const j = queue.shift(); if (j) w.postMessage(j); else { w.terminate(); done(); } };
-  w.on('message', (m) => { out.push(m); onResult(m, out.length); next(); }); w.on('error', fail); next();
+export const pool = (file, jobs, onResult = () => {}) => { const out = new Array(jobs.length); let given = 0, back = 0; return Promise.all(Array.from({ length: Math.min(os.cpus().length, 8, jobs.length) }, () => new Promise((done, fail) => {
+  const w = new Worker(new URL(file)); let i; const next = () => { i = given++; if (i < jobs.length) w.postMessage(jobs[i]); else { w.terminate(); done(); } };
+  w.on('message', (m) => { out[i] = m; onResult(m, ++back); next(); }); // results keep the order of the jobs, so a rerun writes identical files
+  w.on('error', fail); next();
 }))).then(() => out); };

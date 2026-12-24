@@ -18,7 +18,7 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 | 6 | One b-value for the whole region | Five sub-regions do not differ significantly (statistic 8.97, limit 9.49), though not by much (S3) | 107–117 bp for ± two standard errors (S4) | ☐ |
 | 7 | Largest magnitudes 8.6 (Himalaya and other active crust), 7.8 (peninsula), 8.0 (deep) | Past earthquakes plus a margin; a judgement | 111–115 bp (S4) | ☐ |
 | 8 | Region counts as active crust north of 26°N, east of 89°E or west of 67.5°E | Separates the Himalaya, Burma and the western mountains from the stable peninsula; a judgement | Changes the formula used for Ahmedabad and Mumbai sources near the border | ☐ |
-| 9 | Adaptive map of past earthquakes, not a fixed smoothing distance | Compared in six forecasts of 15 years. It is among the best for M ≥ 6 and right about the number of earthquakes near cities | Fixed distances forecast M ≥ 5.5 worse and expect about 20% too many near cities (S3) | ☐ |
+| 9 | Adaptive map of past earthquakes, not a fixed smoothing distance | Compared in six forecasts of 15 years. It is among the best for M ≥ 6 and right about the total number of earthquakes near cities, though it expects too many near quiet ones | Fixed distances forecast M ≥ 5.5 worse and expect about 20% too many near cities (S3) | ☐ |
 | 10 | 5% of the rate spread evenly | Leaves room for earthquakes in quiet places | 111–118 bp (S4) | ☐ |
 
 ## Depth and geometry
@@ -82,7 +82,7 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 
 | Finding | What it means |
 |---|---|
-| Levels meant to be passed in 5% of years were passed 67 times instead of 113 | The model expects too many earthquakes of M 5.5–6.5 to cause weak shaking, mostly in quiet cities. Do not use it for such frequent payouts |
+| Levels meant to be passed in 5% of years were passed 67 times instead of 113 | The model puts too many earthquakes of M 5.5–6.5 near quiet cities: within 400 km of the quietest third there was one in 25 city-years, and it expects 46. Spreading 1% of the rate evenly instead of 5% closes part of the gap (65 against 104). Do not use the model for such frequent payouts |
 | Earthquakes of M ≥ 7.5 have been more frequent since 1900 than the line says (31 against 19) | The rarest events may be underestimated |
 | Felt reports beyond 100 km are stronger than every model predicts | Unclear; people who feel nothing often do not report |
 

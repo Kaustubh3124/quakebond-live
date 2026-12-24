@@ -189,7 +189,7 @@ with one random term $\eta_e$ for each earthquake \citep{abrahamson1992}. Interv
 \subsection{Shallow earthquakes}
 Table~\ref{tab:crustal} ranks the models for shallow crust and Table~\ref{tab:ranks} repeats the ranking for other definitions of the score. \citet{ask2014} and \citet{chiou2014} take the first two places whether the spread is learned or published, and whether every record or every earthquake counts once. The ranking hardly changes when each model uses its own soil term in place of the common correction to rock. To see how much the first place owes to luck, we chose the best model on all earthquakes but one and scored it on the one left out. This gives 1.897, against 1.836 for the winner; the choice fell on \citet{chiou2014} in 41 of 43 cases and on \citet{ask2014} in the others. When the earthquakes are resampled, they come first in 54\% and 40\% of the samples.
 
-The central result holds without the records that ShakeMap flags: for $M$5--7 within 100 km, the mean residual of the published Indian model is then $-$0.97 and that of the best-tested model $-$0.26 (54 records). Leaving out any one earthquake keeps the first between $-$1.07 and $-$0.88 and the second between $-$0.32 and $-$0.18.
+The central result holds without the records that ShakeMap flags: for $M$5--7 within 100 km, the mean residual of the published Indian model is then $-$0.97 and that of the best-tested model $-$0.26 (54 records). Leaving out any one earthquake keeps the first between $-$1.07 and $-$0.88 and the second between $-$0.32 and $-$0.18. Table~\ref{tab:central} lists the earthquakes. The published Indian model predicts too much shaking on average in every one of them, the best-tested model in 10. Six earthquakes have a single record, and five of these records come from only two stations, one in Kathmandu and one in western Myanmar, so they may say as much about the stations as about the model. Without the earthquakes that have three records or fewer, records average 49\% of the Indian predictions instead of 39\%, and 87\% of the best-tested ones instead of 78\%. The ranking of the sets stays, and the size of the gap is uncertain by about this much.
 
 Table~\ref{tab:bins} splits the residuals by distance, magnitude and depth. The model of \citet{sharma2009} has no term for anelastic attenuation, the loss of energy with distance that adds to geometric spreading, and is far too high beyond 100 km. This is outside the range its authors recommend. The paper therefore judges it on $M$5--7 within 100 km. Figure~\ref{fig:atten} shows the shallow-crust models of the three sets side by side.
 
@@ -253,6 +253,33 @@ Sharma et al. 2009 (Himalaya, Zagros) & 3.12 & 5.90 & 3.42 & 2.90 & 3.11 & 2.31 
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Bits, lower is better; the best model of each column is bold. Published spread: the model's own $\sigma$ in place of one learned on the other earthquakes. Each quake once: average over earthquakes, not records. Near records: M5--7 within 100 km for shallow earthquakes, within 200 km for deep ones. Own soil term: records left on their soil and compared with the model's own prediction for that soil.\end{minipage}
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{The earthquakes behind the central comparison, $M$5--7 within 100 km.}\label{tab:central}
+{\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Date & Epicentre & M & Records & \multicolumn{1}{r}{\shortstack[r]{Distance (km)}} & \multicolumn{1}{r}{\shortstack[r]{Published \\ Indian}} & Second set & \multicolumn{1}{r}{\shortstack[r]{Best-tested \\ set}} \\
+\midrule
+1986-04-26 & 11 km ENE of Kangar, India & 5.5 & 9 & 2--31 & $-$1.03 & $-$0.65 & $-$0.19 \\
+1988-02-06 & 18 km SSW of Jahedpur, Bangladesh & 5.9 & 4 & 67--97 & $-$0.33 & +0.51 & +0.28 \\
+1991-10-19 & 32 km E of Uttarkashi, India & 6.8 & 10 & 0--59 & $-$0.70 & $-$0.35 & $-$0.53 \\
+1997-05-08 & 11 km WNW of Karimganj, India & 6.0 & 9 & 19--94 & $-$0.32 & +0.37 & +0.13 \\
+1999-03-28 & 9 km NNW of Pipalkoti, India & 6.6 & 9 & 1--94 & $-$0.57 & $-$0.12 & $-$0.30 \\
+2005-12-14 & 17 km WNW of Pipalkoti, India & 5.1 & 6 & 7--84 & $-$1.34 & +0.25 & +0.14 \\
+2007-07-22 & Uttaranchal, India & 5.1 & 1 & 78 & $-$1.48 & +0.36 & $-$0.05 \\
+2015-04-25 & 22 km WSW of Kodari, Nepal & 5.5 & 1 & 43 & $-$2.31 & $-$1.45 & $-$1.09 \\
+2015-04-25 & 31 km SSE of Kodari, Nepal & 5.6 & 1 & 65 & $-$2.35 & $-$1.41 & $-$1.00 \\
+2015-04-26 & 21 km SSE of Kodari, Nepal & 6.7 & 1 & 58 & $-$0.85 & $-$0.36 & $-$0.96 \\
+2020-06-21 & 22 km E of North Vanlaiphai, India & 5.6 & 1 & 60 & $-$2.83 & $-$1.95 & $-$1.51 \\
+2020-08-27 & 26 km E of North Vanlaiphai, India & 5.3 & 1 & 61 & $-$3.05 & $-$1.73 & $-$1.46 \\
+2025-02-27 & 11 km SSW of Kodari, Nepal & 5.0 & 3 & 64--88 & $-$2.27 & $-$0.26 & $-$0.34 \\
+ & \textbf{All records} &  & \textbf{56} &  & \textbf{$-$0.95} & \textbf{$-$0.20} & \textbf{$-$0.25} \\
+ & \textbf{Quakes with at least 4 records} &  & \textbf{47} &  & \textbf{$-$0.72} & \textbf{$-$0.08} & \textbf{$-$0.14} \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Average of ln(recorded) $-$ ln(predicted) for each earthquake, negative when the model predicts too much shaking. The last two rows are averages over records. Their 95\% ranges are [$-$1.41, $-$0.67], [$-$0.53, 0.10] and [$-$0.49, $-$0.04] for all records, and [$-$0.98, $-$0.47], [$-$0.38, 0.27] and [$-$0.35, 0.10] for the 6 earthquakes with at least four. The records themselves, with their predictions, are in data/central\_records.csv.\end{minipage}
 \end{table}
 
 \begin{table}[htbp]\centering
@@ -536,9 +563,9 @@ Mumbai & 0.04 & 0.03 & 0.06 & 0.16 & 0.10 & 0.11 & 0.08 \\
 \end{table}
 
 \subsection{Test on real earthquakes}
-At the start of 1990, 2000 and 2010 the whole model was rebuilt from the earthquakes known by then, and the levels that the modelled index should pass with a probability of 5\%, 2\% and 1\% a year were computed for 72 Indian cities. Every later earthquake of $M \geq 5.5$, aftershocks included, was then run through the same formula with its catalogue magnitude, location and depth. The revision error of the index is left out on both sides. A city-year counts once however often the level is passed. One earthquake reaches many cities, so the counts are not independent; the ranges in Table~\ref{tab:attach} come from 1,000 simulated histories of the same length with the same cities.
+At the start of 1990, 2000 and 2010 the whole model was rebuilt from the earthquakes known by then, and the levels that the modelled index should pass with a probability of 5\%, 2\% and 1\% a year were computed for 72 Indian cities. Every later earthquake of $M \geq 5.5$, aftershocks included, was then run through the same formula with its catalogue magnitude, location and depth. The revision error of the index is left out on both sides. A city-year counts once however often the level is passed. In 21 to 24 quiet cities the model expects an earthquake within reach less often than once in 20 years, so no level can be passed in 5\% of years; the model then expects 113 city-years at this level and not the 133 that 5\% of all city-years would give. One earthquake reaches many cities, so the counts are not independent; the ranges in Table~\ref{tab:attach} come from 1,000 simulated histories of the same length with the same cities.
 
-The 1\% and 2\% levels pass this test and the 5\% level fails it. Table~\ref{tab:why} shows where. The shortfall is entirely in earthquakes of $M$5.5--6.5 and is spread over all distances. It does not come from the number of earthquakes: in these years 69 mainshocks of $M \geq 5.5$ occurred within 200 km of the cities where the model expects 73, and 26 within 100 km where it expects 33. Depth explains a small part: if the real earthquakes are given the depths that the model assumes, the count rises from 67 to 75. The 5\% levels are weak shaking, a few thousandths of a g in most cities, so that one moderate earthquake can pass them in many cities at once. We could not trace the failure to a single cause, and the paper lists it as a limit of the model.
+The 1\% and 2\% levels pass this test and the 5\% level fails it. Table~\ref{tab:why} shows where. The shortfall is entirely in earthquakes of $M$5.5--6.5 and is spread over all distances. One cause is the number of earthquakes near quiet cities. Counted once however many cities they reach, the mainshocks within 200 km of any city are as many as expected (69 against 73), but most of them belong to the active cities. Around the quietest third an earthquake of $M \geq 5.5$ came within 400 km in 25 city-years where the model expects 46, and around the middle third in 99 where it expects 126. The 5\% of the rate that is spread evenly over the region is part of this: with 1\% the quietest third moves inside the range of chance (12 against 23 [10, 41]), while all cities together stay at its edge (65 against 104 [65, 150]). We kept 5\%, because the comparison of maps could not tell the two apart (Table~\ref{tab:maps}) and changing the model after seeing this test would make the test worthless. In the most active cities the number of earthquakes is right but fewer of them than expected pass the level. Depth explains a small part: if the real earthquakes are given the depths that the model assumes, the count rises from 67 to 75. The 5\% levels are weak shaking, a few thousandths of a g in most cities, so that one moderate earthquake can pass them in many cities at once. The failure thus has more than one cause, and the paper lists it as a limit of the model.
 
 \begin{table}[htbp]\centering
 \caption{Were the promised attachment probabilities right?}\label{tab:attach}
@@ -577,6 +604,11 @@ City-years above the 5\% level & Expected & 95\% range & Seen \\
 Most active third of the cities (mean level 0.03 g) & 44 & 24--70 & \textbf{27} \\
 Middle third of the cities (mean level 0.004 g) & 40 & 21--62 & \textbf{28} \\
 Quietest third of the cities (mean level 0.001 g) & 29 & 14--48 & \textbf{12} \\
+\addlinespace
+\multicolumn{4}{l}{\emph{City-years with any earthquake of M $\geq$ 5.5 within 400 km}} \\
+Most active third of the cities & 448 & 374--516 & 476 \\
+Middle third of the cities & 126 & 93--159 & 99 \\
+Quietest third of the cities & 46 & 27--68 & \textbf{25} \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Best-tested models. Cities are ranked by the expected number of earthquakes of M $\geq$ 5.5 within 100 km. Ranges come from the simulated histories.\end{minipage}
@@ -1074,7 +1106,7 @@ Program & Result file in \texttt{data} & Section \\
 \texttt{fetch\_strong\_motion.mjs} & \texttt{strong\_motion.json}, \texttt{macroseismic.json} & \ref{sec:data} \\
 \texttt{gem\_data.py} & \texttt{gem/buildings.json} & \ref{sec:data} \\
 \texttt{gmpe\_candidates.py} & \texttt{gmpe\_candidates.json}, \texttt{gmpe\_candidates\_felt.json} & \ref{sec:tests} \\
-\texttt{gmpe\_test.mjs} & \texttt{gmpe\_test.json} & \ref{sec:tests} \\
+\texttt{gmpe\_test.mjs} & \texttt{gmpe\_test.json}, \texttt{central\_records.csv} & \ref{sec:tests} \\
 \texttt{catalogue\_checks.mjs} & \texttt{catalogue\_checks.json} & \ref{sec:data}, \ref{sec:hazard} \\
 \texttt{hazard\_benchmark.mjs} & \texttt{hazard\_benchmark.json} & \ref{sec:hazard} \\
 \texttt{trigger\_calibration.mjs} & \texttt{trigger\_calibration.json} & \ref{sec:hazard} \\

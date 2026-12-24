@@ -5,6 +5,7 @@
 // Dozens of published models are compared (scripts/gmpe_candidates.py evaluates them with the OpenQuake engine).
 // Residual = ln(recorded) - ln(predicted), so a negative mean says the model predicts too much shaking.
 // Output: data/gmpe_test.json. Run: node scripts/gmpe_test.mjs
+import fs from 'node:fs';
 import * as H from '../js/hazard.js';
 import * as G from '../js/gmm.js';
 import { readJson, writeJson, mean, rnd, groupBy, clusterMean, lme, quant } from './lib.mjs';
@@ -72,6 +73,13 @@ for (const [k, [label, f]] of Object.entries(SETS)) {
 // robustness of the headline: drop records ShakeMap itself flags, or each event in turn
 const inRange = kept.filter(SETS.range[1]), dropOne = (m) => { const d = [...new Set(inRange.map(ev))].map((id) => mean(inRange.filter((r) => r.ev !== id).map((r) => r.rock - r.p[m]))); return [rnd(Math.min(...d)), rnd(Math.max(...d))]; };
 const headline = { noFlagged: Object.fromEntries(['india', 'tested'].map((m) => [m, rnd(mean(inRange.filter((r) => !r.out).map((r) => r.rock - r.p[m])))])), nNoFlagged: inRange.filter((r) => !r.out).length, dropOne: Object.fromEntries(['india', 'indiaMech', 'alt', 'tested'].map((m) => [m, dropOne(m)])) };
+// The records behind that comparison, one per line, so that anybody can repeat it in a spreadsheet. PGA in g.
+const g4 = (x) => +Math.exp(x).toPrecision(4), PLAIN = { 'K?ngar': 'Kangar', 'Uttark?shi': 'Uttarkashi', 'Kar?mganj': 'Karimganj', 'P?palkoti': 'Pipalkoti', 'Kod?ri??': 'Kodari', 'Kod\u0101ri\u0307\u0304': 'Kodari' }, name = (e) => Object.entries(PLAIN).reduce((t, [a, b]) => t.replace(a, b), e.place), cell = (v) => (/[",]/.test(v) ? `"${v}"` : v), central = inRange.slice().sort((a, b) => a.time.localeCompare(b.time) || a.rjb - b.rjb);
+fs.writeFileSync(new URL('../data/central_records.csv', import.meta.url), ['event,date,place,magnitude,depth_km,faulting,station,rjb_km,rrup_km,vs30,pga_site,pga_rock,sharma2009,sharma2009_faulting,second_set,best_tested',
+  ...central.map((r) => [r.ev, r.time, name(r), r.mag, r.depth, r.mech, r.sta, r.rjb, r.rrup, r.vs30, g4(r.obs), g4(r.rock), ...['india', 'indiaMech', 'alt', 'tested'].map((m) => g4(r.p[m]))].map((v) => cell(String(v))).join(','))].join('\n') + '\n');
+const centralEvents = [...groupBy(central, ev).values()].map((q) => ({ date: q[0].time, place: name(q[0]), mag: q[0].mag, depth: q[0].depth, mech: q[0].mech, n: q.length, from: Math.min(...q.map((r) => r.rjb)), to: Math.max(...q.map((r) => r.rjb)), ...Object.fromEntries(['india', 'alt', 'tested'].map((m) => [m, rnd(mean(q.map((r) => r.rock - r.p[m])))])) }));
+// Earthquakes with one to three records weigh little but lie far from the average: repeat the comparison without them.
+{ const many = new Set(Object.entries(Object.groupBy(central, ev)).filter(([, q]) => q.length >= 4).map(([id]) => id)), rows = central.filter((r) => many.has(r.ev)); headline.wellRecorded = { n: rows.length, events: many.size, ...Object.fromEntries(['india', 'indiaMech', 'alt', 'tested'].map((m) => [m, clusterMean(rows, ev, (r) => r.rock - r.p[m])])) }; headline.eventsBelow = Object.fromEntries(['india', 'alt', 'tested'].map((m) => [m, centralEvents.filter((e) => e[m] < 0).length])); }
 const BINS = { rjb: [[0, 30], [30, 60], [60, 100], [100, 200], [200, 300], [300, 400]], mag: [[4.5, 5.5], [5.5, 6.5], [6.5, 7.5], [7.5, 8.5]], depth: [[0, 12], [12, 25], [25, 36], [36, 50.01]] };
 const bins = Object.fromEntries(Object.entries(BINS).map(([v, bs]) => [v, bs.map(([a, b]) => { const x = kept.filter((r) => crust(r) && r[v] >= a && r[v] < b); return { from: a, to: Math.floor(b), n: x.length, events: nEv(x), models: x.length ? Object.fromEntries(['india', 'generic', 'alt', 'tested'].map((m) => [m, clusterMean(x, ev, (r) => r.rock - r.p[m], { B: 500 })])) : null }; })]));
 // mixed-effects bias: separates what a whole earthquake does from record-to-record scatter
@@ -167,7 +175,7 @@ const years = Object.values(SM.events).map((e) => new Date(e.time).getUTCFullYea
 const out = {
   about: 'Residuals are ln(recorded PGA on rock) minus ln(predicted); negative = the model predicts too much shaking. Intervals resample whole earthquakes.',
   data: { records: SM.records.length, events: Object.keys(SM.events).length, dead: dead.map((r) => r.sta), screenedOut: recs.length - kept.length, used: kept.length, usedEvents: nEv(kept), span: [Math.min(...years), Math.max(...years)], intensities: obs.length, intensityEvents: nEv(obs), threshold: THR },
-  models: MODELS, sets, headline, bins, mixed, llh, candidates, weights, attenuation, intensity, points, events: [...seen.values()],
+  models: MODELS, sets, headline, centralEvents, bins, mixed, llh, candidates, weights, attenuation, intensity, points, events: [...seen.values()],
 };
 writeJson('data/gmpe_test.json', out);
 const f = (s) => (s ? `${s.mean} [${s.lo}, ${s.hi}]` : 'reference');
