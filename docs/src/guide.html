@@ -95,7 +95,7 @@
 <p>The <em>expected loss</em> is the share of the principal that investors lose in an average year. It is the average of the passing rate between A and E.</p>
 <div class="hand"><p>The yearly rates at five levels between A and E are <<ex.steps.map((q) => num(q.rate, 5)).join(', ')>>. Averaging them with half weight on the two ends gives <<pct(ex.byHand, 2)>>. The program uses finer steps and gets <<pct(ex.bond.f, 2)>>.</p>
 <p>Investors want more than the average loss. New bonds of 2025 paid about three times the expected loss, so the spread is 3 × <<pct(ex.bond.f, 2)>> = <<pct(ex.bond.spread, 2)>>, or <<bp(ex.bond.spread)>> basis points. With a risk-free rate of <<pct(ex.bond.rf, 2)>> the yearly coupon is <<pct(ex.bond.coupon, 2)>>, which is US$<<num(ex.bond.coupon * ex.bond.notional, 1)>> million on US$<<ex.bond.notional>> million.</p></div>
-<p>The market multiple moves: it was 3.7 in 2024 and 2.4 in the first part of 2026 (<a href="https://www.artemis.bm/news/as-cat-bond-loss-multiples-tighten-am-best-urges-investors-towards-greater-selectivity/">AM Best, reported by Artemis</a>). It scales every price in the same way and changes no result about triggers.</p>
+<p>The market multiple moves: it was 3.7 in 2024 and 2.4 in 2026 up to September (<a href="https://www.artemis.bm/news/as-cat-bond-loss-multiples-tighten-am-best-urges-investors-towards-greater-selectivity/">AM Best, reported by Artemis</a>). It scales every price in the same way and changes no result about triggers.</p>
 <p class="where">Code: <code>js/pricing.js</code> (structure, value) · <a href="index.html">Live prices of all nine bonds</a></p>
 
 <h2 id="after">9. When the earthquake comes</h2>

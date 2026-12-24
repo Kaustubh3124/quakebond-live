@@ -12,3 +12,4 @@ latex/*.bbl
 shot-*.png
 latex/*.toc
 latex/.web.*
+.cache/
