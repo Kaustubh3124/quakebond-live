@@ -42,7 +42,8 @@ export class Engine {
     this.b = H.recurrence(this.main, issue, { windows });
     if (this.opts.bShift) this.b = { ...this.b, b: this.b.b + this.opts.bShift };
     this.grid = H.hazardGrid(this.main, this.b, { windows, until: issue, scale: this.opts.smooth, bigShare: this.opts.bigShare, floor: this.opts.bgFloor, shallowKm: this.opts.shallowKm });
-    this.hist = { n: hist.length, nMain: this.main.length, years: (issue - hist[0].t) / H.YEAR, start: hist[0].t };
+    const from5 = Date.UTC(1975, 0, 1), n5 = this.events.filter((e) => e.t >= from5 && e.t < issue && e.mag >= H.MC).length;
+    this.hist = { n: hist.length, nMain: this.main.length, years: (issue - hist[0].t) / H.YEAR, start: hist[0].t, n5, perYear5: n5 / ((issue - from5) / H.YEAR) };
     this.issue = issue;
     const pricing = { model: this.opts.model, multiple: this.opts.multiple, rf: this.opts.rf, floor: this.opts.triggerFloor };
     this.book = BOOK.concat(this.opts.extra || []).map((b) => {

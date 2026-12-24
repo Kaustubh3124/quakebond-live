@@ -160,11 +160,14 @@ const attenuation = { model: 'Abrahamson et al. 2014', value: crustal['Abrahamso
 
 // points for the figures
 const points = kept.filter((r) => crust(r) || isSlab(r)).map((r) => ({ s: r.setting[0], d: isSlab(r) ? rnd(r.rhypo, 0) : rnd(Math.max(r.rjb, 1), 0), m: r.mag, i: rnd(r.rock - r.p.india, 2), t: rnd(r.rock - r.p.tested, 2) }));
+// earthquakes for the map: latitude, longitude, magnitude, instrumental records, felt reports
+const seen = new Map(), note = (id, e, k) => { const q = seen.get(id) || [rnd(e.lat, 2), rnd(e.lon, 2), e.mag, 0, 0]; q[k]++; seen.set(id, q); };
+for (const r of kept) note(r.ev, SM.events[r.ev], 3); for (const r of obs) note(r.ev, MS.events[r.ev], 4);
 const years = Object.values(SM.events).map((e) => new Date(e.time).getUTCFullYear());
 const out = {
   about: 'Residuals are ln(recorded PGA on rock) minus ln(predicted); negative = the model predicts too much shaking. Intervals resample whole earthquakes.',
   data: { records: SM.records.length, events: Object.keys(SM.events).length, dead: dead.map((r) => r.sta), screenedOut: recs.length - kept.length, used: kept.length, usedEvents: nEv(kept), span: [Math.min(...years), Math.max(...years)], intensities: obs.length, intensityEvents: nEv(obs), threshold: THR },
-  models: MODELS, sets, headline, bins, mixed, llh, candidates, weights, attenuation, intensity, points,
+  models: MODELS, sets, headline, bins, mixed, llh, candidates, weights, attenuation, intensity, points, events: [...seen.values()],
 };
 writeJson('data/gmpe_test.json', out);
 const f = (s) => (s ? `${s.mean} [${s.lo}, ${s.hi}]` : 'reference');

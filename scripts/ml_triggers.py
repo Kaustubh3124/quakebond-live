@@ -1,11 +1,17 @@
-"""Machine-learning loss indices for the trigger study (called by scripts/basis_study.mjs).
+"""Machine-learning triggers for the trigger study (called by scripts/basis_study.mjs).
 
-For every file <city>_<seed>.csv in the given folder: train each model on the design years (set = 0) to predict the
-logarithm of the portfolio loss from what is known within hours of an earthquake (four station records, magnitude,
-distance, depth, and the PGA the ground-motion model predicts), then predict all events. Hyper-parameters were chosen
-once, by 5-fold cross-validation grouped by simulated year, on one city and seed that the study does not use.
+For every file <case>_<city>_<seed>.csv in the given folder, train on the design years (set = 0) and predict all events.
+  gbm, rf, nn  loss indices: predict the logarithm of the portfolio loss from what is known within hours of an earthquake
+               (four station records, magnitude, distance, depth, and the PGA the ground-motion model predicts)
+  best_all     payout function of any shape: predict the sponsor's layer loss itself from the same information
+  best_src     the same from magnitude, distance and depth alone. The mean layer loss given the information is the payout
+               with the smallest error variance, so this estimates the ceiling for every circle, box or modelled trigger.
+Hyper-parameters were chosen once, by 5-fold cross-validation grouped by simulated year, on one city and seed that the
+study does not use.
 """
 import json, os, sys, time
+os.environ["OMP_NUM_THREADS"] = "1"  # one thread per process: the work is split over processes instead
+import multiprocessing as mp
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import sklearn
@@ -21,10 +27,13 @@ GRID = {
     "rf": [dict(n_estimators=200, min_samples_leaf=m, max_features=f) for m in (3, 10, 25) for f in (0.4, 0.8)],
     "nn": [dict(hidden_layer_sizes=h, alpha=a, max_iter=400, early_stopping=True) for h in ((16,), (32, 16)) for a in (1e-3, 1e-1)],
 }
+BEST = [dict(learning_rate=lr, max_leaf_nodes=l, min_samples_leaf=m, max_iter=400) for lr in (0.03, 0.1) for l in (4, 7, 15) for m in (20, 60)]
+GRID["best_all"] = GRID["best_src"] = BEST
+SOURCE = [7, 8, 9]  # columns of magnitude, distance and depth
 
 
 def make(kind, p):
-    if kind == "gbm":
+    if kind in ("gbm", "best_all", "best_src"):
         return HistGradientBoostingRegressor(early_stopping=True, random_state=0, **p)
     if kind == "rf":
         return RandomForestRegressor(random_state=0, n_jobs=1, **p)
@@ -39,26 +48,36 @@ def load(path):
     return a, X, np.log(FLOOR + a["loss"])
 
 
-def tune(path):
+def task(kind, a, X, y):
+    return (X[:, SOURCE] if kind == "best_src" else X), (a["layer"] if kind.startswith("best") else y)
+
+
+def cv_error(job):
+    path, kind, p = job
     a, X, y = load(path)
+    X, y = task(kind, a, X, y)
     d = a["set"] == 0
-    best = {}
-    for kind, grid in GRID.items():
-        s = [-cross_val_score(make(kind, p), X[d], y[d], groups=a["year"][d], cv=GroupKFold(5), scoring="neg_root_mean_squared_error").mean() for p in grid]
-        i = int(np.argmin(s))
-        best[kind] = dict(params=grid[i], rmse=round(float(s[i]), 4), tried=len(grid))
+    return -cross_val_score(make(kind, p), X[d], y[d], groups=a["year"][d], cv=GroupKFold(5), scoring="neg_root_mean_squared_error").mean()
+
+
+def tune(path, pool):
+    best, jobs = {}, [(path, kind, p) for kind, grid in GRID.items() for p in grid]
+    for (_, kind, p), e in zip(jobs, pool.map(cv_error, jobs)):
+        if kind not in best or e < best[kind]["rmse"]:
+            best[kind] = dict(params=p, rmse=round(float(e), 4), tried=len(GRID[kind]))
     return best
 
 
 def run(job):
     path, best = job
-    a, X, y = load(path)
+    a, X0, y0 = load(path)
     d = a["set"] == 0
     cols = [a["set"].astype(int), a["year"].astype(int), a["loss"]]
     for kind in GRID:
-        m = make(kind, best[kind]["params"]).fit(X[d], y[d])
-        cols.append(np.maximum(0, np.exp(m.predict(X)) - FLOOR))
-    np.savetxt(path[:-4] + ".out.csv", np.column_stack(cols), delimiter=",", header="set,year,loss,gbm,rf,nn", comments="", fmt=["%d", "%d", "%.6g", "%.6g", "%.6g", "%.6g"])
+        X, y = task(kind, a, X0, y0)
+        q = make(kind, best[kind]["params"]).fit(X[d], y[d]).predict(X)
+        cols.append(np.where(q < 0.02, 0, np.clip(q, 0, 1)) if kind.startswith("best") else np.maximum(0, np.exp(q) - FLOOR))
+    np.savetxt(path[:-4] + ".out.csv", np.column_stack(cols), delimiter=",", header="set,year,loss," + ",".join(GRID), comments="", fmt=["%d", "%d"] + ["%.6g"] * (len(cols) - 2))
 
 
 if __name__ == "__main__":
@@ -66,8 +85,9 @@ if __name__ == "__main__":
     files = sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.endswith(".csv") and not f.endswith(".out.csv"))
     tuning = [f for f in files if os.path.basename(f).startswith("TUNE")]
     files = [f for f in files if f not in tuning]
-    best = tune(tuning[0] if tuning else files[0])
-    with ProcessPoolExecutor(os.cpu_count()) as ex:
-        list(ex.map(run, [(f, best) for f in files]))
+    # "spawn", not "fork": a forked child inherits the state of OpenMP and can wait for it for ever
+    with ProcessPoolExecutor(os.cpu_count(), mp_context=mp.get_context("spawn")) as pool:
+        best = tune(tuning[0] if tuning else files[0], pool)
+        list(pool.map(run, [(f, best) for f in files]))
     json.dump(dict(sklearn=sklearn.__version__, chosen=best, features=11, seconds=round(time.time() - t0, 1)), open(os.path.join(folder, "info.json"), "w"))
     print("ML indices:", {k: v["params"] for k, v in best.items()}, f"{time.time() - t0:.0f} s")

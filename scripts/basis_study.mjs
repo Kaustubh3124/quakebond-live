@@ -1,7 +1,8 @@
 // Which trigger design hedges a city's building losses best, and what happens when the bond is designed with a wrong
 // ground-motion model? Every trigger is designed on 20,000 simulated years and scored on 20,000 others, for nine cities
-// and several random seeds. Machine-learning indices are trained by scripts/ml_triggers.py on the same design years.
-// Output: data/basis_study.json. Run: node scripts/basis_study.mjs [seeds]   (about 7 minutes on 4 cores)
+// and several random seeds. Machine-learning triggers are trained by scripts/ml_triggers.py on the same design years, with
+// the right model and with the wrong ones. Output: data/basis_study.json. Run: node scripts/basis_study.mjs [seeds]
+// (about 9 minutes on 4 cores)
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -25,7 +26,8 @@ const CASES = {
   struct: ['Structure 70% of building value', {}, {}, { split: 0.7 }], nonstruct: ['Structure 30% of building value', {}, {}, { split: 0.3 }],
   remote: ['Layer: 1-in-100 to 1-in-500 years', {}, {}, { pa: 0.01, pe: 0.002 }],
 };
-const FULL = ['base', 'wrong', 'wrongtrig', 'slight']; // run with every seed; the others with two
+const FULL = ['base', 'wrong', 'wrongtrig', 'slight']; // run with every seed and with the ML triggers; the others with two seeds
+const DATA = { base: 'base', wrong: 'wrong', wrongtrig: 'wrong', slight: 'slight' }; // "wrongtrig" is the same simulation as "wrong"
 
 if (!isMainThread) {
   const eng = new Engine(catalogue()).build(); let split = null;
@@ -34,15 +36,15 @@ if (!isMainThread) {
     const { bond } = eng.book.find((b) => b.bond.id === id), pf = R.portfolio(bond, { seed: 700 + seed }), sim = (o, k) => R.siteEvents(R.stochasticSet(eng.grid, [bond], eng.b.b, YEARS, 1000 * seed + k), bond, { ...o, pf, seed: 1000 * seed + k + 1 });
     const D = sim(d, 1), S = sim(t, 3), s = R.basisStudy(D, S, YEARS, x.pa ?? bond.pa, x.pe ?? bond.pe, { trueLayer: x.trueLayer });
     if (dir) { // data for the machine-learning models
-      const line = (v, w) => [w, v.year, v.loss.toPrecision(6), Math.log(v.point).toFixed(4), ...v.rec.map((r) => r.toFixed(4)), v.M.toFixed(3), Math.log(v.dr + 10).toFixed(4), v.depth.toFixed(1)].join(',');
-      const keep = (a) => a.filter(R.relevant); fs.writeFileSync(path.join(dir, `${tune ? 'TUNE_' : ''}${id}_${seed}.csv`), ['set,year,loss,point,r1,r2,r3,r4,M,lnd,depth', ...keep(D).map((v) => line(v, 0)), ...keep(S).map((v) => line(v, 1))].join('\n'));
+      const line = (v, w) => [w, v.year, v.loss.toPrecision(6), Math.min(1, Math.max(0, (v.loss - s.La) / (s.Le - s.La))).toFixed(5), Math.log(v.point).toFixed(4), ...v.rec.map((r) => r.toFixed(4)), v.M.toFixed(3), Math.log(v.dr + 10).toFixed(4), v.depth.toFixed(1)].join(',');
+      const keep = (a) => a.filter(R.relevant); fs.writeFileSync(path.join(dir, `${tune ? 'TUNE_' : ''}${name}_${id}_${seed}.csv`), ['set,year,loss,layer,point,r1,r2,r3,r4,M,lnd,depth', ...keep(D).map((v) => line(v, 0)), ...keep(S).map((v) => line(v, 1))].join('\n'));
     }
     for (const r of Object.values(s.res)) delete r.pts;
     parentPort.postMessage({ id, name, seed, s, tune });
   });
 } else {
   const N = +(process.argv[2] || 5), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'basis-')), t0 = Date.now(), jobs = [], all = [];
-  for (const name of Object.keys(CASES)) for (const { id } of BOOK) for (let seed = 1; seed <= (FULL.includes(name) ? N : Math.min(2, N)); seed++) jobs.push({ id, name, seed, dir: name === 'base' ? dir : null });
+  for (const name of Object.keys(CASES)) for (const { id } of BOOK) for (let seed = 1; seed <= (FULL.includes(name) ? N : Math.min(2, N)); seed++) jobs.push({ id, name, seed, dir: DATA[name] === name ? dir : null });
   jobs.push({ id: 'GAU', name: 'base', seed: 99, dir, tune: true }); // for choosing ML hyper-parameters only
   const busy = { IMF: 3, GAU: 2, GTK: 2, SXR: 1, DDN: 1 }; jobs.sort((a, b) => (busy[b.id] || 0) - (busy[a.id] || 0)); // long jobs first
   await Promise.all(Array.from({ length: Math.min(os.cpus().length, 8) }, () => new Promise((done, fail) => {
@@ -53,9 +55,11 @@ if (!isMainThread) {
   // tree ensembles and a neural network, trained on the design years only
   execFileSync('python3', [new URL('ml_triggers.py', import.meta.url).pathname, dir], { stdio: 'inherit' });
   const info = JSON.parse(fs.readFileSync(path.join(dir, 'info.json')));
-  for (const m of all.filter((q) => q.name === 'base')) {
-    const [head, ...rows] = fs.readFileSync(path.join(dir, `${m.id}_${m.seed}.out.csv`), 'utf8').trim().split('\n').map((l) => l.split(',')), ev = rows.map((r) => Object.fromEntries(head.map((h, i) => [h, +r[i]]))), b = BOOK.find((q) => q.id === m.id);
-    const s = R.scoreTriggers(ev.filter((v) => v.set), YEARS, R.designTriggers(ev.filter((v) => !v.set), YEARS, b.pa, b.pe, { keys: ['gbm', 'rf', 'nn'] }));
+  for (const m of all.filter((q) => DATA[q.name])) {
+    const [head, ...rows] = fs.readFileSync(path.join(dir, `${DATA[m.name]}_${m.id}_${m.seed}.out.csv`), 'utf8').trim().split('\n').map((l) => l.split(',')), ev = rows.map((r) => Object.fromEntries(head.map((h, i) => [h, +r[i]]))), b = BOOK.find((q) => q.id === m.id);
+    const D = ev.filter((v) => !v.set), S = ev.filter((v) => v.set), d = R.designTriggers(D, YEARS, b.pa, b.pe, { keys: ['gbm', 'rf', 'nn'] }); if (m.name === 'wrongtrig') d.layer = R.calibrate(S.map((v) => v.loss), YEARS, b.pa, b.pe);
+    for (const k of ['best_all', 'best_src']) d.trig[k] = { A: 0, E: 1, fn: (v) => v[k] }; // these predict the payout itself
+    const s = R.scoreTriggers(S, YEARS, d);
     for (const r of Object.values(s.res)) delete r.pts; Object.assign(m.s.res, s.res);
   }
   fs.rmSync(dir, { recursive: true });

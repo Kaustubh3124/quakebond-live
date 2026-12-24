@@ -16,8 +16,8 @@ const S = {
   mode: 'live', live: null, eng: null, sel: store.get('sel', 'GAU'), online: null, err: '', lastSync: 0, nextPoll: 0,
   armed: false, newIds: new Set(), replay: null, hist: new Map(), rows: [], lcId: null, pickCb: null,
   custom: store.get('custom', []), alerts: store.get('alerts', false),
-  settings: { ...{ model: DEFAULTS.model, multiple: DEFAULTS.multiple, rf: DEFAULTS.rf, gmpe: 'india', clustering: 'etas' }, ...store.get('settings', {}) },
-  etas: null, research: null,
+  settings: { ...{ model: DEFAULTS.model, multiple: DEFAULTS.multiple, rf: DEFAULTS.rf, gmpe: DEFAULTS.gmpe, clustering: 'etas' }, ...store.get('settings2', {}) }, // settings2: version 1 stored other ground-motion models
+  etas: null, buildings: null,
 };
 const now = () => (S.mode === 'replay' ? S.replay.t : Date.now());
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,6 +32,7 @@ function ago(t, ref = now()) {
   const s = Math.max(0, (ref - t) / 1000);
   return s < 60 ? `${Math.round(s)} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`;
 }
+const mg = (e) => (e.m0 ?? e.mag).toFixed(1); // magnitude as published; prices use the moment magnitude
 const utc = (t) => { const d = new Date(t); return `${fmtDate(t)} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`; };
 const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 function loading(msg) {
@@ -44,10 +45,13 @@ function loading(msg) {
 // ---------- boot and live feed ----------
 async function boot() {
   buildReplayMenu(); bindUI();
-  loading('Loading 50 years of USGS earthquakes…');
+  loading('Loading a century of earthquakes…');
   let events;
   try { events = await Feed.loadSnapshot(); } catch (e) { loading('Could not load the catalogue snapshot. Serve this folder over HTTP (see README).'); return; }
-  try { const r = await fetch('data/etas_fit.json'); if (r.ok) S.etas = (await r.json()).pricing; } catch { /* falls back to Reasenberg-Jones */ }
+  const get = async (f) => { try { const r = await fetch(f); return r.ok ? await r.json() : null; } catch { return null; } };
+  const [fit, buildings] = await Promise.all([get('data/etas_fit.json'), get('data/gem/buildings.json')]);
+  S.etas = fit?.pricing ?? null; // without it, aftershocks fall back to Reasenberg-Jones
+  S.buildings = buildings;
   loading('Declustering, smoothing seismicity and structuring the book…'); await frame();
   S.live = new Engine(events, engOpts()).build(); S.eng = S.live;
   loading(); renderAll();
@@ -120,25 +124,25 @@ function renderHead() {
   const el = rows.reduce((a, r) => a + r.x.bond.notional * (r.v.elTerm + r.v.writedown), 0);
   const top = rows.slice().sort((a, b) => b.uplift - a.uplift)[0];
   const rec = recentEvents(30, 4.5), last = rec.at(-1);
-  const n5 = rec.filter((e) => e.mag >= 5).length, exp5 = (S.eng.hist.n / S.eng.hist.years) * 30 / 365.25;
+  const n5 = rec.filter((e) => e.mag >= 5).length, exp5 = (S.eng.hist.perYear5 * 30) / 365.25;
   const hit = rows.filter((r) => r.v.writedown > 0).sort((a, b) => b.v.writedown - a.v.writedown)[0];
   const kp = [
     ['Book value', money(mtm), `<span class="${cls(pnl, 0.0005)}">${signed(pnl, 2)}m</span> in 24 h on ${money(tot)} notional`],
     ['Fair spread, book', bp(fair), `issued at ${bp(iss)}`],
     ['Expected loss to maturity', money(el), `${pct(el / tot, 2)} of notional`],
     ['Aftershock uplift, 30 days', top.uplift > 0.005 ? `+${pct(top.uplift, 0)}` : 'None', top.uplift > 0.005 ? `${esc(top.x.bond.city)} payout risk` : 'All cities at background rate'],
-    ['Latest regional quake', last ? `M${last.mag.toFixed(1)}` : '–', last ? `${esc(last.place || 'Region')} · ${ago(last.t)}` : 'None in 30 days'],
+    ['Latest regional quake', last ? `M${mg(last)}` : '–', last ? `${esc(last.place || 'Region')} · ${ago(last.t)}` : 'None in 30 days'],
     ['M≥5 in last 30 days', `${n5}`, `long-term average ${exp5.toFixed(1)}`],
   ];
   $('kpis').innerHTML = kp.map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
   let h;
-  if (hit) { const ev = hit.v.hits.at(-1).e; h = `${hit.x.bond.city} bond triggered: ${pct(hit.v.writedown, 0)} of principal paid after the M${ev.mag.toFixed(1)}${ev.scenario ? ' scenario' : ''}`; }
+  if (hit) { const ev = hit.v.hits.at(-1).e; h = `${hit.x.bond.city} bond triggered: ${pct(hit.v.writedown, 0)} of principal paid after the M${mg(ev)}${ev.scenario ? ' scenario' : ''}`; }
   else if (top.uplift > 0.1) h = `Aftershocks lift ${top.x.bond.city} payout risk ${pct(top.uplift, 0)} above normal for the next 30 days`;
   else h = `Book steady at ${money(mtm)}: no trigger has fired and aftershock risk is near background`;
   $('headline').textContent = h;
   $('lede').textContent = S.mode === 'replay'
     ? `Replaying ${S.replay.p.name}. The book was re-issued on ${fmtDate(S.replay.start)} using only the catalogue known then; real USGS events arrive in order.`
-    : 'Nine hypothetical parametric cat bonds on Indian cities, structured from 50 years of USGS data and revalued whenever the live feed reports a quake in the region.';
+    : 'Nine hypothetical parametric cat bonds on Indian cities, structured from the earthquake record since 1900 and revalued whenever the live USGS feed reports a quake in the region.';
 }
 
 function spark(pts) {
@@ -179,10 +183,10 @@ function renderDetail() {
   forecastChart($('fcChart'), fc);
   // trigger meter: largest index since issue
   let best = null;
-  for (const e of S.eng.all) { if (e.t <= b.issue || e.t > t) continue; const v = H.indexPGA(e, b); if (!best || v > best.v) best = { v, e }; }
+  for (const e of S.eng.all) { if (e.t <= b.issue || e.t > t || e.mag < H.MMIN) continue; const v = H.indexPGA(e, b); if (!best || v > best.v) best = { v, e }; }
   const top = T.E * 1.4, P = (v) => Math.min(100, (v / top) * 100);
   $('meter').innerHTML = `<div class="trk"><div class="zone" style="left:${P(T.A)}%;width:${P(T.E) - P(T.A)}%"></div>${best ? `<div class="val" style="left:calc(${P(best.v)}% - 1px)"></div>` : ''}</div>
-    <div class="cap"><span>Largest index since issue: <b>${best ? best.v.toFixed(3) + ' g' : '–'}</b>${best ? ` (M${best.e.mag.toFixed(1)}, ${fmtDate(best.e.t)})` : ''}</span><span>${pct(best ? best.v / T.A : 0, 0)} of attachment</span></div>`;
+    <div class="cap"><span>Largest index since issue, M≥5.5: <b>${best ? best.v.toFixed(3) + ' g' : '–'}</b>${best ? ` (M${mg(best.e)}, ${fmtDate(best.e.t)})` : ''}</span><span>${pct(best ? best.v / T.A : 0, 0)} of attachment</span></div>`;
   $('tsTitle').textContent = `${b.city} term sheet`;
   const rows = [
     ['Notional', money(b.notional)], ['Term', `${fmtDate(b.issue)} – ${fmtDate(b.maturity)}`],
@@ -208,7 +212,7 @@ function renderEvents() {
     const imp = base.get(near.x.bond.id) - E.valueAt(near.x, t, e).clean;
     const mc = e.mag >= 6 ? 'm6' : e.mag >= 5 ? 'm5' : '';
     const place = e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.place)}</a>` : esc(e.place);
-    return `<tr data-ev="${esc(e.id)}" class="${e.scenario ? 'scn' : ''}${lcEv && e.id === lcEv.id ? ' pick' : ''}"><td title="${utc(e.t)}">${S.newIds.has(e.id) ? '<b class="acc">New</b> ' : ''}${ago(e.t, t)}</td><td><span class="mag ${mc}">${e.mag.toFixed(1)}</span></td>
+    return `<tr data-ev="${esc(e.id)}" class="${e.scenario ? 'scn' : ''}${lcEv && e.id === lcEv.id ? ' pick' : ''}"><td title="${utc(e.t)}">${S.newIds.has(e.id) ? '<b class="acc">New</b> ' : ''}${ago(e.t, t)}</td><td><span class="mag ${mc}" title="Moment magnitude used: ${e.mag.toFixed(2)}">${mg(e)}</span></td>
       <td class="place">${place}</td><td class="n hide-s">${e.depth.toFixed(0)} km</td><td>${esc(near.x.bond.city)} <span class="muted">${near.d.toFixed(0)} km</span></td>
       <td class="n ${rel >= 1 ? 'down' : ''}">${idx.toFixed(3)} g <span class="muted">${pct(rel, 0)}</span></td><td class="n ${cls(-imp, 0.0005)}">${Math.abs(imp) < 0.0005 ? '–' : signed(-imp, 3)}</td></tr>`;
   }).join('')}</tbody>`;
@@ -217,10 +221,10 @@ function renderEvents() {
 function renderStats() {
   const E = S.eng, hs = E.hist, clusters = E.book.reduce((a, x) => a + E.clusters(x, now()).length, 0);
   const rows = [
-    ['M≥5 events before issue', `${hs.n.toLocaleString()} over ${hs.years.toFixed(0)} yrs`], ['Mainshocks after declustering', hs.nMain.toLocaleString()],
-    ['b-value (Aki–Utsu)', `${E.b.b.toFixed(2)} ± ${E.b.se.toFixed(2)}`], ['Regional rate, M≥5', `${(hs.n / hs.years).toFixed(1)} / yr`],
+    ['Events used before issue', `${hs.n.toLocaleString()} since ${new Date(hs.start).getUTCFullYear()}`], ['Mainshocks after declustering', hs.nMain.toLocaleString()],
+    ['b-value (Weichert)', `${E.b.b.toFixed(2)} ± ${E.b.se.toFixed(2)}`], ['Mainshocks a year, M≥5.5', E.b.rate.toFixed(1)], ['Earthquakes a year, M≥5', hs.perYear5.toFixed(0)],
     ['Event–bond pairs with live clustering', clusters.toLocaleString()], ['Events in catalogue', E.events.length.toLocaleString()],
-    ['Ground motion', H.GMPES[H.getGMPE()].name], ['Clustering', H.getClustering() === 'etas' ? `ETAS fit (n = ${S.etas.n.toFixed(2)}, p = ${S.etas.p.toFixed(2)})` : 'Reasenberg–Jones generic'],
+    ['Ground motion', H.GMPES[E.opts.gmpe].name], ['Clustering', H.getClustering() === 'etas' ? `ETAS fit (n = ${S.etas.n.toFixed(2)}, p = ${S.etas.p.toFixed(2)})` : 'Reasenberg–Jones generic'],
     ['Spread model', S.settings.model === 'lane' ? 'Lane (2000)' : `${S.settings.multiple}× expected loss`], ['Model build', `${Math.round(E.buildMs)} ms in your browser`],
   ];
   $('statTab').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('');
@@ -302,7 +306,7 @@ function mapTip(hit, px, py) {
   const tip = $('tip'); if (!hit) { tip.hidden = true; return; }
   const sel = selRow().x;
   if (hit.kind === 'city') { const T = hit.obj.x.terms; tip.innerHTML = `<b>${esc(hit.obj.x.bond.city)}</b> · ${hit.obj.v.clean.toFixed(2)}<br>Attaches at ${T.A.toFixed(3)} g, exhausts at ${T.E.toFixed(3)} g`; }
-  else { const e = hit.obj, idx = H.indexPGA(e, sel.bond); tip.innerHTML = `<b>M${e.mag.toFixed(1)}</b> · ${fmtDate(e.t)}<br>${esc(e.place)}<br>Index at ${esc(sel.bond.city)}: ${idx.toFixed(3)} g (${pct(idx / sel.terms.A, 0)} of attachment)`; }
+  else { const e = hit.obj, idx = H.indexPGA(e, sel.bond); tip.innerHTML = `<b>M${mg(e)}</b> · ${fmtDate(e.t)}<br>${esc(e.place)}<br>Index at ${esc(sel.bond.city)}: ${idx.toFixed(3)} g (${pct(idx / sel.terms.A, 0)} of attachment)`; }
   tip.hidden = false;
   const w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = `${Math.min(M.W - w - 6, px + 12)}px`; tip.style.top = `${py + h + 16 > M.H ? py - h - 10 : py + 14}px`;
@@ -383,7 +387,7 @@ function bindUI() {
   $('stModel').value = S.settings.model; $('stMult').value = S.settings.multiple; $('stRf').value = (S.settings.rf * 100).toFixed(2);
   $('stApply').onclick = async () => {
     S.settings = { model: $('stModel').value, multiple: Math.max(1, +$('stMult').value || 3), rf: Math.max(0, +$('stRf').value || 0) / 100, gmpe: $('stGmpe').value, clustering: $('stClust').value };
-    store.set('settings', S.settings);
+    store.set('settings2', S.settings);
     loading('Re-structuring the book…'); await frame();
     await rebuildLive();
     if (S.mode === 'replay') { const R = S.replay, E = new Engine(S.eng.events, engOpts()).build(R.start); E.scenarios = S.eng.scenarios; S.eng = E; rebuildPaths(); } else S.eng = S.live;
@@ -428,7 +432,7 @@ async function removeBond(id) {
   loading('Re-structuring the book…'); await frame(); await rebuildLive(); S.hist.clear(); loading(); lab.invalidate(); renderAll();
 }
 const lab = createLab({
-  eng: () => S.eng, sel: () => S.sel, settings: () => S.settings, customs: () => S.custom, addBond, removeBond,
+  eng: () => S.eng, sel: () => S.sel, settings: () => S.settings, buildings: () => S.buildings, customs: () => S.custom, addBond, removeBond,
   pick: (cb) => { S.pickCb = cb; setArmed(true, true); $('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); },
 });
 
@@ -442,8 +446,8 @@ function renderLiveCat(list) {
   const { x } = target(ev), T = x.terms, r = R.eventResponse(ev, x.bond, T.A, T.E);
   const top = Math.max(T.E * 1.4, r.p95 * 1.15), P = (v) => Math.min(100, (v / top) * 100);
   el.hidden = false;
-  el.innerHTML = `<h3>Event response: M${ev.mag.toFixed(1)} ${esc(ev.place)} → ${esc(x.bond.city)}</h3>
-    <p class="small muted" style="margin:0 0 8px">${auto ? 'Most consequential event of the last 30 days. ' : ''}While USGS revises magnitude (±0.2) and location (±10 km), the final index could land anywhere in the shaded band.</p>
+  el.innerHTML = `<h3>Event response: M${mg(ev)} ${esc(ev.place)} → ${esc(x.bond.city)}</h3>
+    <p class="small muted" style="margin:0 0 8px">${auto ? 'Most consequential event of the last 30 days. ' : ''}While USGS revises magnitude (±0.2), location (±10 km) and depth (±5 km), the final index could land anywhere in the shaded band.</p>
     <div class="meter"><div class="trk"><div class="zone" style="left:${P(T.A)}%;width:${P(T.E) - P(T.A)}%"></div><div class="band90" style="left:${P(r.p5)}%;width:${Math.max(0.8, P(r.p95) - P(r.p5))}%"></div><div class="val" style="left:calc(${P(r.p50)}% - 1px)"></div></div>
     <div class="cap"><span>Index 90% range ${r.p5.toFixed(3)}–${r.p95.toFixed(3)} g, median ${r.p50.toFixed(3)} g</span><span>Attaches ${T.A.toFixed(3)} g</span></div></div>
     <div class="lc-stats"><div><b class="${r.pAny > 0.05 ? 'down' : ''}">${pct(r.pAny, 1)}</b><span>chance of any payout</span></div><div><b>${money(r.ef * x.bond.notional)}</b><span>expected payout</span></div><div><b>${pct(r.pFull, 1)}</b><span>chance of total loss</span></div><div><b>${(100 * (1 - r.ef)).toFixed(2)}</b><span>event-adjusted price per 100</span></div></div>`;
@@ -467,9 +471,9 @@ function notify(added) {
     if (e.mag < 5) continue;
     const near = S.live.book.reduce((a, x) => { const d = H.distKm(e.lat, e.lon, x.bond.lat, x.bond.lon); return !a || d < a.d ? { x, d } : a; }, null);
     if (!near || near.d > 600) continue;
-    document.title = `● M${e.mag.toFixed(1)} near ${near.x.bond.city} · QuakeBond Live`;
+    document.title = `● M${mg(e)} near ${near.x.bond.city} · QuakeBond Live`;
     if (!S.alerts) continue;
-    try { new Notification(`M${e.mag.toFixed(1)} · ${e.place}`, { body: `${near.d.toFixed(0)} km from ${near.x.bond.city}. Index ${pct(H.indexPGA(e, near.x.bond) / near.x.terms.A, 0)} of attachment.`, tag: e.id }); } catch { /* not allowed here */ }
+    try { new Notification(`M${mg(e)} · ${e.place}`, { body: `${near.d.toFixed(0)} km from ${near.x.bond.city}. Index ${pct(H.indexPGA(e, near.x.bond) / near.x.terms.A, 0)} of attachment.`, tag: e.id }); } catch { /* not allowed here */ }
   }
 }
 
