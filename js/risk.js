@@ -21,12 +21,13 @@ export function localCells(grid, sites, rmax = 300) {
     for (let x = 0; x < grid.nx; x++) {
       const lon = grid.lon0 + (x + 0.5) * grid.cell, k = y * grid.nx + x;
       if (!sites.some((s) => H.distKm(s.lat, s.lon, lat, lon) <= rmax)) continue;
-      for (const [rate, z] of [[grid.up[k], 0], [grid.dn[k], grid.dz[k]]]) { if (!(rate > 0)) continue; total += rate; cells.push({ lat, lon, rate, z }); cum.push(total); }
+      for (const [rate, z, deep] of [[grid.up[k], grid.uz[k], false], [grid.dn[k], grid.dz[k], true]]) { if (!(rate > 0)) continue; total += rate; cells.push({ lat, lon, rate, z, deep }); cum.push(total); }
     }
   }
   return { cells, cum, total };
 }
-// Synthetic catalogue: `years` of M >= MMIN events sampled from the smoothed grid.
+// Synthetic catalogue: `years` of M >= MMIN events sampled from the smoothed grid, with depths spread evenly around the
+// typical depth of the cell (12 km either side in the shallow layer, 20 km in the deep one).
 export function stochasticSet(grid, sites, b, years, seed = 1, rmax = 300) {
   const { cells, cum, total } = localCells(grid, sites, rmax), r = rng(seed), beta = b * Math.LN10;
   const n = Math.round(total * years), events = new Array(n);
@@ -34,8 +35,8 @@ export function stochasticSet(grid, sites, b, years, seed = 1, rmax = 300) {
     const u = r() * total; let lo = 0, hi = cum.length - 1;
     while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < u) lo = m + 1; else hi = m; }
     const c = cells[lo], lat = c.lat + (r() - 0.5) * grid.cell, lon = c.lon + (r() - 0.5) * grid.cell;
-    const mmax = H.mmaxAt(c.lat, c.lon, c.z > 0), mag = H.MMIN - Math.log(1 - r() * (1 - Math.exp(-beta * (mmax - H.MMIN)))) / beta;
-    events[i] = { lat, lon, mag, depth: c.z || H.SOURCE_DEPTH - 10 + r() * 20, year: Math.floor(r() * years) };
+    const mmax = H.mmaxAt(c.lat, c.lon, c.deep), mag = H.MMIN - Math.log(1 - r() * (1 - Math.exp(-beta * (mmax - H.MMIN)))) / beta;
+    events[i] = { lat, lon, mag, depth: c.deep ? Math.max(H.SHALLOW_KM + 1, c.z + 40 * (r() - 0.5)) : Math.min(H.SHALLOW_KM, Math.max(5, c.z + 24 * (r() - 0.5))), year: Math.floor(r() * years) };
   }
   return { events, years, rate: total };
 }

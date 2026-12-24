@@ -42,11 +42,12 @@ export function toMw(m, type) {
 }
 
 // ---------- ground motion ----------
-// Model sets (setGMPE). Each picks a model from the tectonic setting of the SOURCE.
-//  'tested'  - the set that passed the test against 349 recordings (scripts/gmpe_test.mjs): BSSA14 with its published
-//              China/Turkey attenuation for crustal events, BC Hydro for events deeper than 50 km, and
-//              Raghukanth & Iyengar (2007) for the peninsula.
-//  'global'  - the same, with BSSA14 left at its global attenuation.
+// Model sets (setGMPE). Each picks a model from the tectonic setting of the SOURCE: active crust, deeper than 50 km, or
+// the stable peninsula. All were compared on records and felt reports from the region (scripts/gmpe_test.mjs).
+//  'tested'  - default, the best-scoring published models: Abrahamson, Silva & Kamai (2014); Parker et al. (2022) for deep
+//              events; Atkinson & Adams (2013) for the peninsula.
+//  'alt'     - a second good set, to show how much the choice matters: Boore et al. (2014) with its China/Turkey
+//              attenuation; BC Hydro (2016); Somerville et al. (2009) for non-cratonic Australia.
 //  'india'   - published Indian models as they are often applied: Sharma et al. (2009) for the whole Himalayan and
 //              Indo-Burman collision zone, Raghukanth & Iyengar (2007) for the peninsula.
 //  'generic' - textbook-form placeholder, kept only as a reference point.
@@ -55,8 +56,8 @@ export const lnPGA = (M, rHypo) => GMPE.c0 + GMPE.c1 * M - GMPE.c2 * Math.log(rH
 export const hypo = (epiKm, depthKm) => Math.hypot(epiKm, depthKm);
 
 export const GMPES = {
-  tested: { name: 'Tested set: Boore et al. (2014), BC Hydro (2016), Raghukanth & Iyengar (2007)', short: 'Tested set' },
-  global: { name: 'As tested, without the regional attenuation term', short: 'Global variant' },
+  tested: { name: 'Best-tested set: Abrahamson et al. (2014), Parker et al. (2022), Atkinson & Adams (2013)', short: 'Best-tested set' },
+  alt: { name: 'Second set: Boore et al. (2014), BC Hydro (2016), Somerville et al. (2009)', short: 'Second set' },
   india: { name: 'Sharma et al. (2009) + Raghukanth & Iyengar (2007)', short: 'Indian GMPEs' },
   generic: { name: 'Generic placeholder', short: 'Generic' },
 };
@@ -77,34 +78,39 @@ export const settingOf = (lat, lon, depth) => (tectonicRegion(lat, lon) !== 'act
 // of the distance to a rectangle centred on the epicentre. Length and down-dip width follow Wells & Coppersmith (1994,
 // all slip types); the width is projected at a 45 degree dip.
 const STRIKES = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4].map((t) => [Math.cos(t), Math.sin(t)]);
+const halfWidth = (M) => 10 ** (-1.01 + 0.32 * M) * Math.SQRT1_2 / 2; // half the down-dip width, seen from above or from the side
 export function rjbApprox(repi, M) {
-  const hl = ruptureKm(M) / 2, hw = 10 ** (-1.01 + 0.32 * M) * Math.SQRT1_2 / 2; let s = 0;
+  const hl = ruptureKm(M) / 2, hw = halfWidth(M); let s = 0;
   for (const [cs, sn] of STRIKES) s += Math.hypot(Math.max(0, Math.abs(repi * cs) - hl), Math.max(0, Math.abs(repi * sn) - hw));
   return s / 4;
 }
+// Depth to the top of the same rupture, with the hypocentre at its centre.
+export const topOfRupture = (M, depth) => Math.max(0, depth - halfWidth(M));
 // ln median motion (g) at a site at epicentral distance repi from a source at (lat, lon), on 760 m/s rock.
 // im: 0 PGA, 1-3 SA at 0.3 / 0.6 / 1.0 s. Models that only give PGA borrow the spectral shape of the tested set.
 export function gm(M, repi, depth, lat, lon, model = ACTIVE, im = 0) {
   const reg = tectonicRegion(lat, lon);
   if (im && (model === 'generic' || (model === 'india' && reg === 'active'))) return gm(M, repi, depth, lat, lon, model) + gm(M, repi, depth, lat, lon, 'tested', im) - gm(M, repi, depth, lat, lon, 'tested');
   if (model === 'generic') return lnPGA(M, hypo(repi, depth));
-  if (reg !== 'active') return G.peninsula(M, hypo(repi, depth), reg, im);
-  if (model === 'india') return G.sharma(M, depth > SHALLOW_KM ? hypo(repi, depth) : rjbApprox(repi, M));
-  if (depth > SHALLOW_KM) return G.slab(M, hypo(repi, depth), depth, { im });
-  return G.bssaRock(M, rjbApprox(repi, M), { region: model === 'global' ? 'global' : 'ct', im });
+  if (reg !== 'active') return model === 'india' ? G.peninsula(M, hypo(repi, depth), reg, im) : model === 'alt' ? G.somerville(M, rjbApprox(repi, M), { im }) : G.atkinsonAdams(M, repi, { im });
+  const deep = depth > SHALLOW_KM;
+  if (model === 'india') return G.sharma(M, deep ? hypo(repi, depth) : rjbApprox(repi, M));
+  if (model === 'alt') return deep ? G.slab(M, hypo(repi, depth), depth, { im }) : G.bssaRock(M, rjbApprox(repi, M), { im });
+  const top = topOfRupture(M, depth), rrup = hypo(rjbApprox(repi, M), top);
+  return deep ? G.parkerSlab(M, rrup, depth, { im }) : G.askRock(M, rrup, top, { im });
 }
 // Soil amplification (ln) relative to rock; pgaRock is the median rock PGA (g) of the same event at the site.
 export const siteAmp = (vs30, pgaRock, im = 0) => G.bssaSite(vs30, pgaRock, im);
-// Between-event (tau), within-event (phi) and total sigma, ln units. The peninsula uses the BSSA14 values: the 0.35 of
-// Raghukanth & Iyengar comes from simulations, while the Bhuj 2001 records scatter by about 0.65 around the model.
+// Between-event (tau), within-event (phi) and total sigma, ln units. Models that publish only a total are split as the
+// NGA models do on average (54% between, 84% within).
+const splitSigma = (sigma) => ({ tau: 0.54 * sigma, phi: 0.84 * sigma, sigma });
 export function gmSigma(M, repi, depth, lat, lon, model = ACTIVE, im = 0) {
-  if (model === 'generic' || model === 'india') {
-    const reg = model === 'generic' ? null : tectonicRegion(lat, lon);
-    const sigma = !reg ? GMPE.sigma : reg === 'active' ? G.SHARMA09.sigma * Math.LN10 : G.peninsulaSigma(reg);
-    return { tau: 0.54 * sigma, phi: 0.84 * sigma, sigma };
-  }
-  if (settingOf(lat, lon, depth) === 'slab') return G.SLAB_SIGMA;
-  return G.bssaSigma(M, rjbApprox(repi, M), im);
+  if (model === 'generic') return splitSigma(GMPE.sigma);
+  const reg = tectonicRegion(lat, lon), deep = depth > SHALLOW_KM;
+  if (reg !== 'active') return splitSigma(model === 'india' ? G.peninsulaSigma(reg) : model === 'alt' ? G.somervilleSigma(im) : G.atkinsonAdamsSigma(im));
+  if (model === 'india') return splitSigma(G.SHARMA09.sigma * Math.LN10);
+  if (model === 'alt') return deep ? G.SLAB_SIGMA : G.bssaSigma(M, rjbApprox(repi, M), im);
+  return deep ? G.parkerSigma(hypo(repi, depth), im) : G.askSigma(M, im);
 }
 // Epicentral distance at which an event of magnitude M (depth d) produces median PGA x.
 export function reachKm(M, x, depth = 15, lat = 30, lon = 80) {
@@ -282,16 +288,31 @@ export function epicentreMap(events, { windows = WINDOWS, until = Date.now(), fl
   const depth = A.depth.map((z, k) => { const u = (1 - bigShare) * (z ? C[k] / sum : 0), v = bigShare * (B.depth[k] ? B.p[k] : 0); return u + v > 0 ? (u * z + v * B.depth[k]) / (u + v) : 0; });
   return { ...A, p: C.map((v, k) => ((1 - bigShare) * v) / sum + bigShare * B.p[k]), depth, rate: weight.reduce((x, y) => x + y, 0) };
 }
-// Annual rates of M >= MMIN per cell in two layers: shallow (`up`, with the uniform floor) and deeper than 50 km (`dn`,
-// at the local mean depth `dz`). Together they sum to the fitted regional rate.
-export function hazardGrid(main, fit, opts = {}) {
+// Typical depth of shallow M >= MMIN earthquakes, one value per degree cell: Gaussian-weighted (300 km) mean of the
+// measured depths since 1975. Round depths such as 10 or 33 km are mostly defaults, given when the data could not
+// resolve the depth, and are left out. Two pseudo-events at 15 km keep the mean stable where measurements are few.
+const DEPTH_WIDTH = 300, DEPTH_PRIOR = { depth: 15, weight: 2 };
+export const measuredDepth = (z) => z > 0 && z % 5 !== 0 && z !== 33;
+export function shallowDepths(events) {
+  const S = events.filter((e) => e.mag >= MMIN && e.depth <= SHALLOW_KM && e.t >= since(WINDOWS[0][1]) && measuredDepth(e.depth)), nx = BBOX.lon1 - BBOX.lon0, ny = BBOX.lat1 - BBOX.lat0;
+  const z = Float64Array.from({ length: nx * ny }, (_, k) => {
+    const lat = BBOX.lat0 + Math.floor(k / nx) + 0.5, lon = BBOX.lon0 + (k % nx) + 0.5, cs = Math.cos((lat * Math.PI) / 180); let a = DEPTH_PRIOR.weight * DEPTH_PRIOR.depth, w = DEPTH_PRIOR.weight;
+    for (const e of S) { const g = Math.exp(-(((e.lat - lat) * 111.2) ** 2 + ((e.lon - lon) * 111.2 * cs) ** 2) / DEPTH_WIDTH ** 2); a += g * e.depth; w += g; }
+    return a / w;
+  });
+  return (lat, lon) => z[Math.min(ny - 1, Math.max(0, Math.floor(lat - BBOX.lat0))) * nx + Math.min(nx - 1, Math.max(0, Math.floor(lon - BBOX.lon0)))];
+}
+// Annual rates of M >= MMIN per cell in two layers: shallow (`up`, with the uniform floor, at the typical measured depth
+// `uz`) and deeper than 50 km (`dn`, at the local mean depth `dz`). Together they sum to the fitted regional rate.
+// shallowKm fixes the depth of the whole shallow layer instead (sensitivity study).
+export function hazardGrid(main, fit, { shallowKm = null, ...opts } = {}) {
   const deep = (e) => e.depth > SHALLOW_KM && tectonicRegion(e.lat, e.lon) === 'active';
   const U = epicentreMap(main.filter((e) => !deep(e)), opts), D = epicentreMap(main.filter(deep), { ...opts, floor: 0 }), share = D.rate / (U.rate + D.rate || 1);
   const up = U.p.map((v) => v * fit.rate * (1 - share)), dn = D.p.map((v) => (D.rate ? v * fit.rate * share : 0));
-  return { cell: U.cell, nx: U.nx, ny: U.ny, lat0: U.lat0, lon0: U.lon0, up, dn, dz: D.depth, rate: up.map((v, k) => v + dn[k]), total: fit.rate, deepShare: share };
+  const at = shallowDepths(main), uz = up.map((_, k) => shallowKm ?? at(U.lat0 + (Math.floor(k / U.nx) + 0.5) * U.cell, U.lon0 + ((k % U.nx) + 0.5) * U.cell));
+  return { cell: U.cell, nx: U.nx, ny: U.ny, lat0: U.lat0, lon0: U.lon0, up, uz, dn, dz: D.depth, rate: up.map((v, k) => v + dn[k]), total: fit.rate, deepShare: share };
 }
 
-export const SOURCE_DEPTH = 15; // km, shallow layer
 // Source cells around a site: annual rate, magnitude bins, and the median index for each bin.
 // full = true also stores each bin's total ground-motion sigma, for recorded rather than modelled shaking.
 export function siteSources(grid, lat, lon, b, { rmax = 300, im = 0, model = ACTIVE, full = false } = {}) {
@@ -303,7 +324,7 @@ export function siteSources(grid, lat, lon, b, { rmax = 300, im = 0, model = ACT
     for (let x = 0; x < grid.nx; x++) {
       const clon = grid.lon0 + (x + 0.5) * grid.cell, d = distKm(lat, lon, clat, clon), k = y * grid.nx + x;
       if (d > rmax) continue;
-      for (const [rate, z, deep] of [[grid.up[k], SOURCE_DEPTH, false], [grid.dn[k], grid.dz[k], true]]) {
+      for (const [rate, z, deep] of [[grid.up[k], grid.uz[k], false], [grid.dn[k], grid.dz[k], true]]) {
         if (!(rate > 0)) continue;
         const bn = binsFor(mmaxAt(clat, clon, deep)), src = { r: hypo(d, z), rate, bins: bn, mus: Float64Array.from(bn, ([m]) => gm(m, d, z, clat, clon, model, im)) };
         if (full) src.sig = Float64Array.from(bn, ([m]) => gmSigma(m, d, z, clat, clon, model, im).sigma);

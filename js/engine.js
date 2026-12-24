@@ -18,7 +18,7 @@ export const BOOK = [
 ];
 export const DEFAULTS = { rf: 0.0425, model: 'multiple', multiple: 3, issue: Date.UTC(2025, 6, 1), years: 3, memoryYears: 5, gmpe: 'tested', clustering: 'rj', etas: null,
   // Assumptions varied by the sensitivity study (scripts/sensitivity.mjs).
-  smooth: 1, bigShare: 0.5, bgFloor: 0.05, bShift: 0, mmaxShift: 0, indexSigma: 0.25, triggerFloor: 0.05, histStart: null };
+  smooth: 1, bigShare: 0.5, bgFloor: 0.05, bShift: 0, mmaxShift: 0, indexSigma: 0.25, triggerFloor: 0.05, histStart: null, shallowKm: null };
 const addYears = (t, y) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear() + y, d.getUTCMonth(), d.getUTCDate()); };
 
 export class Engine {
@@ -41,7 +41,7 @@ export class Engine {
     this.main = H.decluster(hist);
     this.b = H.recurrence(this.main, issue, { windows });
     if (this.opts.bShift) this.b = { ...this.b, b: this.b.b + this.opts.bShift };
-    this.grid = H.hazardGrid(this.main, this.b, { windows, until: issue, scale: this.opts.smooth, bigShare: this.opts.bigShare, floor: this.opts.bgFloor });
+    this.grid = H.hazardGrid(this.main, this.b, { windows, until: issue, scale: this.opts.smooth, bigShare: this.opts.bigShare, floor: this.opts.bgFloor, shallowKm: this.opts.shallowKm });
     this.hist = { n: hist.length, nMain: this.main.length, years: (issue - hist[0].t) / H.YEAR, start: hist[0].t };
     this.issue = issue;
     const pricing = { model: this.opts.model, multiple: this.opts.multiple, rf: this.opts.rf, floor: this.opts.triggerFloor };

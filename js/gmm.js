@@ -2,6 +2,7 @@
 // Nothing in this file is fitted here. Coefficients are the published ones as tabulated in OpenQuake
 // hazardlib, and tests/model.test.mjs checks every model against values computed by OpenQuake itself
 // (tests/gmm_openquake.json). All functions return natural logs; motions are in g.
+import * as AA from './aa13.js';
 export const IMS = ['PGA', 'SA(0.3)', 'SA(0.6)', 'SA(1.0)'];
 
 // ---------- Boore, Stewart, Seyhan & Atkinson (2014, Earthquake Spectra 30:1057): active crust ----------
@@ -34,6 +35,44 @@ export function bssaSigma(M, rjb, im = 0, vs30 = 760) {
   if (vs30 < 300) phi -= vs30 <= 225 ? c[20] : c[20] * Math.log(300 / vs30) / Math.log(300 / 225);
   const tau = c[23] + (c[24] - c[23]) * w;
   return { tau, phi, sigma: Math.hypot(tau, phi) };
+}
+
+// ---------- Abrahamson, Silva & Kamai (2014, Earthquake Spectra 30:1025), "ASK14": active crust ----------
+// Columns: vlin b a1 a6 a8 a10 a15 a17 phi(M<4) phi(M>6). The 0.6 s row is interpolated between the published 0.5 and
+// 0.75 s rows, as OpenQuake does. Constant at these periods: M1 6.75, a2 -.79, a3 .275, a4 -.1, a5 -.41, a12 -.1, c4 4.5.
+const A = [
+  [660, -1.47, .587, 2.154, -.015, 1.735, 1.1, -.0072, .754, .52],
+  [430, -2.76, 1.712, 2.338, -.045, 3.25, 1.03, -.0064, .74, .58],
+  [335.503, -3.68993, 1.44869, 2.61431, -.0784898, 4.5849, .768054, -.00288524, .655765, .606745],
+  [330, -3.5, 1.043, 2.763, -.11, 4.3, .57, -.0025, .609, .63],
+];
+// Median on 760 m/s rock with average basin depth, off the hanging wall. ztor: depth to the top of the rupture, km.
+export function askRock(M, rrup, ztor, { mech = 'u', im = 0 } = {}) {
+  const c = A[im], m = Math.max(M, 5), d = m - 6.75, R = Math.hypot(rrup, M > 5 ? 4.5 : M < 4 ? 1 : 4.5 - 3.5 * (5 - M));
+  const src = c[2] + (d >= 0 ? -.41 : -.1) * d + c[4] * (8.5 - m) ** 2 + (M < 5 ? c[3] * (M - 5) : 0) + (-.79 + .275 * d) * Math.log(R) + c[7] * rrup;
+  return src - (mech === 'ns' ? .1 * Math.min(1, Math.max(0, M - 4)) : 0) + c[6] * Math.min(1, ztor / 20) + (c[5] + 1.5 * c[1]) * Math.log(760 / c[0]);
+}
+export function askSigma(M, im = 0) {
+  const c = A[im], phi = c[8] + (c[9] - c[8]) * Math.min(1, Math.max(0, (M - 4) / 2)), tau = .47 - .11 * Math.min(1, Math.max(0, (M - 5) / 2));
+  return { tau, phi, sigma: Math.hypot(tau, phi) };
+}
+
+// ---------- Parker, Stewart, Boore, Atkinson & Hassani (2022, Earthquake Spectra 38:456), "PSBAH": in-slab, global ----------
+// Columns: c0 c1 c4 c5 c6 a0 m d tau phi1^2 phi2^2. The 0.6 s row is interpolated as above. Vs30 = 760 m/s is its reference.
+const P = [
+  [9.907, -2.543, 1.84, -.05, .4, -.00255, .0314, .3004, .48, .396, .565],
+  [10.669, -2.528, 1.884, -.082, .565, -.00255, .0323, .2719, .492, .436, .584],
+  [9.24535, -2.36332, 1.884, -.106745, .601745, -.00235215, .028196, .236734, .492, .436993, .492463],
+  [8.067, -2.267, 1.884, -.134, .625, -.00187, .0231, .1969, .492, .43, .43],
+];
+export function parkerSlab(M, rrup, depth, { im = 0 } = {}) {
+  const c = P[im], d = M - 7.6, h = 35 * 10 ** (Math.min(0, d) * Math.log10(35 / 3.12) / 3.6), R = Math.hypot(rrup, h);
+  return c[0] + c[1] * Math.log(R) + .1 * M * Math.log(R / Math.hypot(1, h)) + c[5] * R + (d > 0 ? c[4] * d : c[2] * d + c[3] * d * d)
+    + c[6] * (Math.min(67, Math.max(20, depth)) - 67) + c[7];
+}
+export function parkerSigma(rrup, im = 0) {
+  const c = P[im], phi = Math.sqrt(c[9] + (c[10] - c[9]) * Math.min(1, Math.max(0, Math.log(rrup / 200) / Math.log(2.5))));
+  return { tau: c[8], phi, sigma: Math.hypot(c[8], phi) };
 }
 
 // ---------- Abrahamson, Gregor & Addo (2016, Earthquake Spectra 32:23), "BC Hydro": in-slab, forearc ----------
@@ -71,6 +110,33 @@ export function peninsula(M, rhypo, region = 'wc', im = 0) {
   return c[0] + c[1] * d + c[2] * d * d - Math.log(R) - c[3] * R + RI_B[im][0];
 }
 export const peninsulaSigma = (region, im = 0) => Math.hypot(RI[region][im][4], RI_B[im][1]);
+
+// ---------- Atkinson & Adams (2013, Can. J. Civ. Eng. 40:988): stable crust, eastern Canada ----------
+// Central branch of the 2015 Canadian hazard model, the average of five published models. It works with epicentral
+// distance and has the average effect of a finite rupture built in. Read from a table, linear in magnitude and in
+// ln(distance + 5 km).
+const LD = AA.DIST.map((d) => Math.log(d + 5));
+const between = (v, x) => { let i = 0; while (i < v.length - 2 && v[i + 1] <= x) i++; return [i, Math.min(1.5, Math.max(0, (x - v[i]) / (v[i + 1] - v[i])))]; };
+export function atkinsonAdams(M, repi, { im = 0 } = {}) {
+  const [i, u] = between(AA.MAGS, M), [j, w] = between(LD, Math.log(repi + 5)), n = LD.length, T = AA.LN[im], at = (a) => T[a * n + j] + (T[a * n + j + 1] - T[a * n + j]) * w;
+  return at(i) + (at(i + 1) - at(i)) * u;
+}
+export const atkinsonAdamsSigma = (im = 0) => AA.SIGMA[im];
+
+// ---------- Somerville et al. (2009, report to Geoscience Australia), non-cratonic Australia: stable crust ----------
+// Columns: c1 c2 c3 c4 c5 c6 c7 c8 sigma. Written for Vs30 = 865 m/s; moved to 760 m/s with the BSSA14 linear site term.
+const N = [
+  [1.0378, -.0397, -.7943, .1445, -.00618, -.7254, -.0359, -.0973, .5685],
+  [1.80526, -.268865, -.731861, .134816, -.00606218, -.664253, -.174088, -.143253, .570784],
+  [1.98949, -.799003, -.718794, .113576, -.00537121, -.597517, -.49322, -.320732, .58006],
+  [1.6038, -.478, -.8695, .0732, -.00569, -.4159, .0636, -.3373, .6269],
+];
+export function somerville(M, rjb, { im = 0 } = {}) {
+  const c = N[im], d = M - 6.4, R = Math.hypot(rjb, 6), R1 = Math.hypot(50, 6);
+  return c[0] + (d < 0 ? c[1] : c[6]) * d + c[3] * d * Math.log(R) + c[4] * rjb + c[7] * (8.5 - M) ** 2
+    + (rjb < 50 ? c[2] * Math.log(R) : c[2] * Math.log(R1) + c[5] * Math.log(R / R1)) - B[im][13] * Math.log(865 / 760);
+}
+export const somervilleSigma = (im = 0) => N[im][8];
 
 // ---------- Sharma, Douglas, Bungum & Kotadia (2009, J. Earthq. Eng. 13:1191): Himalaya and Zagros, PGA ----------
 export const SHARMA09 = { b1: 1.017, b2: .1046, b3: -1.007, b4: 15, b6: -.3068, sigma: .3227 };
