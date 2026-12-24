@@ -15,12 +15,15 @@ export const quant = (a, p) => { const s = a.slice().sort((x, y) => x - y); retu
 export const rnd = (v, d = 3) => (v == null || !Number.isFinite(v) ? null : +v.toFixed(d));
 export const groupBy = (a, f) => { const m = new Map(); for (const x of a) { const k = f(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
 // Mean with a 95% interval from resampling whole groups (earthquakes), which keeps records of one quake together.
+// The groups are sorted, so the interval of a group of records does not depend on the order in which they come.
 export function clusterMean(rows, key, val, { B = 2000, seed = 1, balanced = false } = {}) {
-  const g = [...groupBy(rows, key).values()].map((v) => ({ s: v.reduce((a, r) => a + val(r), 0), n: v.length })), r = R.rng(seed), out = [];
+  const g = [...groupBy(rows, key)].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, v]) => ({ s: v.reduce((a, r) => a + val(r), 0), n: v.length })), r = R.rng(seed), out = [];
   const stat = (s) => (balanced ? mean(s.map((q) => q.s / q.n)) : s.reduce((a, q) => a + q.s, 0) / s.reduce((a, q) => a + q.n, 0));
   for (let b = 0; b < B; b++) out.push(stat(g.map(() => g[Math.floor(r() * g.length)])));
   return { mean: rnd(stat(g)), lo: rnd(quant(out, 0.025)), hi: rnd(quant(out, 0.975)), n: rows.length, events: g.length };
 }
+// 97.5% point of Student's t with n degrees of freedom (Cornish-Fisher expansion; error below 0.001 from n = 5 up).
+export const student = (n) => { const z = 1.959964, z2 = z * z; return z + (z * (z2 + 1)) / (4 * n) + (z * (5 * z2 ** 2 + 16 * z2 + 3)) / (96 * n ** 2) + (z * (3 * z2 ** 3 + 19 * z2 ** 2 + 17 * z2 - 15)) / (384 * n ** 3) + (z * (79 * z2 ** 4 + 776 * z2 ** 3 + 1482 * z2 ** 2 - 1920 * z2 - 945)) / (92160 * n ** 4); };
 // Linear mixed-effects model y = X beta + event term (tau) + record term (phi), fitted by maximum likelihood.
 export function lme(rows, y, X, key = (r) => r.ev) {
   const ev = [...groupBy(rows.map((r, i) => [key(r), i]), (q) => q[0]).values()].map((v) => v.map((q) => q[1])), p = X[0].length;

@@ -170,13 +170,20 @@ The rules of this test were written down before any record of the new set was co
 
 Table~\ref{tab:second} gives the shares by set, by size and for the Kathmandu valley. Table~\ref{tab:sens2} repeats the test under every other choice that the protocol names. The share for \citet{sharma2009} on the new set stays between <<pct(Math.min(...gt.second.sensitivity.filter((q) => !q.post).map((q) => Math.exp(q.fresh.india.mean))))>> and <<pct(Math.max(...gt.second.sensitivity.filter((q) => !q.post).map((q) => Math.exp(q.fresh.india.mean))))>>.
 
-The last three rows of Table~\ref{tab:sens2} were added after the comparison. They ask whether converted magnitudes cause the misfit, since <<gt.centralEvents.filter((e) => e.converted).length>> of the <<gt.centralEvents.length>> central earthquakes have no moment magnitude in the USGS catalogue. With the <<tensorRun(gt).both.events>> that have one, the share rises to <<share(tensorRun(gt).both.india)>> for \citet{sharma2009} and to <<share(tensorRun(gt).both.tested)>> for \citet{ask2014}. Magnitudes may thus explain part of the misfit of both models, but not the difference between them, which stays clear in every row.
+The last five rows of Table~\ref{tab:sens2} were added after the comparison. Three of them ask whether converted magnitudes cause the misfit, since <<gt.centralEvents.filter((e) => e.converted).length>> of the <<gt.centralEvents.length>> central earthquakes have no moment magnitude in the USGS catalogue. With the <<tensorRun(gt).both.events>> that have one, the share rises to <<share(tensorRun(gt).both.india)>> for \citet{sharma2009} and to <<share(tensorRun(gt).both.tested)>> for \citet{ask2014}. Magnitudes may thus explain part of the misfit of both models, but not the difference between them, which stays clear in every row. The other two ask whether the correction for soil does. Without any correction the new records average <<share(soilRuns(gt)[0].fresh.india)>> of the predictions of \citet{sharma2009}, and at the <<soilRuns(gt)[1].fresh.n>> records from stations that the network classes as rock (class A in the flat-file) <<share(soilRuns(gt)[1].fresh.india)>>. Soil is not the cause.
+
+Table~\ref{tab:averages} averages the same records in two other ways, with intervals that do not rely on resampling. Both give earthquakes with few records more weight. The share for \citet{sharma2009} becomes <<share(gt.second.averages.both.india.mixed)>> and <<share(gt.second.averages.both.india.byEvent)>> on both sets, so the mean of the records is the cautious choice. For the <<gt.second.bySize.large.both.events>> earthquakes from $M$5.8 up the last average is too uncertain to show a misfit of any model.
 
 The new set cannot answer everything. Only one of its earthquakes in the central range is larger than $M$5.75, the Sikkim earthquake of 2011, with a single record. For the larger earthquakes, which matter most to a bond, the evidence remains the first set and the felt reports.
 
 \begin{table}[htbp]\centering
 \caption{Recorded shaking as a share of predicted shaking, shallow earthquakes of $M$5--7 within 100 km.}\label{tab:second}
 <<T('second', { size: '\\footnotesize' })>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{The central comparison averaged in three ways.}\label{tab:averages}
+<<T('averages', { size: '\\footnotesize' })>>
 \end{table}
 
 \begin{table}[htbp]\centering

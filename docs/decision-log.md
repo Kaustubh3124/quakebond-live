@@ -53,7 +53,8 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 | 42 | Kathmandu valley kept apart | Eight stations in one deep basin are close to one observation | With it, 14% and 42% instead of 21% and 57% (S2) | ☐ |
 | 43 | The peak that the network reports, not the one computed by the authors | At 41 shared records it is closer to the USGS value, and it is the cautious choice for the claim under test | 19% and 51% with the computed peaks (S2) | ☐ |
 | 44 | Distances from a rupture of average size and unknown direction | Only one of the new earthquakes has a published fault plane | 25% and 63% with the distances, depths and magnitudes of the flat-file (S2) | ☐ |
-| 45 | Soil at each station from the USGS map where the station list has only a default value | All records are then treated alike | No change (S2) | ☐ |
+| 45 | Soil at each station from the USGS map where the station list has only a default value | All records are then treated alike | No change with the map for every station; 26% and 70% without any correction for soil; new records from rock stations alone 15% and 51% (S2) | ☐ |
+| 46 | The central comparison is the mean over records, with ranges from resampling whole earthquakes | It is simple, and it is the cautious choice for the claim under test | Mixed-effects mean 17% and 52%, mean of the earthquakes 17% and 50% (S2) | ☐ |
 
 ## Bond and price
 

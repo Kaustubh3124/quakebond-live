@@ -16,6 +16,7 @@ export const sci = (o, d = 2) => (o ? `${sgn(o.mean, d)} ${range(o, d)}` : '–'
 export const big = (v) => Math.round(v).toLocaleString('en-US');
 export const share = (o) => `${pct(Math.exp(o.mean))} [${num(Math.exp(o.lo) * 100, 0)}, ${num(Math.exp(o.hi) * 100, 0)}]`; // mean residual as recorded / predicted
 export const tensorRun = (gt) => gt.second.sensitivity.find((q) => q.key === 'tensor'); // only earthquakes with a moment magnitude from the USGS
+export const soilRuns = (gt) => ['noSite', 'rock'].map((k) => gt.second.sensitivity.find((q) => q.key === k)); // no soil correction; stations on rock
 export const others = (gc) => gc.truths.filter((q) => !/^Sharma/.test(q.name)); // the possible truths other than the model under test
 export const factor = (ln, d = 1) => Math.exp(Math.abs(ln)).toFixed(d); // residual to a factor
 const clean = (n) => n.replace('Gulerce', 'Gülerce').replace('Parker et al. 2020', 'Parker et al. 2022');
@@ -93,6 +94,11 @@ export const TABLES = {
     head: ['Choice', 'New set: number (quakes)', 'Sharma 2009', 'Abrahamson 2014', 'Both sets: number (quakes)', 'Sharma 2009', 'Abrahamson 2014', 'Score on the new set: Sharma minus Abrahamson'],
     rows: [...S.filter((q) => !q.post).map(row), { group: 'Added after the comparison' }, ...S.filter((q) => q.post).map(row)],
     note: 'Recorded shaking as a share of predicted shaking, shallow earthquakes of M5–7 within 100 km. The last column is in bits per record, for shallow earthquakes of M ≥ 5 within 300 km, with the spread of each model learned on the first set; a positive value means that Abrahamson et al. (2014) predicts the new records better. Brackets are 95% ranges from resampling whole earthquakes. The first eight rows were listed in the protocol before the comparison.' }; },
+  averages: ({ gt }) => { const S = gt.second, G = { first: ['First set', S.groups.first], fresh: ['New set', S.groups.fresh], both: ['Both sets', S.groups.both], small: ['Both, M5.0–5.7', S.bySize.small.both], large: ['Both, M5.8–6.9', S.bySize.large.both] }; return {
+    title: 'The central comparison averaged in three ways', align: 'lrrrr',
+    head: ['Records', 'Number (quakes)', 'Mean of the records', 'Mixed-effects mean', 'Mean of the earthquakes'],
+    rows: [['india', 'Published Indian set: Sharma et al. (2009)'], ['alt', 'Second set: Boore et al. (2014), China/Turkey'], ['tested', 'Best-tested set: Abrahamson et al. (2014)']].flatMap(([m, t]) => [{ group: t }, ...Object.entries(G).map(([k, [lab, g]]) => [lab, `${g.n} (${g.events})`, share(g.models[m]), share(S.averages[k][m].mixed), share(S.averages[k][m].byEvent)])]),
+    note: 'Recorded shaking as a share of predicted shaking, M5–7 within 100 km. First average, used in the paper: 95% range from resampling whole earthquakes. The other two give earthquakes with few records more weight and use Student intervals, with one degree of freedom fewer than earthquakes. This table was made after the comparison.' }; },
   ranking2: ({ gt }) => { const S = gt.second.scores, L = S.ranking.slice().sort((a, b) => a.first.rank - b.first.rank); return {
     title: 'The ranking of the shallow models does not repeat', align: 'lrrrrr',
     head: ['Model', 'First set: score', 'rank', 'New set: score', 'rank', 'New set: minus Abrahamson 2014'],
@@ -114,8 +120,8 @@ export const TABLES = {
     note: 'Natural-log units. Maximum-likelihood fit of a constant, a term for each earthquake and a term for each record.' }),
   bins: ({ gt }) => ({
     title: 'Average residual by distance, magnitude and depth, shallow earthquakes', align: 'lrrrrr', head: ['Bin', 'Records', 'Quakes', 'Published Indian', 'Second set', 'Best-tested set'],
-    rows: Object.entries({ rjb: ['Distance (km)', 0], mag: ['Magnitude', 1], depth: ['Focal depth (km)', 0] }).flatMap(([k, [lab, d]]) => [{ group: lab }, ...gt.bins[k].filter((b) => b.models).map((b) => [`${b.from.toFixed(b.from % 1 ? 1 : d)}–${(k === 'mag' ? ({ 5: 5.5, 6: 6.5, 7: 7.5, 8: 8.5 }[b.to] ?? b.to) : b.to).toFixed(d)}`, b.n, b.events, ...['india', 'alt', 'tested'].map((m) => sci(b.models[m]))])]),
-    note: 'Natural-log units; negative means too much predicted shaking. Brackets are 95% ranges from resampling whole earthquakes.' }),
+    rows: Object.entries({ rjb: ['Distance (km)', 0], mag: ['Magnitude', 1], depth: ['Focal depth (km)', 0] }).flatMap(([k, [lab, d]]) => [{ group: lab }, ...gt.bins[k].filter((b) => b.models).map((b) => [`${b.from.toFixed(b.from % 1 ? 1 : d)}–${(k === 'mag' ? ({ 5: 5.5, 6: 6.5, 7: 7.5, 8: 8.5 }[b.to] ?? b.to) : b.to).toFixed(d)}`, b.n, b.events, ...['india', 'alt', 'tested'].map((m) => (b.events < 5 ? sgn(b.models[m].mean) : sci(b.models[m])))])]),
+    note: 'Natural-log units; negative means too much predicted shaking. Brackets are 95% ranges from resampling whole earthquakes, given for groups of five or more.' }),
   // ---------- hazard ----------
   recurrence: ({ cc }) => ({
     title: 'Earthquakes counted and modelled', align: 'lrrrr', head: ['Moment magnitude', 'Counted since', 'Mainshocks', 'Observed per year', 'Modelled per year'],
