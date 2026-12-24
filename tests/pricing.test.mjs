@@ -14,7 +14,9 @@ test('payout statistics are bounded, monotone and equal a numerical average', ()
   let f = 0, w = 0; for (let z = -6; z <= 6; z += 0.001) { const p = Math.exp(-z * z / 2), x = 0.15 * Math.exp(0.25 * z); f += p * H.clamp01((x - 0.1) / 0.1); w += p; } near(mid.f, f / w, 1e-3);
 });
 
-test('the spread is the chosen multiple of the expected loss', () => { const { bond, terms } = bondOf(E, 'IMF'); near(terms.spread, 3 * terms.bg.f, 1e-9); assert.ok(bond.pa === 0.02); });
+test('the long-run spread is the chosen multiple of the expected loss, and aftershocks live at issue only add to it', () => {
+  for (const { bond, terms: T } of E.book) { near(T.longRunSpread, 3 * T.bg.f, 1e-12, bond.city); assert.ok(T.spread >= T.longRunSpread - 1e-9, bond.city); }
+});
 
 test('triggers attach at 2% a year unless the 0.05 g floor decides', () => {
   for (const { bond, terms: T } of E.book) { assert.ok(T.A >= 0.05 && T.E > T.A && T.E >= T.A * 1.5, bond.city); if (T.A > 0.0501) near(T.pfl, 0.02, 1e-4, bond.city); else assert.ok(T.pfl <= 0.02 + 1e-6, bond.city); }

@@ -75,4 +75,7 @@ figure { margin: 22px 0; } .fig { width: 100%; height: 320px; } .fig.tall { heig
 .plot [data-t]:hover { filter: brightness(1.15); }
 #figtip { position: fixed; z-index: 30; pointer-events: none; max-width: 280px; padding: 6px 9px; background: var(--ink); color: var(--panel); border-radius: 4px; font: 13px/1.35 "IBM Plex Sans", system-ui, sans-serif; }
 tr.grp td { font-weight: 600; color: var(--ink); padding-top: 14px; }
-.tbl td, .tbl th { white-space: nowrap; } .tbl td:first-child { white-space: normal; min-width: 11em; }
+.tbl td { min-width: 5em; } .tbl td:not(.n) { min-width: 9em; } .tbl td:first-child { min-width: 12.5em; } .tbl th { vertical-align: bottom; } .tbl th.n { white-space: normal; }
+figure.tab { margin: 26px 0; } figure.tab .cap { margin: 0 0 6px; } figure.tab .tbl + .cap { margin-top: 6px; }
+.references { font-size: 15px; line-height: 1.5; } .csl-entry { margin: 0 0 9px; padding-left: 1.6em; text-indent: -1.6em; overflow-wrap: anywhere; }
+math[display="block"] { overflow-x: auto; padding: 4px 0; } main a { overflow-wrap: anywhere; }

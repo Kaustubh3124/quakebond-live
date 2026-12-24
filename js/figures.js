@@ -131,7 +131,7 @@ export const FIGS = {
   // Break-even cost of strengthening concrete frames.
   retro({ rs }, W) {
     const rows = rs.models.tested.map((c, i) => ({ label: c.city.replace(' NCR', ''), a: c.levels.high.breakEven['0.08'][1], b: rs.models.india[i].levels.high.breakEven['0.08'][1] }));
-    const r = rowsChart(W, rows, [{ lo: 1e-4, hi: 0.4, log: true, ticks: [1e-4, 1e-3, 0.01, 0.1], fmt: (v) => `${+(v * 100).toPrecision(2)}%`, bands: [{ a: 0.05, b: 0.15, text: 'reported cost' }], axis: 'highest retrofit cost that pays for itself, share of building value', items: (q) => [{ v: q.a, c: C.tested, t: `${q.label}, best-tested models: ${pct(q.a, 2)}` }, { v: q.b, c: C.india, t: `${q.label}, published Indian models: ${pct(q.b, 2)}` }] }], { label: 'Break-even retrofit cost by city' });
+    const r = rowsChart(W, rows, [{ lo: 1e-4, hi: 0.8, log: true, ticks: [1e-4, 1e-3, 0.01, 0.1], fmt: (v) => `${+(v * 100).toPrecision(2)}%`, bands: [{ a: 0.1, b: 0.6, text: 'California' }], axis: 'highest retrofit cost that pays for itself, share of building value', items: (q) => [{ v: q.a, c: C.tested, t: `${q.label}, best-tested models: ${pct(q.a, 2)}` }, { v: q.b, c: C.india, t: `${q.label}, published Indian models: ${pct(q.b, 2)}` }] }], { label: 'Break-even retrofit cost by city' });
     return { ...r, legend: legend(sets('tested', 'india')) };
   },
   // One assumption at a time; the label of each option stands beside its dot.

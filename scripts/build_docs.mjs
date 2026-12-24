@@ -41,20 +41,24 @@ function web(name) {
   for (const m of s.matchAll(/\\(section|subsection)(\*?)\{|\\begin\{(figure|table|equation)\}|\\label\{([^}]+)\}/g)) {
     const kind = m[1] || m[3]; if (kind) { if (m[2]) continue; if (kind === 'section') count.subsection = 0; count[kind]++; num.last = kind === 'subsection' ? `${P}${count.section}.${count.subsection}` : `${P}${count[kind]}`; } else num[m[4]] = num.last;
   }
+  s = s.replace(/\\textdegree(\{\}|\s)?/g, '°').replace(/\\begin\{abstract\}([\s\S]*?)\\end\{abstract\}/, '\\section*{Abstract}\n$1').replace(/\\paragraph\{([^}]*)\}/g, '\n\n\\textbf{$1}').replace(/\\bibliographystyle\{[^}]*\}/, '').replace(/\\bibliography\{[^}]*\}/, '\\section*{References}');
   let nf = 0, nt = 0;
   s = s.replace(/\\begin\{(figure|table)\}(?:\[[^\]]*\])?([\s\S]*?)\\end\{\1\}/g, (_, kind, b) => {
     const label = (b.match(/\\label\{([^}]+)\}/) || [])[1] || '', k = b.indexOf('\\caption{'); let d = 0, e = k + 8; do { if (b[e] === '{') d++; else if (b[e] === '}') d--; e++; } while (d); // matching brace
     const cap = b.slice(k + 9, e - 1).replace(/\\label\{[^}]*\}/, ''), what = kind === 'figure' ? b.match(/figures\/(\w+)/)[1] : b.match(/QBT:(\w+):/)[1], n = P + (kind === 'figure' ? ++nf : ++nt);
     return `\n\nQBSTART:${kind}:${what}:${n}:${label}:\n\n${cap}\n\nQBEND\n\n`;
   });
-  s = s.replace(/\\begin\{equation\}([\s\S]*?)\\end\{equation\}/g, (_, b) => { const l = b.match(/\\label\{([^}]+)\}/); return `\\[${b.replace(/\\label\{[^}]+\}/, '').trim()}${l ? ` \\qquad (${num[l[1]]})` : ''}\\]`; });
+  s = s.replace(/\\begin\{equation\}([\s\S]*?)\\end\{equation\}/g, (_, b) => { const l = b.match(/\\label\{([^}]+)\}/); return `\\[${b.replace(/\\label\{[^}]+\}/, '').trim()}${l ? ` \\qquad \\text{(${num[l[1]]})}` : ''}\\]`; });
   s = s.replace(/\\ref\{([^}]+)\}/g, (_, l) => { if (!num[l]) throw new Error(`${name}: no label ${l}`); return `\\href{\\#${l}}{${num[l]}}`; });
   const macros = read(`docs/src/${name}.tex`).split('\\begin{document}')[0].match(/\\newcommand\{\\\w+\}(?:\[\d\])?\{.*\}/g) || [];
-  const tmp = at('latex/.web.tex'); fs.writeFileSync(tmp, macros.join('\n') + '\n' + s);
-  let h = execFileSync('pandoc', [tmp, '-f', 'latex', '-t', 'html5', '--mathml', '--number-sections', '--citeproc', '--bibliography', at('latex/references.bib'), '--metadata', 'link-citations=true', '--wrap=none'], { encoding: 'utf8', maxBuffer: 1e8 }); fs.unlinkSync(tmp);
+  const tmp = at('latex/.web.tex'), csl = at('latex/.web.csl'); fs.writeFileSync(tmp, macros.join('\n') + '\n' + s);
+  // pandoc's own author-date style, but with "et al." from three authors on, as natbib prints it, and without initials in the text
+  fs.writeFileSync(csl, execFileSync('pandoc', ['--print-default-data-file', 'default.csl'], { encoding: 'utf8' }).replace(/<citation [^>]*>/, '<citation et-al-min="3" et-al-use-first="1" disambiguate-add-year-suffix="true" collapse="year">').replace(/ subsequent-author-substitute="[^"]*"/, ''));
+  let h = execFileSync('pandoc', [tmp, '-f', 'latex', '-t', 'html5', '--mathml', '--number-sections', '--citeproc', '--bibliography', at('latex/references.bib'), '--csl', csl, '--metadata', 'link-citations=true', '--wrap=none'], { encoding: 'utf8', maxBuffer: 1e8 }); fs.unlinkSync(tmp); fs.unlinkSync(csl);
+  h = h.replace(/<(\/?)h2/g, '<$1h3').replace(/<(\/?)h1/g, '<$1h2'); // the page title is the only h1
   h = h.replace(/<p>QBSTART:(\w+):(\w+):(\w+):([^<]*?):<\/p>([\s\S]*?)<p>QBEND<\/p>/g, (_, kind, what, n, label, cap) => { const c = cap.trim().replace(/^<p>/, '').replace(/<\/p>$/, ''), id = label ? ` id="${label}"` : ''; return kind === 'figure' ? `<figure${id} data-fig="${what}"><figcaption class="cap"><b>Figure ${n}.</b> ${c}</figcaption></figure>` : `<figure class="tab"${id}><figcaption class="cap"><b>Table ${n}.</b> ${c}</figcaption>${tables[what]}</figure>`; });
   h = h.replace(/QBT:(\w+):/g, (_, k) => tables[k]).replace(/<p>(<div class="tbl[\s\S]*?)<\/p>(?=\s*<)/g, '$1');
-  if (P) h = h.replace(/(<h[12][^>]*data-number="|<span class="header-section-number">)(\d)/g, `$1${P}$2`);
+  if (P) h = h.replace(/(<h[23][^>]*data-number="|<span class="header-section-number">)(\d)/g, `$1${P}$2`);
   if (/QB(START|END|T:)|<<|>>|\\ref|\\cite/.test(h)) throw new Error(`${name}: something was left unconverted: ${h.match(/.{60}(QBSTART|QBEND|QBT:|<<|>>|\\ref|\\cite).{60}/)?.[0]}`);
   return { title, body: h };
 }
