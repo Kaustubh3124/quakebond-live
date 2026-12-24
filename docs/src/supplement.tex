@@ -1,0 +1,438 @@
+% Supplement. Build everything with: npm run docs   (or, with this folder alone: latexmk -pdf supplement.tex)
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\usepackage[authoryear,round]{natbib}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage[section]{placeins}
+\setlist{itemsep=2pt,topsep=4pt}
+\emergencystretch=1.5em
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.7}
+\makeatletter\setlength{\@fptop}{0pt}\setlength{\@fpsep}{18pt plus 1fil}\makeatother
+\renewcommand{\thesection}{S\arabic{section}}\renewcommand{\thetable}{S\arabic{table}}\renewcommand{\thefigure}{S\arabic{figure}}\renewcommand{\theequation}{S\arabic{equation}}
+
+% ---- Fill in before submission ----
+\newcommand{\authorblock}{[Author names and affiliations to be added]}
+
+\title{Supplement to ``Testing ground-motion models for parametric earthquake catastrophe bonds in India: effects on trigger calibration, basis risk and retrofit value''}
+\author{\authorblock}
+\date{Draft for supervisor review --- December 2026}
+
+\begin{document}
+\maketitle
+
+\noindent This supplement gives the equations, settings, results and checks that the paper leaves out. Each section ends in the tables it describes. All numbers are inserted from the result files in the folder \texttt{data} of the public repository when the document is built, and Section~\ref{sec:repro} says which program writes which file.
+
+\tableofcontents
+
+\section{Data}\label{sec:data}
+\subsection{Earthquake catalogue}
+We downloaded all earthquakes of the USGS ComCat catalogue \citep{usgs} between 5--40\textdegree N and 60--100\textdegree E: published magnitude 6.0 and above from 1900 to 1974, and 4.7 and above from 1975. Events that are not earthquakes were dropped. After conversion to moment magnitude \textit{M}, events below $M5$ were kept only for the display of recent earthquakes in the web application; no result uses them. The file holds <<big(cc.events)>> earthquakes: <<big(cc.kinds.mw)>> with a moment magnitude, <<big(cc.kinds.mb)>> with a body-wave and <<cc.kinds.ms>> with a surface-wave magnitude. It was frozen on 24 December 2026.
+
+\paragraph{Magnitude conversion.} Body-wave magnitudes $m_b$ are converted with an orthogonal regression on regional earthquakes that have both magnitudes. Small earthquakes receive a moment magnitude mainly when they are large for their $m_b$, which biases a regression on all pairs. We therefore select pairs by the sum of both magnitudes, which treats the two sides alike (Table~\ref{tab:conv}):
+\begin{equation}
+M = <<num(mw.used.slope, 3)>>\,m_b + <<num(mw.used.intercept, 3)>>. \label{eq:mb}
+\end{equation}
+Surface-wave magnitudes follow \citet{scordilis2006}: $M = 0.67\,M_s + 2.07$ up to $M_s\,6.1$ and $M = 0.99\,M_s + 0.08$ above. The slope of the $m_b$ relation is steeper for pairs since 2001 than before, but the converted value at $m_b\,5.5$, near the smallest earthquake that matters here, moves by less than 0.1.
+
+\begin{table}[htbp]\centering
+\caption{Converting body-wave magnitude to moment magnitude.}\label{tab:conv}
+<<T('conversions')>>
+\end{table}
+
+\paragraph{Mainshocks.} Foreshocks and aftershocks are removed with the windows that \citet{gardner1974} give, in the usual approximation: an earthquake of magnitude $M$ claims every smaller one within $10^{0.1238M+0.983}$ km and $10^{0.5409M-0.547}$ days ($10^{0.032M+2.7389}$ days from $M6.5$), before and after, starting with the largest. This leaves <<big(cc.mainshocks)>> mainshocks.
+
+\paragraph{Completeness.} We treat the catalogue as complete for $M \geq 5.5$ from 1975, $M \geq 6$ from 1950, $M \geq 6.5$ from 1925 and $M \geq 7$ from 1900. The yearly number of mainshocks varies within these periods by about what chance produces: for $M \geq 6$ it lies between <<num(Math.min(...cc.stable.find((s) => s.m === 6).rates.map((r) => r.rate)), 1)>> and <<num(Math.max(...cc.stable.find((s) => s.m === 6).rates.map((r) => r.rate)), 1)>> in five parts of the period, with standard errors of about 0.5, and for $M \geq 7$ between <<num(Math.min(...cc.stable.find((s) => s.m === 7).rates.map((r) => r.rate)), 2)>> and <<num(Math.max(...cc.stable.find((s) => s.m === 7).rates.map((r) => r.rate)), 2)>>, with standard errors of 0.11 to 0.17.
+
+\subsection{Strong-motion records}
+USGS ShakeMap publishes, for each earthquake it maps, the list of stations it used \citep{garcia2012}. We requested the lists of all earthquakes of $M \geq 4.5$ since 1960 between 6--38\textdegree N and 66--98\textdegree E, including the ShakeMap Atlas of older events, and kept every instrument within 400 km of the rupture. The steps from list to data set were:
+\begin{enumerate}
+\item Vertical channels are left out. The horizontal channels are combined as a geometric mean. A record with one horizontal value is taken as the larger component and divided by 1.1.
+\item Values that ShakeMap flags as outliers are kept and marked. ShakeMap judges them against its own ground-motion model, so dropping them would favour that model. The central result is repeated without them.
+\item Instruments within 1 km of each other are merged. This gives <<gt.data.records>> records of <<gt.data.events>> earthquakes from <<gt.data.span[0]>> to <<gt.data.span[1]>>.
+\item Records more than 100 times weaker than the lowest prediction of any model set are removed as dead channels (<<gt.data.dead.length>> records).
+\item The Indian accelerographs (listed under the codes G for the arrays of 1986--2001, PESMOS and IITR) save a record only when the shaking passes a trigger. At long distance they report the strong cases and are silent about the weak ones. We assume a trigger of <<num(gt.data.threshold, 3)>> g and keep their records only where the expected PGA is at least that, which removes <<gt.data.screenedOut>>. The result files also give the mean residuals without this screen.
+\item PGA is moved to rock with a time-averaged shear-wave velocity in the top 30 m ($V_{S30}$) of 760 m/s, by the site term of \citet{boore2014} and the $V_{S30}$ that ShakeMap estimates from topography.
+\end{enumerate}
+<<gt.data.used>> records of <<gt.data.usedEvents>> earthquakes remain. Distances come from ShakeMap, which uses a finite rupture where it has one. The style of faulting comes from the USGS moment tensor: strike-slip if the rake is within 30\textdegree{} of horizontal slip, otherwise reverse or normal, and unspecified if there is no tensor.
+
+\subsection{Felt reports}
+The same lists hold felt intensities. We use those of $M \geq 5$ earthquakes: <<big(gt.data.intensities)>> values from <<gt.data.intensityEvents>> earthquakes. Intensities assigned by experts and those from the online questionnaire ``Did You Feel It?'' are also shown separately; for online values we then require at least three responses. A model's PGA is moved from rock to the ground at the site as above and converted to intensity with \citet{worden2012}. Every earthquake counts equally in the averages, because a few earthquakes have hundreds of reports.
+
+\subsection{Buildings}
+Table~\ref{tab:buildings} lists the building classes, taken from the Global Earthquake Model (GEM) exposure model for India \citep{yepes2026,yepes2023} and paired with GEM's vulnerability curves \citep{nafeh2025}. The curves give the mean damage to the structure, to the non-structural parts and to the contents, and the share of occupants killed, at 50 steps of shaking between 0.05 and 10 g. Below 0.05 g we let them fall linearly to zero. The loss of a building is
+\begin{equation}
+\ell(x) = \frac{w\,\ell_s(x) + (1-w)\,\ell_n(x) + k\,\ell_c(x)}{1+k}, \label{eq:loss}
+\end{equation}
+the loss per unit of the value of building and contents, where $\ell_s$, $\ell_n$ and $\ell_c$ are the three curves, $k$ is the value of the contents relative to the building (from GEM) and $w = 0.5$ is the share of the structure, which GEM does not give. Tests with $w = 0.3$ and $0.7$ are in Table~\ref{tab:hedgeall}.
+
+\begin{table}[htbp]\centering
+\caption{Building classes of the simulated city portfolios.}\label{tab:buildings}
+<<T('buildings')>>
+\end{table}
+
+\section{Testing the ground-motion models}\label{sec:tests}
+\subsection{Candidates and predictions}
+Table~\ref{tab:candidates} lists the candidates. They include every model for an Indian region that the OpenQuake engine contains, the models used most in national and global hazard maps, and those that did well in earlier Indian tests. They were evaluated at every record and felt report with the engine's own code, apart from the last two of the table. Where the inputs of a model are not known, they were set as follows:
+\begin{itemize}
+\item rupture width $10^{-1.01+0.32M}$ km \citep{wells1994}, dip of 45\textdegree{} (90\textdegree{} for strike-slip), hypocentre at the centre of the rupture, site not above the rupture;
+\item the average basin depth that the models of \citet{chiou2014} and Campbell and Bozorgnia (2014) assign to the $V_{S30}$ of the site; \citet{ask2014} use their own average;
+\item for earthquakes deeper than 50 km, models written for shallow earthquakes receive the hypocentral distance in place of the distance to the surface projection.
+\end{itemize}
+Active crust is the area north of 26\textdegree N, east of 89\textdegree E or west of 67.5\textdegree E. Earthquakes there count as shallow down to 50 km. The rest of the region is the peninsula.
+
+\begin{table}[p]\centering
+\caption{The models tested and their names in OpenQuake.}\label{tab:candidates}
+<<T('candidates', { size: '\\scriptsize' })>>
+\end{table}
+
+\subsection{Scores, intervals and refits}
+The score of a model is defined in Equation~(1) of the paper. The spread used to predict an earthquake is the root mean square residual of the model over all other earthquakes. Refitted models have a constant, and in some cases terms in magnitude and distance, estimated on the other earthquakes by mixed-effects regression,
+\begin{equation}
+\delta_{ei} = \mathbf{x}_{ei}^{\top}\boldsymbol{\beta} + \eta_e + \varepsilon_{ei}, \qquad \eta_e \sim N(0,\tau^2),\quad \varepsilon_{ei} \sim N(0,\phi^2), \label{eq:lme}
+\end{equation}
+with one random term $\eta_e$ for each earthquake \citep{abrahamson1992}. Intervals for means and for differences between scores draw whole earthquakes with replacement and take the 2.5\% and 97.5\% points.
+
+\subsection{Shallow earthquakes}
+Table~\ref{tab:crustal} ranks the models for shallow crust and Table~\ref{tab:ranks} repeats the ranking for other definitions of the score. \citet{ask2014} and \citet{chiou2014} take the first two places whether the spread is learned or published, and whether every record or every earthquake counts once. The ranking hardly changes when each model uses its own soil term in place of the common correction to rock. To see how much the first place owes to luck, we chose the best model on all earthquakes but one and scored it on the one left out. This gives <<num(gt.candidates.crustal.nested.score, 3)>>, against <<num(gt.candidates.crustal.list[0].loeo, 3)>> for the winner; the choice fell on \citet{chiou2014} in <<gt.candidates.crustal.nested.picked['Chiou & Youngs 2014']>> of <<gt.candidates.crustal.events>> cases and on \citet{ask2014} in the others. When the earthquakes are resampled, they come first in <<pct(gt.candidates.crustal.first['Chiou & Youngs 2014'])>> and <<pct(gt.candidates.crustal.first['Abrahamson et al. 2014'])>> of the samples.
+
+The central result holds without the records that ShakeMap flags: for $M$5--7 within 100 km, the mean residual of the published Indian model is then <<num(gt.headline.noFlagged.india)>> and that of the best-tested model <<num(gt.headline.noFlagged.tested)>> (<<gt.headline.nNoFlagged>> records). Leaving out any one earthquake keeps the first between <<num(gt.headline.dropOne.india[0])>> and <<num(gt.headline.dropOne.india[1])>> and the second between <<num(gt.headline.dropOne.tested[0])>> and <<num(gt.headline.dropOne.tested[1])>>.
+
+Table~\ref{tab:bins} splits the residuals by distance, magnitude and depth. The model of \citet{sharma2009} has no term for anelastic attenuation, the loss of energy with distance that adds to geometric spreading, and is far too high beyond 100 km. This is outside the range its authors recommend. The paper therefore judges it on $M$5--7 within 100 km. Figure~\ref{fig:atten} shows the shallow-crust models of the three sets side by side.
+
+\begin{table}[htbp]\centering
+\caption{Published models against shallow earthquakes.}\label{tab:crustal}
+<<T('crustal', { size: '\\scriptsize', sep: '3pt', wrap: { 0: '33mm' } })>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Does the ranking depend on how the score is made?}\label{tab:ranks}
+<<T('ranks', { size: '\\scriptsize', wrap: { 0: '52mm' } })>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Average residual by distance, magnitude and depth, shallow earthquakes.}\label{tab:bins}
+<<T('bins', { size: '\\scriptsize' })>>
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/attenuation.pdf}
+\caption{Median PGA on rock against distance for the shallow-crust model of each set, reverse faulting.}\label{fig:atten}
+\end{figure}
+
+\subsection{Deep earthquakes}
+Instruments put \citet{parker2022} first (Table~\ref{tab:slab}), and it was chosen every time in the test with one earthquake left out. The result is less firm than for shallow earthquakes, for three reasons. Its lead over \citet{atkinsonboore2003} is within chance. Within 200 km the order of the two is reversed (Table~\ref{tab:ranks}; <<gt.candidates.slab.nRange>> records of <<gt.candidates.slab.eventsRange>> earthquakes). And felt reports favour models with stronger shaking, above all \citet{abrahamson2016}. The second model set therefore uses the latter for deep earthquakes. The models of \citet{gupta2010}, written for the Indo-Burma subduction zone, and of \citet{sharma2009}, which is often applied to the whole region, are in the lower half of the list.
+
+\begin{table}[htbp]\centering
+\caption{Published models against earthquakes deeper than 50 km.}\label{tab:slab}
+<<T('slab', { size: '\\scriptsize', sep: '3pt', wrap: { 0: '33mm' } })>>
+\end{table}
+
+\subsection{The peninsula}
+The 2001 Bhuj earthquake is the only peninsular earthquake with instrumental records in the data. One earthquake cannot rank models, so the ranking in Table~\ref{tab:stable} uses felt reports within 100 km, and a model that misses the Bhuj records by a wide margin is not chosen. The model of Somerville et al.\ (2001) scores best on felt reports but predicts more than twice the shaking recorded at Bhuj. The next, \citet{atkinsonadams2013}, is unbiased on both and was chosen. All models for stable crust predict too little felt shaking beyond 100 km, which matters little for the bonds.
+
+\begin{table}[htbp]\centering
+\caption{Published models against earthquakes of the peninsula.}\label{tab:stable}
+<<T('stable', { size: '\\scriptsize', sep: '3pt', wrap: { 0: '40mm' } })>>
+\end{table}
+
+\subsection{Refits, bias and scatter}
+Table~\ref{tab:refits} answers a natural question: if no model is perfect, should one be fitted to the regional records? On held-out earthquakes it does not help. With a constant, a magnitude term or an attenuation term added, \citet{ask2014} predicts new earthquakes no better than without them; the scores are slightly worse, within chance. The coefficients are learned from about 40 earthquakes and carry their own error. The residuals of that model do rise with distance, by <<num(gt.attenuation.value, 4)>> per km [<<num(gt.attenuation.lo, 4)>>, <<num(gt.attenuation.hi, 4)>>], so attenuation in the region appears to be weaker than the model assumes; more records are needed to use this. Table~\ref{tab:mixed} gives the bias and the two parts of the scatter.
+
+\begin{table}[htbp]\centering
+\caption{Does fitting a model to the regional records help?}\label{tab:refits}
+<<T('refits')>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Mixed-effects bias and scatter of the model sets.}\label{tab:mixed}
+<<T('mixed')>>
+\end{table}
+
+\subsection{Check of our own code}
+The bonds, simulations and the web application use our own implementation of the eight models in the three sets, in JavaScript. Automated tests compare it with values computed by OpenQuake over a grid of magnitudes, distances and depths, for PGA and, where a model has them, three spectral periods. The largest difference allowed is 0.01 in natural-log units (1\%), except for \citet{atkinsonadams2013}, a table in which the two codes interpolate differently, where it is 0.04.
+
+\section{Hazard model}\label{sec:hazard}
+\subsection{How often}
+The rate and the $b$-value are fitted by the maximum-likelihood method of \citet{weichert1980} for unequal observation periods, with magnitudes between 5.5 and 8.6. Published magnitudes are rounded; an event whose rounding interval straddles a threshold counts in part. One line describes all sizes up to $M7$ (Table~\ref{tab:recurrence}). Earthquakes of $M \geq 7.5$ have been more frequent than it predicts, which makes the hazard at long return periods too low rather than too high.
+
+The smallest magnitude of the fit matters (Table~\ref{tab:bcut}). A line fitted from $M5$ is steeper and misses a large part of the observed earthquakes of $M \geq 7$. We therefore start at 5.5, which is also the smallest earthquake that can trigger a bond or damage a building in the model. A single $b$-value is enough for the region: five separate values, one for each tectonic part, improve the likelihood by a statistic of <<num(cc.regional.statistic, 1)>> on 4 degrees of freedom, below the 5\% limit of <<num(cc.regional.critical5, 1)>>. The largest departure is the peninsula and the seas around it ($b = <<num(cc.regional.parts[4].b)>> \pm <<num(cc.regional.parts[4].se)>>$).
+
+\begin{table}[htbp]\centering
+\caption{Earthquakes counted and modelled.}\label{tab:recurrence}
+<<T('recurrence')>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{The $b$-value depends on where the fit starts.}\label{tab:bcut}
+<<T('bcut')>>
+\end{table}
+
+\subsection{Where}
+The region is divided into cells of 0.2\textdegree. An epicentre is spread over the cells around it in proportion to $\exp(-d^2/c^2)$ up to a distance of $3c$ \citep{frankel1995}, where $c$ is the distance from this epicentre to the fourth-nearest other one, between 20 and 120 km. Two maps are made this way and averaged. The first uses all mainshocks of $M \geq 5$ since 1975. They are many and show detail, but the share of large earthquakes differs between regions, so the map is multiplied by the ratio of two broad maps (smoothed over 150 km) of large and small earthquakes. The second uses the mainshocks of $M \geq 5.5$ themselves, each weighted by one over the number of years for which the catalogue is complete at its size. Five per cent of the rate is spread evenly over the region.
+
+We chose this recipe with a forecasting test (Table~\ref{tab:maps}). From the earthquakes known at the start of 1985, 1990, 1995, 2000, 2005 and 2010 we built each candidate map and scored it on the mainshocks of the following 15 years. The chosen map is among the best for $M \geq 6$, the earthquakes that matter most to a bond, and gets the number near cities right. An adaptive map of all $M \geq 5$ foresees the places of $M \geq 5.5$ slightly better, but promises <<pct(cc.maps.find((q) => q.name === 'M≥5, adaptive').near200[1] / cc.maps.find((q) => q.name === 'M≥5, adaptive').near200[0] - 1)>> more earthquakes near cities than occurred. Fixed smoothing widths, which many studies use, do worse on both counts.
+
+\begin{table}[htbp]\centering
+\caption{Which epicentre map best foresees later earthquakes?}\label{tab:maps}
+<<T('maps')>>
+\end{table}
+
+\subsection{Depth and distance}
+Earthquakes above and below 50 km form two separate layers; <<pct(cc.deepShare)>> of the rate belongs to the deep one. Many depths in the catalogue are defaults, given when the data could not resolve the depth. For the shallow layer we therefore use only depths that look measured (not divisible by 5 and not 33 km), of $M \geq 5.5$ since 1975, and average them with Gaussian weights over 300 km. Two imaginary earthquakes at 15 km keep the average stable where there are few measurements. Table~\ref{tab:local} gives the result at the nine cities. Deep earthquakes keep the local average of their catalogue depths.
+
+Each cell then acts at three equally likely depths, the average and 8.5 km above and below it for shallow sources (14 km for deep ones), kept between 5 and 50 km (below 51 km). These three points represent a uniform spread of 12 km (20 km) either way, which is what the simulations draw from. The rupture has the length $10^{-2.44+0.59M}$ km and the width given above \citep{wells1994}, dips at 45\textdegree{} and is centred on the hypocentre. The distance from a site to its surface projection is averaged over four strikes, because the strike of a future earthquake is unknown.
+
+\begin{table}[htbp]\centering
+\caption{Sources around the nine cities.}\label{tab:local}
+<<T('local')>>
+\end{table}
+
+\subsection{Hazard at a site}
+The rate at which the index $I$ passes a level $x$ at a site is the sum over cells $s$ within 300 km (400 km in the comparisons with published hazard and with real earthquakes), magnitudes $m$ in steps of 0.1 and depths $z$,
+\begin{equation}
+\lambda(I > x) = \sum_{s}\nu_s \sum_{m} p(m) \sum_{z} \tfrac{1}{3}\left[1-\Phi\!\left(\frac{\ln x-\mu(m,d_s,z)}{\sigma}\right)\right], \label{eq:hazard}
+\end{equation}
+where $\nu_s$ is the yearly rate of $M \geq 5.5$ in the cell, $p(m)$ the truncated Gutenberg--Richter probability with the largest magnitude of the source (8.6 for active crust, 8.0 for deep sources, 7.8 for the peninsula), and $\mu$ the median of the ground-motion model for that source. For recorded shaking $\sigma$ is the model's total spread. For the modelled index it is 0.25, which stands for the revision of the reported magnitude and location after an earthquake.
+
+\subsection{Comparison with published hazard}
+Table~\ref{tab:benchmark} sets our hazard beside published values. The values of \citet{nath2012}, of the Global Seismic Hazard Assessment Program \citep{bhatia1999} and of a later re-calculation in OpenQuake \citep{ackerley2016} were read from the machine-readable files that accompany the last study. Ours is lower than \citet{nath2012} in every city. With the published Indian models it reaches <<num(hb.ratios.indiaToNT.ratio)>> times their values on average instead of <<num(hb.ratios.testedToNT.ratio)>>, so the choice of ground-motion model explains only part of the gap. Adding the great earthquakes of 1819, 1833 and 1897, which are older than the catalogue, changes our values by at most <<pct(hb.ratios.historicalToTested.max - 1)>>.
+
+\begin{table}[htbp]\centering
+\caption{Ground shaking with a 10\% chance in 50 years, compared with published values (g, rock).}\label{tab:benchmark}
+<<T('benchmark', { size: '\\scriptsize' })>>
+\end{table}
+
+\subsection{Test on real earthquakes}
+At the start of 1990, 2000 and 2010 the whole model was rebuilt from the earthquakes known by then, and the levels that the modelled index should pass with a probability of 5\%, 2\% and 1\% a year were computed for <<tc.cities>> Indian cities. Every later earthquake of $M \geq 5.5$, aftershocks included, was then run through the same formula with its catalogue magnitude, location and depth. The revision error of the index is left out on both sides. A city-year counts once however often the level is passed. One earthquake reaches many cities, so the counts are not independent; the ranges in Table~\ref{tab:attach} come from <<big(tc.sims)>> simulated histories of the same length with the same cities.
+
+The 1\% and 2\% levels pass this test and the 5\% level fails it. Table~\ref{tab:why} shows where. The shortfall is entirely in earthquakes of $M$5.5--6.5 and is spread over all distances. It does not come from the number of earthquakes: in these years <<tc.models.tested.why.mainshocks.within200km.seen>> mainshocks of $M \geq 5.5$ occurred within 200 km of the cities where the model expects <<num(tc.models.tested.why.mainshocks.within200km.expected, 0)>>, and <<tc.models.tested.why.mainshocks.within100km.seen>> within 100 km where it expects <<num(tc.models.tested.why.mainshocks.within100km.expected, 0)>>. Depth explains a small part: if the real earthquakes are given the depths that the model assumes, the count rises from <<tc.models.tested.pooled[0].observed>> to <<tc.models.tested.why.modelDepth[0]>>. The 5\% levels are weak shaking, a few thousandths of a g in most cities, so that one moderate earthquake can pass them in many cities at once. We could not trace the failure to a single cause, and the paper lists it as a limit of the model.
+
+\begin{table}[htbp]\centering
+\caption{Were the promised attachment probabilities right?}\label{tab:attach}
+<<T('attach')>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Where the 5\% level fails.}\label{tab:why}
+<<T('why')>>
+\end{table}
+
+\section{Bonds}\label{sec:bonds}
+\subsection{Levels, expected loss and price}
+A bond attaches at the level $A$ that Equation~(\ref{eq:hazard}) passes at the rate $-\ln(1-0.02)$ a year and exhausts at the level $E$ for the rate $-\ln(1-0.005)$. In the priced bonds $A$ is at least 0.05 g and $E$ at least $2A$. The expected payout rate is
+\begin{equation}
+f = \frac{1}{E-A}\int_A^E \lambda(I > x)\,\mathrm{d}x , \label{eq:el}
+\end{equation}
+and the long-run spread over the risk-free rate $r$ (4.25\%) is $\theta f$ with the multiple $\theta = 3$. A bond with quarterly coupons $c$, maturity $T$ and principal 100 is worth at time $t$
+\begin{equation}
+V(t) = (1-w)\left[\sum_{t_k > t} \frac{c}{4}\,100\,e^{-r(t_k-t)-\theta\Lambda(t,t_k)} + 100\,e^{-r(T-t)-\theta\Lambda(t,T)}\right], \label{eq:value}
+\end{equation}
+where $w$ is the principal already lost and $\Lambda(t,u)$ the expected payout between $t$ and $u$. It has a constant part $f\,(u-t)$ and, after an earthquake, a part from aftershocks (Section~\ref{sec:aftershocks}). The multiple loads the payout rate in the valuation too. A bond is therefore issued at 100, and its price falls when the chance of a payout rises.
+
+\subsection{What a wrong ground-motion model delivers}
+Table~\ref{tab:delivered} gives the levels and real attachment probabilities behind Figure~4 of the paper. These bonds pay on the shaking recorded at the city centre, on rock, and have no 0.05 g floor, so that all cities can be compared.
+
+\begin{table}[htbp]\centering
+\caption{What a bond promised at 2\% a year delivers if the best-tested models are right.}\label{tab:delivered}
+<<T('delivered', { size: '\\scriptsize' })>>
+\end{table}
+
+\subsection{One assumption at a time}
+Table~\ref{tab:sens} and Figure~\ref{fig:tornado} change one assumption at a time and structure the bonds again. The trigger floor and the ground-motion set move the spread of the whole book most.
+
+\begin{table}[htbp]\centering
+\caption{Spread of the bonds under other assumptions (basis points).}\label{tab:sens}
+<<T('sensitivity', { size: '\\scriptsize' })>>
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/tornado.pdf}
+\caption{Spread of the nine-bond book when one assumption is changed.}\label{fig:tornado}
+\end{figure}
+
+\subsection{Logic trees}
+A sensitivity table asks how a bond would be structured under another assumption. The logic trees ask a different question: given a bond as issued, how wrong can its probability be? The contract terms stay fixed and only the assumptions about nature vary (Table~\ref{tab:drivers}). Each tree has <<big(lt.branches[0])>> branches, all combinations of seven assumptions with three options each. The weights of the ground-motion sets are proportional to $2^{-\mathrm{LLH}}$ \citep{scherbaum2009} and come from the held-out scores for shallow earthquakes; the other weights are our judgement. The share of variance is first-order: the variance of the branch averages when one assumption is held at each of its options in turn, relative to the total variance. Tables~\ref{tab:treebonds} and~\ref{tab:treerec} and Figure~\ref{fig:tree} give the results bond by bond.
+
+\begin{table}[htbp]\centering
+\caption{Branches of the two logic trees and the variance they explain.}\label{tab:drivers}
+<<T('drivers', { size: '\\scriptsize', wrap: { 0: '32mm', 1: '70mm' } })>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Fair spread of each bond over the logic tree (basis points).}\label{tab:treebonds}
+<<T('treeBonds')>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Real attachment probability of recorded-shaking triggers set for 2\% a year.}\label{tab:treerec}
+<<T('treeRecorded')>>
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/tree.pdf}
+\caption{Spread of each modelled-index bond at issue and its range over the logic tree.}\label{fig:tree}
+\end{figure}
+
+\section{Trigger study}\label{sec:triggers}
+\subsection{Simulation}
+\paragraph{Earthquakes.} A history has <<big(bs.years)>> years of earthquakes of $M \geq 5.5$ within 300 km of a city, drawn from the hazard model, with depths spread uniformly around the average of their cell.
+
+\paragraph{City.} The portfolio has 150 homes of equal value, placed at random within 10 km of the centre. Their classes are drawn with the shares of Table~\ref{tab:buildings}, and their ground is rock ($V_{S30}$ of 760 m/s) for 30\%, stiff soil (450 m/s) for 45\% and soft soil (270 m/s) for 25\%, which is our assumption. Four stations stand on rock in a regular spiral over the same area.
+
+\paragraph{Shaking.} For earthquake $e$, place $i$ and intensity measure $k$ (PGA or spectral acceleration at 0.3, 0.6 or 1.0 s),
+\begin{equation}
+\ln y_{eik} = \mu_k(m_e,d_{ei},z_e) + a_{ik} + \tau_k H_{ek} + \phi_k W_{eik}, \label{eq:field}
+\end{equation}
+with the soil term $a$ of \citet{boore2014}, one between-event term $H$ for each earthquake and a field $W$ of within-event terms, both standard normal. Within-event terms at distance $h$ have the correlation $\exp(-3h/40.7)$ that \citet{jayaram2009} give for PGA where ground conditions are clustered; we use this range for all periods. Terms of different periods have the correlation of \citet{baker2008}. The other published value of the range, 8.5 km, is a test case. Models that publish only a total spread are split into 54\% between and 84\% within earthquakes, the average of the models that give both. Earthquakes that cannot reach 0.04 g on soft soil even three standard deviations above the median, and 0.02 g under the contract's model, are skipped.
+
+\paragraph{What the calculation agent sees.} The reported magnitude has an error of 0.1, each coordinate of the epicentre and the depth an error of 5 km (standard deviations). Station records are exact, unless a station fails.
+
+\paragraph{Layer and payouts.} The sponsor's layer runs from the 1-in-50-year to the 1-in-200-year loss of the design history. Each trigger attaches and exhausts at the levels its index passes with the same frequencies in that history. Layer losses and payouts of one year add up and are capped at 1.
+
+\subsection{Trigger definitions}
+\begin{description}[style=nextline,leftmargin=6mm]
+\item[Magnitude in a circle] The largest reported magnitude within a radius of 25, 50, 75, 100, 150 or 200 km; the radius that hedges best in the design history is used.
+\item[Modelled PGA] The median PGA on rock at the centre by the contract's model, from the reported magnitude, location and depth.
+\item[Modelled loss] The loss of the portfolio at the median shaking, from the same inputs.
+\item[Station average] The mean PGA of the stations that reported.
+\item[Regression index] A least-squares fit of $\ln(10^{-4} + \text{loss})$ on the mean of the log records, its square, the largest minus the mean record, magnitude, $\ln(\text{distance} + 10)$ and a mark for deep earthquakes.
+\item[Station and model map] The records minus the contract's median are interpolated to every home with the covariance $\tau^2 + \phi^2\rho(h)$ (simple kriging, as in ShakeMap), carried to the other periods through the correlation between periods, and turned into a portfolio loss.
+\end{description}
+Modelled PGA is a finer version of the circle, with a payout that changes smoothly with magnitude and distance, and the learned payout without recordings estimates the best possible one. The weak result of the plain circle therefore does not make up our case against triggers without recordings. In the simulation the circle also pays in fewer years (<<pct(bs.cases.base.avg.box.pfl, 1)>>) than the other triggers, because it cannot attach below $M5.5$, the smallest earthquake of the model, and a small circle hedges least badly.
+
+\subsection{Learned triggers}\label{sec:ml}
+Boosted trees, a random forest and a neural network (scikit-learn <<bs.ml.sklearn>>, \citealt{pedregosa2011}) predict $\ln(10^{-4} + \text{loss})$ from <<bs.ml.features>> inputs: the four log records, their mean, maximum and range, the reported magnitude, $\ln(\text{distance}+10)$, depth and the modelled PGA. Two further sets of boosted trees predict the layer loss itself, between 0 and 1. The mean of the layer loss given the inputs is the payout with the smallest error variance, so they estimate the best that any trigger can do with the same inputs. One of them sees only magnitude, distance and depth.
+
+The settings were chosen once, by five-fold cross-validation grouped by year, on a simulation of Guwahati that is used for nothing else: <<bs.ml.chosen.gbm.tried>> combinations for boosted trees (chosen: learning rate <<bs.ml.chosen.gbm.params.learning_rate>>, <<bs.ml.chosen.gbm.params.max_leaf_nodes>> leaves, at least <<bs.ml.chosen.gbm.params.min_samples_leaf>> samples in a leaf), <<bs.ml.chosen.rf.tried>> for the forest (<<bs.ml.chosen.rf.params.n_estimators>> trees, at least <<bs.ml.chosen.rf.params.min_samples_leaf>> samples, <<pct(bs.ml.chosen.rf.params.max_features)>> of the inputs at each split), <<bs.ml.chosen.nn.tried>> for the network (layers of <<bs.ml.chosen.nn.params.hidden_layer_sizes.join(' and ')>> units, penalty <<bs.ml.chosen.nn.params.alpha>>) and <<bs.ml.chosen.best_all.tried>> for the learned payouts (learning rate <<bs.ml.chosen.best_all.params.learning_rate>>, <<bs.ml.chosen.best_all.params.max_leaf_nodes>> leaves, at least <<bs.ml.chosen.best_all.params.min_samples_leaf>> samples). All models are trained on the design history only, and in the cases with a wrong model on a history that follows the wrong model.
+
+\subsection{All cases}
+Table~\ref{tab:hedgeall} gives hedge effectiveness for every case, Table~\ref{tab:mlcity} by city, and Table~\ref{tab:mistakes} the missed and false payouts. In the first case with a wrong model the sponsor knows its own loss levels and only the trigger inherits the error; in the second the layer does too. The size of the bond is fixed at one unit of payout for one unit of layer loss. Table~\ref{tab:hindsight} shows what remains if the best size could be chosen afterwards. With a wrong model the triggers without recordings stay far behind even then.
+
+\begin{table}[htbp]\centering
+\caption{Hedge effectiveness of six trigger designs in all cases, average of nine cities.}\label{tab:hedgeall}
+<<T('hedge', { size: '\\scriptsize', wrap: { 0: '46mm' } })>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Hedge effectiveness by city, right model.}\label{tab:mlcity}
+<<T('mlModels', { size: '\\scriptsize', sep: '1.7pt' })>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Missed and false payouts.}\label{tab:mistakes}
+<<T('mistakes', { size: '\\scriptsize' })>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Hedge effectiveness with the best hedge ratio known in hindsight.}\label{tab:hindsight}
+<<T('hindsightHe')>>
+\end{table}
+
+\section{Aftershocks}\label{sec:aftershocks}
+\subsection{Models}
+The epidemic-type aftershock sequence (ETAS) model \citep{ogata1998} gives the rate of $M \geq 5$ earthquakes at time $t$ (in days) and place $\mathbf{x}$ as
+\begin{equation}
+\lambda(t,\mathbf{x}) = \nu\,u(\mathbf{x}) + \sum_{t_j < t} K e^{\alpha(M_j-5)}\,(t-t_j+c)^{-p}\,g(\mathbf{x}-\mathbf{x}_j;\,s_j), \label{eq:etas}
+\end{equation}
+where $u$ is a map of mainshocks that sums to one, and $g$ a round Gaussian with the standard deviation $s_j$ of half the rupture length, at least 10 km. Pairs more than 10 years or $3s_j$ apart are left out. We compare it with three simpler models. The generic one puts the parameters that \citet{reasenberg1989} found for California into the same formula, the regional one fits its productivity $K$ to the region, and a Poisson model has no aftershocks. The background rate $\nu$ is fitted in all four.
+
+\subsection{Fit and test}
+The models were fitted by maximum likelihood to <<big(et.data.nTrain)>> earthquakes from 1975 to 2015 (Table~\ref{tab:etaspar}) and tested on the <<et.data.nTest>> from 2016 to 18 December 2026 (Table~\ref{tab:etastest}). Every forecast is one step ahead: the rate at an earthquake uses only what happened before it, and the parameters stay as fitted. ETAS and the regional model pass the number test, the generic and the Poisson model fail it. The gain of ETAS over the generic model is modest, about <<pct(Math.exp(et.compared.etas_rj.gain) - 1)>> in the forecast rate at the average earthquake. In a check on simulated catalogues the fitting method finds the parameters it should (Table~\ref{tab:recovery}).
+
+\begin{table}[htbp]\centering
+\caption{Aftershock parameters.}\label{tab:etaspar}
+<<T('etasParams')>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Aftershock forecasts for earthquakes the models had not seen.}\label{tab:etastest}
+<<T('etasTest')>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Can the fitting method find known parameters?}\label{tab:recovery}
+<<T('recovery')>>
+\end{table}
+
+\subsection{Prices after an earthquake}
+In Equation~(\ref{eq:value}) every earthquake $j$ of $M \geq 5$ in the past five years adds the expected number of its aftershocks between $t$ and $u$, times the expected payout per aftershock. The latter averages the payout over epicentres spread around the mainshock with the standard deviation $s_j$ and over magnitudes from 5 to 0.5 above the mainshock; only $M \geq 5.5$ can pay. For ETAS the productivity is multiplied by $1/(1-n)$, with the branching ratio $n = <<num(et.etas.branching)>>$, to include aftershocks of aftershocks. This assumes that aftershocks have the size distribution of all earthquakes of $M \geq 5$ in the region ($b = <<num(et.data.b)>>$). Real aftershocks were smaller on average: their $b$-value is <<num(cc.aftershocks.from5.b)>>, and <<pct(cc.aftershocks.share55, 1)>> of them reached $M5.5$ where the assumption gives <<pct(cc.aftershocks.impliedShare55)>>. Prices therefore fall slightly too far after a mainshock.
+
+\subsection{Replays of past sequences}
+Each replay issues the nine bonds about a week before a real sequence, from the earthquakes known by then, and plays the sequence forward (Table~\ref{tab:backtest}, Figure~\ref{fig:paths}). The 2005 Kashmir earthquake would have wiped out the Srinagar bond. The 2015 Gorkha earthquake reached about a quarter of the attachment level at Patna. The table compares ground-motion and aftershock models; no bond of this kind has traded, so there are no market prices to compare with.
+
+\begin{table}[htbp]\centering
+\caption{Replaying seven real sequences.}\label{tab:backtest}
+<<T('backtest', { size: '\\scriptsize' })>>
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/paths.pdf}
+\caption{Clean price, per 100 of principal, in the three replays that trigger a bond.}\label{fig:paths}
+\end{figure}
+
+\section{Retrofit}\label{sec:retro}
+The expected annual loss of a building class is the integral of its curve over the hazard curve for its shaking measure and its ground, with the full spread of the ground-motion model. A retrofit moves a concrete frame with brick infill from the curve for low ductility to the one for moderate or high ductility. India's file has only the low class, so the upgraded curves are GEM's for Turkey, where the low-ductility curves of the same classes are identical to the Indian ones. The break-even cost at the discount rate $q$ over $N = <<rs.horizon>>$ years is
+\begin{equation}
+C^{*} = \frac{1-(1+q)^{-N}}{q}\left[\Delta\ell + \Delta f\,\frac{o\,h\,v}{b}\right], \label{eq:breakeven}
+\end{equation}
+as a share of the building's replacement cost, where $\Delta\ell$ is the yearly damage avoided (building and contents, relative to the value of the building), $\Delta f$ the yearly share of occupants saved, $o$ the residents per square metre, $h = <<num(rs.present)>>$ the share of them at home (our assumption), $v$ the value of a statistical life of US\$<<big(rs.vsl)>> \citep{viscusi2017} and $b$ the replacement cost per square metre. The cost of moving out, the income lost during repair and the insurance premium saved are not counted.
+
+Table~\ref{tab:retro} gives the result by city and Table~\ref{tab:retrocells} the most favourable single combinations of height, ground and city. For Table~\ref{tab:retrobond} all concrete frames of the simulated portfolios were strengthened and the same earthquakes and random numbers used again.
+
+\begin{table}[htbp]\centering
+\caption{What strengthening concrete frames is worth.}\label{tab:retro}
+<<T('retro', { size: '\\scriptsize' })>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{The buildings where a retrofit comes closest to paying.}\label{tab:retrocells}
+<<T('retroCells')>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Retrofitting every concrete frame changes the risk to be insured.}\label{tab:retrobond}
+<<T('retroBond')>>
+\end{table}
+
+\section{Reproducing the results}\label{sec:repro}
+The repository \url{https://github.com/Kaustubh3124/quakebond-live} holds the code, the input data and the results. The programs need Node.js; the test of the candidate models and the learned triggers also need Python with OpenQuake and scikit-learn. \texttt{npm test} checks the code and that the documents match the data. The main programs, in the folder \texttt{scripts}, are:
+
+\begin{center}\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Program & Result file in \texttt{data} & Section \\
+\midrule
+\texttt{magnitudes.mjs} & \texttt{magnitudes.json} & \ref{sec:data} \\
+\texttt{fetch\_strong\_motion.mjs} & \texttt{strong\_motion.json}, \texttt{macroseismic.json} & \ref{sec:data} \\
+\texttt{gem\_data.py} & \texttt{gem/buildings.json} & \ref{sec:data} \\
+\texttt{gmpe\_candidates.py} & \texttt{gmpe\_candidates.json}, \texttt{gmpe\_candidates\_felt.json} & \ref{sec:tests} \\
+\texttt{gmpe\_test.mjs} & \texttt{gmpe\_test.json} & \ref{sec:tests} \\
+\texttt{catalogue\_checks.mjs} & \texttt{catalogue\_checks.json} & \ref{sec:data}, \ref{sec:hazard} \\
+\texttt{hazard\_benchmark.mjs} & \texttt{hazard\_benchmark.json} & \ref{sec:hazard} \\
+\texttt{trigger\_calibration.mjs} & \texttt{trigger\_calibration.json} & \ref{sec:hazard} \\
+\texttt{compare\_gmpe.mjs} & \texttt{gmpe\_compare.json} & \ref{sec:bonds} \\
+\texttt{sensitivity.mjs} & \texttt{sensitivity.json} & \ref{sec:bonds} \\
+\texttt{logic\_tree.mjs} & \texttt{logic\_tree.json} & \ref{sec:bonds} \\
+\texttt{basis\_study.mjs}, \texttt{ml\_triggers.py} & \texttt{basis\_study.json} & \ref{sec:triggers} \\
+\texttt{fit\_etas.mjs}, \texttt{etas\_recovery.mjs} & \texttt{etas\_fit.json}, \texttt{etas\_recovery.json} & \ref{sec:aftershocks} \\
+\texttt{backtest.mjs} & \texttt{backtest.json} & \ref{sec:aftershocks} \\
+\texttt{retrofit\_study.mjs} & \texttt{retrofit\_study.json} & \ref{sec:retro} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

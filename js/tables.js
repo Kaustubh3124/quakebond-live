@@ -2,14 +2,14 @@
 // call these functions on the same data files, so their numbers cannot drift apart.
 // A table is { title, head, align, rows, note }. A row is an array of cells, or { group: 'text' } for a sub-heading.
 // Cells are plain text; **double stars** mark bold.
-export const FILES = { gt: 'gmpe_test', gc: 'gmpe_compare', cc: 'catalogue_checks', tc: 'trigger_calibration', hb: 'hazard_benchmark', se: 'sensitivity', lt: 'logic_tree', bs: 'basis_study', rs: 'retrofit_study', et: 'etas_fit', er: 'etas_recovery', bt: 'backtest', mw: 'magnitudes', gem: 'gem/buildings' };
+export const FILES = { gt: 'gmpe_test', gm: 'gmpe_models', gc: 'gmpe_compare', cc: 'catalogue_checks', tc: 'trigger_calibration', hb: 'hazard_benchmark', se: 'sensitivity', lt: 'logic_tree', bs: 'basis_study', rs: 'retrofit_study', et: 'etas_fit', er: 'etas_recovery', bt: 'backtest', mw: 'magnitudes', gem: 'gem/buildings' };
 
 // ---------- number formats ----------
 const M = '−';
 export const num = (v, d = 2) => (v == null ? '–' : (v < 0 && +v.toFixed(d) !== 0 ? M : '') + Math.abs(v).toFixed(d));
 export const sgn = (v, d = 2) => (v == null ? '–' : (+v.toFixed(d) > 0 ? '+' : '') + num(v, d));
 export const pct = (v, d = 0) => (v == null ? '–' : num(v * 100, d) + '%');
-export const bp = (v) => String(Math.round(v * 1e4)); // share to basis points
+export const bp = (v) => String(Math.round(+(v * 1e4).toFixed(6))); // share to basis points; 0.00145 is 15, not 14.4999…
 export const range = (o, d = 2) => `[${num(o.lo, d)}, ${num(o.hi, d)}]`;
 export const ci = (o, d = 2) => (o ? `${num(o.mean, d)} ${range(o, d)}` : '–');
 export const sci = (o, d = 2) => (o ? `${sgn(o.mean, d)} ${range(o, d)}` : '–');
@@ -17,6 +17,7 @@ export const big = (v) => Math.round(v).toLocaleString('en-US');
 export const factor = (ln, d = 1) => Math.exp(Math.abs(ln)).toFixed(d); // residual to a factor
 const clean = (n) => n.replace('Gulerce', 'Gülerce').replace('Parker et al. 2020', 'Parker et al. 2022');
 const CITY = (n) => n.replace(' NCR', '');
+const BOND_CITY = { DEL: 'Delhi', GAU: 'Guwahati', IMF: 'Imphal', GTK: 'Gangtok', DDN: 'Dehradun', SXR: 'Srinagar', PAT: 'Patna', AMD: 'Ahmedabad', BOM: 'Mumbai' };
 const SETS = { india: 'Published Indian', alt: 'Second set', tested: 'Best-tested set' };
 export const TRIG = { box: 'Magnitude in a circle', point: 'Modelled PGA', model: 'Modelled loss', station: 'Station average', ml: 'Regression index', gbm: 'Boosted trees', rf: 'Random forest', nn: 'Neural network', shakemap: 'Station + model map', best_src: 'Learned payout, no recordings', best_all: 'Learned payout, all information' };
 const MAIN = ['box', 'point', 'model', 'station', 'ml', 'shakemap'];
@@ -34,7 +35,16 @@ export const TABLES = {
     title: `Published models against shallow earthquakes`, align: 'lrrrrr',
     head: ['Model', 'Held-out score', 'Minus Abrahamson 2014', 'Bias, M5–7 ≤ 100 km', 'Felt reports: score', 'Felt reports: bias'],
     rows: c.list.filter((q) => !/2014, China$/.test(q.name)).map((q) => [clean(q.name), num(q.loeo), q.minusTested ? sci(q.minusTested) : 'reference', sci(q.near), num(q.felt.score), sci(q.felt.bias)]),
-    note: `Scores are the average surprise per observation in bits, lower is better; each earthquake is predicted with a spread learned on the others. Instruments: ${c.n} records of ${c.events} earthquakes of M ≥ 5 within 300 km; bias: ${c.nRange} records of ${c.eventsRange} earthquakes, in natural-log units, negative when the model predicts too much shaking. Felt reports: ${c.nFelt} places, ${c.eventsFelt} earthquakes; bias in intensity units. Brackets are 95% ranges from resampling whole earthquakes.` }; },
+    note: `Scores are the average surprise per observation in bits, lower is better; each earthquake is predicted with a spread learned on the others. Instruments: ${c.n} records of ${c.events} earthquakes of M ≥ 5 within 300 km; bias: ${c.nRange} records of ${c.eventsRange} earthquakes, in natural-log units, negative when the model predicts too much shaking. The version of Abrahamson et al. (2014) for China gives the same PGA as the global one and is not listed twice. Felt reports: ${c.nFelt} places, ${c.eventsFelt} earthquakes; bias in intensity units. Brackets are 95% ranges from resampling whole earthquakes.` }; },
+  candidates: ({ gm }) => ({
+    title: 'The models tested and their names in OpenQuake', align: 'll', head: ['Model', 'OpenQuake class'],
+    rows: [['crustal', 'Shallow active crust'], ['slab', 'Deeper than 50 km'], ['stable', 'Peninsula']].flatMap(([k, lab]) => [{ group: lab }, ...Object.entries(gm[k]).map(([cls, n]) => [clean(n), cls])]).concat([['Raghukanth & Iyengar 2007 (peninsular India)', 'RaghukanthIyengar2007…, one class for each of three regions'], ['Abrahamson et al. 2014 (active crust)', 'AbrahamsonEtAl2014']]),
+    note: `${gm.engine}. The last two models were evaluated with our own code, which agrees with these classes. The model of Nath et al. (2012) is kept in the engine as two classes, for earthquakes above and below 25 km. The engine marks its class for Atkinson and Adams (2013) as not independently verified.` }),
+  ranks: ({ gt }) => { const row = (q) => [clean(q.name), num(q.loeo), num(q.published), num(q.perEvent), num(q.range), num(q.ownSoil), num(q.felt.perEvent)], low = (L) => { const R = L.map(row); for (let j = 1; j < 7; j++) { const m = Math.min(...R.map((r) => +r[j])); for (const r of R) if (+r[j] === m) r[j] = `**${r[j]}**`; } return R; }; return {
+    title: 'Does the ranking depend on how the score is made?', align: 'lrrrrrr',
+    head: ['Model', 'Main score', 'Published spread', 'Each quake once', 'Near records only', 'Own soil term', 'Felt, each quake once'],
+    rows: [{ group: 'Shallow active crust' }, ...low(gt.candidates.crustal.list.filter((q) => !/2014, China$/.test(q.name))), { group: 'Deeper than 50 km' }, ...low(gt.candidates.slab.list)],
+    note: 'Bits, lower is better; the best model of each column is bold. Published spread: the model’s own σ in place of one learned on the other earthquakes. Each quake once: average over earthquakes, not records. Near records: M5–7 within 100 km for shallow earthquakes, within 200 km for deep ones. Own soil term: records left on their soil and compared with the model’s own prediction for that soil.' }; },
   slab: ({ gt }) => { const c = gt.candidates.slab; return {
     title: 'Published models against earthquakes deeper than 50 km', align: 'lrrrrr',
     head: ['Model', 'Held-out score', 'Minus Parker 2022', 'Bias, all records', 'Felt reports: score', 'Felt reports: bias'],
@@ -63,8 +73,8 @@ export const TABLES = {
     rows: ['crustal', 'slab'].flatMap((g) => { const L = gt.llh[g], ref = g === 'crustal' ? 'Abrahamson et al. 2014' : 'Parker et al. 2022'; return [{ group: `${g === 'crustal' ? 'Shallow' : 'Deeper than 50 km'} (${L.n} records, ${L.events} earthquakes)` }, ...Object.entries(L.scores).sort((a, b) => a[1].loeo - b[1].loeo).map(([n, s]) => [n, num(s.loeo), n === ref ? 'reference' : sci(L.minusTested[n]), num(s.rms)])]; }),
     note: 'Offsets, magnitude and distance terms were fitted by mixed-effects regression on all earthquakes except the one being predicted.' }),
   mixed: ({ gt }) => ({
-    title: 'Mixed-effects bias and scatter', align: 'llrrrr', head: ['Records', 'Model', 'Bias ± standard error', 'Between-event τ', 'Within-event φ', 'Total σ'],
-    rows: Object.entries({ near: 'Shallow, within 100 km', crustal: 'Shallow, all', slab: 'Deeper than 50 km' }).flatMap(([k, lab]) => ['india', 'indiaMech', 'alt', 'tested'].map((m, i) => { const q = gt.mixed[k][m]; return [i ? '' : `${lab} (${q.n}, ${q.events} quakes)`, m === 'indiaMech' ? 'Published Indian, faulting term' : SETS[m], `${sgn(q.bias)} ± ${num(q.se)}`, num(q.tau), num(q.phi), num(q.sigma)]; })),
+    title: 'Mixed-effects bias and scatter', align: 'lrrrr', head: ['Model', 'Bias ± standard error', 'Between-event τ', 'Within-event φ', 'Total σ'],
+    rows: Object.entries({ near: 'Shallow, within 100 km', crustal: 'Shallow, all', slab: 'Deeper than 50 km' }).flatMap(([k, lab]) => [{ group: `${lab} (${gt.mixed[k].tested.n} records, ${gt.mixed[k].tested.events} earthquakes)` }, ...['india', 'indiaMech', 'alt', 'tested'].map((m) => { const q = gt.mixed[k][m]; return [m === 'indiaMech' ? 'Published Indian, faulting term' : SETS[m], `${sgn(q.bias)} ± ${num(q.se)}`, num(q.tau), num(q.phi), num(q.sigma)]; })]),
     note: 'Natural-log units. Maximum-likelihood fit of a constant, a term for each earthquake and a term for each record.' }),
   bins: ({ gt }) => ({
     title: 'Average residual by distance, magnitude and depth, shallow earthquakes', align: 'lrrrrr', head: ['Bin', 'Records', 'Quakes', 'Published Indian', 'Second set', 'Best-tested set'],
@@ -74,15 +84,19 @@ export const TABLES = {
   recurrence: ({ cc }) => ({
     title: 'Earthquakes counted and modelled', align: 'lrrrr', head: ['Moment magnitude', 'Counted since', 'Mainshocks', 'Observed per year', 'Modelled per year'],
     rows: cc.seen.map((s) => [`≥ ${s.m.toFixed(1)}`, s.since, s.n, num(s.observed, s.observed < 1 ? 3 : 2), `${num(s.model, s.model < 1 ? 3 : 2)}${Math.abs(s.z) > 1.96 ? ' *' : ''}`]),
-    note: `One line fits all sizes: b = ${num(cc.fit.b)} ± ${num(cc.fit.se)} (${cc.fit.n} mainshocks). The star marks a difference that chance would produce less than one time in twenty: quakes of M ≥ 7.5 have been more frequent than the line says.` }),
+    note: `One line is fitted to all sizes: b = ${num(cc.fit.b)} ± ${num(cc.fit.se)} (${cc.fit.n} mainshocks). The star marks a difference that chance would produce less than one time in twenty: quakes of M ≥ 7.5 have been more frequent than the line says.` }),
   bcut: ({ cc }) => ({
     title: 'The b-value depends on where the fit starts', align: 'lrrr', head: ['Smallest magnitude', 'Mainshocks', 'b-value', 'M ≥ 7 per year implied'],
     rows: cc.scan.map((s) => [s.mc.toFixed(1) + (s.mc === 5.5 ? ' (used)' : ''), big(s.n), `${num(s.b)} ± ${num(s.se)}`, num(s.rateM7, 3)]),
     note: `Observed: ${num(cc.seen.find((s) => s.m === 7).observed, 3)} mainshocks of M ≥ 7 per year since 1900. Fits that start at M5.0 or M5.2 miss a large part of them.` }),
+  local: ({ cc }) => ({
+    title: 'Sources around the nine cities', align: 'lrrrr', head: ['City', 'Typical depth of shallow quakes (km)', 'Share of quakes deeper than 50 km', 'M ≥ 7 since 1900: expected', 'seen'],
+    rows: cc.local.map((l) => [CITY(l.city), num(l.depth, 0), pct(l.deepShare), num(l.expectedM7, 1), l.seenM7]).concat([['**All nine**', '', '', `**${num(cc.localTotal.expected, 1)}**`, `**${cc.localTotal.seen}**`]]),
+    note: 'Mainshocks within 300 km of each city. The share of deep earthquakes counts M ≥ 5. Expected numbers follow from the modelled rates. The circles of neighbouring cities overlap, so some earthquakes count more than once in the total.' }),
   maps: ({ cc }) => ({
     title: 'Which epicentre map best foresees later earthquakes?', align: 'lrrr', head: ['Map', 'Score, M ≥ 5.5', 'Score, M ≥ 6', 'Quakes near cities: seen / expected'],
     rows: cc.maps.map((m) => [m.name, num(m.m55, 3), num(m.m6, 3), m.near200.join(' / ')]),
-    note: 'Maps were built from earthquakes known by 1990, 2000 and 2010 and scored on those that followed. Score: average logarithm of the forecast density at the later epicentres, higher is better. Last column: M ≥ 5.5 mainshocks within 200 km of 72 Indian cities.' }),
+    note: 'Six forecasts, built from the earthquakes known at the start of 1985, 1990, 1995, 2000, 2005 and 2010 and scored on the mainshocks of the next 15 years. Score: average logarithm of the forecast density at the later epicentres, higher is better. Last column: M ≥ 5.5 mainshocks within 200 km of 72 Indian cities, summed over the six forecasts, which overlap.' }),
   benchmark: ({ hb }) => ({
     title: 'Ground shaking with a 10% chance in 50 years, compared with published values (g, rock)', align: 'lrrrrrrr', head: ['City', 'Best-tested', 'Second set', 'Published Indian', 'Nath & Thingbaijam 2012', 'GSHAP 1999', 'Ackerley 2016', 'Code, Z/2'],
     rows: hb.rows.map((r) => [CITY(r.city), num(r.tested), num(r.alt), num(r.india), num(r.nt2012), num(r.gshap), num(r.ackerley), num(r.code)]),
@@ -91,6 +105,10 @@ export const TABLES = {
     title: 'Were the promised attachment probabilities right?', align: 'lrrrrr', head: ['Promised chance a year', 'Expected', '95% range', 'Seen', 'Himalaya and plains: seen / expected', 'Peninsula: seen / expected'],
     rows: tc.models.tested.pooled.map((q) => [pct(q.p), num(q.simMean, 0), `${q.lo}–${q.hi}`, `**${q.observed}**`, `${q.zones.active.observed} / ${num(q.zones.active.simMean, 0)}`, `${q.zones.stable.observed} / ${num(q.zones.stable.simMean, 0)}`]),
     note: `City-years in which the index reached the level, ${tc.cities} Indian cities, 1990 to 2026. The model was built only from earthquakes known at the start of 1990, 2000 and 2010. The range comes from ${big(tc.sims)} simulated histories of the same length and allows for one earthquake hitting many cities.` }),
+  why: ({ tc }) => { const w = tc.models.tested.why, r = (q) => [q.label, num(q.expected, 0), '–', q.seen]; return {
+    title: 'Where the 5% level fails', align: 'lrrr', head: ['City-years above the 5% level', 'Expected', '95% range', 'Seen'],
+    rows: [{ group: 'By magnitude of the earthquake' }, ...w.magnitude.map(r), { group: 'By its distance from the city' }, ...w.distance.map(r), { group: 'By how active the surroundings of the city are' }, ...w.cities.map((c) => [`${c.label} of the cities (mean level ${num(c.level, c.level < 0.01 ? 3 : 2)} g)`, num(c.byLevel[0].simMean, 0), `${c.byLevel[0].lo}–${c.byLevel[0].hi}`, `**${c.byLevel[0].observed}**`])],
+    note: 'Best-tested models. Cities are ranked by the expected number of earthquakes of M ≥ 5.5 within 100 km. Ranges come from the simulated histories.' }; },
   // ---------- bonds ----------
   book: ({ se, gc }) => { const F = se.factors.find((f) => f.name === 'Ground-motion model'), S = [se.baseline, F.low, F.high]; return {
     title: 'Trigger levels and spreads of the nine example bonds', align: 'lrrrrrrrr', head: ['City', 'Attaches at (g)', 'Exhausts at (g)', 'Chance a year', 'Spread (bp)', 'Second set: level', 'spread', 'Published Indian: level', 'spread'],
@@ -126,14 +144,18 @@ export const TABLES = {
     rows: Object.values(bs.cases[which].cities).map((c) => [CITY(c.city), ...best(MAIN.map((k) => `${pct(c.t[k].he)} ± ${num(c.t[k].heSd * 100, 0)}`), MAIN.map((k) => c.t[k].he))]),
     note: `Mean and standard deviation over ${bs.cases[which].seeds} random seeds.` }),
   mistakes: ({ bs }) => ({
-    title: 'Missed and false payouts', align: 'll' + 'r'.repeat(6), head: ['Case', 'Share of', ...MAIN.map((k) => TRIG[k])],
-    rows: ['base', 'wrongtrig', 'wrong'].flatMap((c) => [['loss years with no payout', 'missShare'], ['payout years with no loss', 'falseShare'], ['years with a payout', 'pfl']].map(([lab, f], i) => [i ? '' : bs.cases[c].label, lab, ...MAIN.map((k) => pct(bs.cases[c].avg[k][f], f === 'pfl' ? 1 : 0))])),
+    title: 'Missed and false payouts', align: 'l' + 'r'.repeat(6), head: ['Share of', ...MAIN.map((k) => TRIG[k])],
+    rows: ['base', 'wrongtrig', 'wrong'].flatMap((c) => [{ group: bs.cases[c].label }, ...[['loss years with no payout', 'missShare'], ['payout years with no loss', 'falseShare'], ['all years: with a payout', 'pfl']].map(([lab, f]) => [lab, ...MAIN.map((k) => pct(bs.cases[c].avg[k][f], f === 'pfl' ? 1 : 0))])]),
     note: `Average of nine cities. The loss layer is reached in ${pct(bs.cases.base.lossP, 1)} of years.` }),
   triggers: ({ bs }) => { const C = ['base', 'slight', 'wrongtrig', 'wrong'], row = (k) => [TRIG[k], ...C.map((c) => pct(bs.cases[c].avg[k].he)), pct(bs.cases.base.avg[k].missShare), pct(bs.cases.base.avg[k].falseShare)]; return {
     title: 'What each trigger is worth, with the right and with wrong models in the design', align: 'l' + 'r'.repeat(6),
     head: ['Trigger', 'Right model', 'Second set', 'Published Indian, trigger only', 'Published Indian, trigger and layer', 'Losses missed', 'False payouts'],
     rows: [{ group: 'From magnitude, location and depth alone' }, ...['box', 'point', 'model', 'best_src'].map(row), { group: 'With four strong-motion stations in the city' }, ...['station', 'ml', 'gbm', 'rf', 'nn', 'shakemap', 'best_all'].map(row)],
     note: `First four columns: share of the variance of the sponsor’s annual layer loss that the payouts remove (below zero the bond adds risk), average of nine cities and ${bs.cases.base.seeds} random seeds; standard errors are ${pct(Math.min(...C.flatMap((c) => Object.values(bs.cases[c].avg).filter((q) => q.he > -0.5).map((q) => q.se))), 1)} to ${pct(Math.max(...C.flatMap((c) => Object.values(bs.cases[c].avg).filter((q) => q.he > -0.5).map((q) => q.se))), 1)} for values above −50%. Last two columns, right model: share of loss years without a payout and of payout years without a loss. The learned payouts have no fixed shape: they estimate the best that any design can do with the same information.` }; },
+  hindsightHe: ({ bs }) => { const C = ['base', 'slight', 'wrongtrig', 'wrong']; return {
+    title: 'Hedge effectiveness with the best hedge ratio known in hindsight', align: 'l' + 'r'.repeat(4), head: ['Trigger', 'Right model', 'Second set', 'Published Indian, trigger only', 'Published Indian, trigger and layer'],
+    rows: ['box', 'point', 'model', 'best_src', 'station', 'ml', 'gbm', 'rf', 'nn', 'shakemap', 'best_all'].map((k) => [TRIG[k], ...C.map((c) => pct(hindsight(bs, c, k)))]),
+    note: 'Squared correlation of annual payout and annual layer loss, average of nine cities. It is the share of the variance removed if the size of the bond could be chosen after the event, so it never falls below zero.' }; },
   mlModels: ({ bs }) => { const keys = ['model', 'best_src', 'station', 'ml', 'gbm', 'rf', 'nn', 'shakemap', 'best_all'], a = bs.cases.base.avg; return {
     title: 'Learned and physical triggers by city, right model', align: 'l' + 'r'.repeat(keys.length), head: ['', ...keys.map((k) => TRIG[k])],
     rows: [...Object.values(bs.cases.base.cities).map((c) => [CITY(c.city), ...best(keys.map((k) => pct(c.t[k].he)), keys.map((k) => c.t[k].he))]), ['**Average**', ...best(keys.map((k) => pct(a[k].he)), keys.map((k) => a[k].he))]],
@@ -165,9 +187,9 @@ export const TABLES = {
     rows: Object.entries(er.scenarios).flatMap(([n, s]) => Object.entries(s.summary).map(([k, v], i) => [i ? '' : n === 'fitted' ? 'As fitted' : 'α = 1.8', { nu: 'ν (per day)', alpha: 'α' }[k] || k, String(v.true), String(v.mean), sgn(v.biasPct, 1) + '%', pct(v.coverage95)])),
     note: `${er.replicates} simulated catalogues per scenario, about ${big(er.scenarios.fitted.meanEvents)} earthquakes each.` }),
   backtest: ({ bt }) => { const C = [['tested-etas', 'Best-tested, ETAS'], ['tested-rj', 'Best-tested, generic'], ['india-etas', 'Published Indian, ETAS']]; return {
-    title: 'Replaying seven real sequences', align: 'lllrrrrrr', head: ['Sequence', 'Bond', 'Models', 'Highest index / attachment', 'Day before', 'Day after', '7 days after', 'End', 'Written down'],
-    rows: bt.replays.flatMap((p) => C.map(([k, n], i) => { const b = p.results[k].find((x) => x.id === p.focus); return [i ? '' : p.name, i ? '' : p.focus, n, num(b.index), num(b.pre, 1), num(b.day1, 1), num(b.day7, 1), num(b.end, 1), pct(b.writedown)]; })),
-    note: `Clean price per 100 of the bond nearest to each sequence. The book is issued a week before the sequence from earthquakes known by then. ETAS was fitted to earthquakes up to 2015, so only the sequences from 2016 on are out of sample for it.` }; },
+    title: 'Replaying seven real sequences', align: 'lrrrrrr', head: ['Models', 'Highest index / attachment', 'Day before', 'Day after', '7 days after', 'End', 'Written down'],
+    rows: bt.replays.flatMap((p) => [{ group: `${p.name}, ${BOND_CITY[p.focus]} bond` }, ...C.map(([k, n]) => { const b = p.results[k].find((x) => x.id === p.focus); return [n, num(b.index), num(b.pre, 1), num(b.day1, 1), num(b.day7, 1), num(b.end, 1), pct(b.writedown)]; })]),
+    note: `Clean price per 100 of the bond nearest to each sequence. The book is issued about a week before the sequence, from earthquakes known by then. ETAS was fitted to earthquakes up to 2015, so only the sequences from 2016 on are out of sample for it.` }; },
   conversions: ({ mw }) => ({
     title: 'Converting body-wave magnitude (mb) to moment magnitude (Mw)', align: 'lrrrr', head: ['Pairs used', 'Number', 'Slope', 'Intercept', 'Mw at mb 5.5'],
     rows: Object.entries({ all: 'All pairs', symmetric: 'mb + Mw ≥ 10.2 (used)', symmetric_strict: 'mb + Mw ≥ 10.6', before2001: 'As used, 1976–2000', after2000: 'As used, 2001 on' }).map(([k, n]) => { const f = mw.fits[k]; return [n, f.n, num(f.slope, 3), num(f.intercept, 3), num(f.at55, 2)]; }),
@@ -186,8 +208,8 @@ export function tableHtml(t) {
   return `<div class="tbl scroll"><table><thead><tr>${t.head.map((h, i) => `<th${c(i)}>${htmlCell(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => (r.group ? `<tr class="grp"><td colspan="${k}">${htmlCell(r.group)}</td></tr>` : `<tr>${r.map((v, i) => `<td${c(i)}>${htmlCell(v)}</td>`).join('')}</tr>`)).join('')}</tbody></table></div>`;
 }
 // LaTeX: escape, then map the few symbols the tables use.
-const SYM = { '−': '$-$', '–': '--', '±': '$\\pm$', '≥': '$\\geq$', '≤': '$\\leq$', '×': '$\\times$', '→': '$\\to$', 'α': '$\\alpha$', 'ν': '$\\nu$', 'σ': '$\\sigma$', 'τ': '$\\tau$', 'φ': '$\\phi$', '‰': '\\textperthousand{}', '·': '$\\cdot$', '²': '\\textsuperscript{2}', '’': "'", '\u00a0': '~' };
-export const texEscape = (s) => String(s).replace(/[&%$#_{}]/g, (c) => '\\' + c).replace(/[<>]/g, (c) => `$${c}$`).replace(/^ +/, '\\hspace*{1em}').replace(/[−–±≥≤×→αντσφ‰·²’\u00a0]/g, (c) => SYM[c]).replace(/\*\*(.+?)\*\*/g, '\\textbf{$1}');
+const SYM = { '…': '\\ldots{}', '−': '$-$', '–': '--', '±': '$\\pm$', '≥': '$\\geq$', '≤': '$\\leq$', '×': '$\\times$', '→': '$\\to$', 'α': '$\\alpha$', 'ν': '$\\nu$', 'σ': '$\\sigma$', 'τ': '$\\tau$', 'φ': '$\\phi$', '‰': '\\textperthousand{}', '·': '$\\cdot$', '²': '\\textsuperscript{2}', '’': "'", '\u00a0': '~' };
+export const texEscape = (s) => String(s).replace(/[&%$#_{}]/g, (c) => '\\' + c).replace(/[<>]/g, (c) => `$${c}$`).replace(/^ +/, '\\hspace*{1em}').replace(/[…−–±≥≤×→αντσφ‰·²’\u00a0]/g, (c) => SYM[c]).replace(/\*\*(.+?)\*\*/g, '\\textbf{$1}');
 export function tableTex(t, { size = '\\footnotesize', wrap = {}, sep = '3.5pt' } = {}) {
   const k = t.head.length, spec = [...t.align].map((a, i) => (wrap[i] ? `>{\\raggedright\\arraybackslash}p{${wrap[i]}}` : a)).join('');
   const head = t.head.map((h, i) => (t.align[i] === 'r' && h.length > 12 ? `\\multicolumn{1}{r}{\\shortstack[r]{${split(h).map(texEscape).join(' \\\\ ')}}}` : texEscape(h))).join(' & ');

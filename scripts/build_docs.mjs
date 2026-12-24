@@ -28,7 +28,7 @@ const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 // ---------- LaTeX ----------
 const NOTE = (name) => `% Written by scripts/build_docs.mjs from docs/src/${name}.tex: change the text there, not here.\n`;
-const latex = (name) => NOTE(name) + fill(read(`docs/src/${name}.tex`), texEscape, (t, { note = true, ...o } = {}) => { const x = TABLES[t](DATA, o); return { raw: `${tableTex(x, o)}${note ? `\n\\par\\smallskip{\\footnotesize ${texEscape(x.note)}\\par}` : ''}` }; }, name);
+const latex = (name) => NOTE(name) + fill(read(`docs/src/${name}.tex`), texEscape, (t, { note = true, ...o } = {}) => { const x = TABLES[t](DATA, o); return { raw: `${tableTex(x, o)}${note ? `\n\\par\\smallskip\\begin{minipage}{0.97\\linewidth}\\footnotesize ${texEscape(x.note)}\\end{minipage}` : ''}` }; }, name);
 
 // ---------- web version of a LaTeX document ----------
 // Numbers sections, figures, tables and equations as LaTeX would, takes floats out of pandoc's hands and puts them back.
@@ -36,7 +36,7 @@ function web(name) {
   const plain = (s) => s.replace(/[&%$#_{}]/g, (c) => '\\' + c).replace(/\*\*(.+?)\*\*/g, '\\textbf{$1}'), tables = {};
   let s = fill(read(`docs/src/${name}.tex`), plain, (t, { note = true, ...o } = {}) => { const k = `${t}${Object.keys(tables).length}`; const x = TABLES[t](DATA, o); tables[k] = tableHtml(x) + (note ? `<p class="cap">${x.note.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : ''); return { raw: `QBT:${k}:` }; }, name);
   const pick = (re) => (s.match(re) || ['', ''])[1].trim(), title = pick(/\\title\{([\s\S]*?)\}\s*\\author/).replace(/\\\\/g, ' '), num = {}, count = { section: 0, subsection: 0, figure: 0, table: 0, equation: 0 }, P = /supplement/.test(name) ? 'S' : '';
-  s = s.slice(s.indexOf('\\begin{document}') + 16, s.indexOf('\\end{document}')).replace(/\\maketitle|\\tableofcontents|\\clearpage|\\newpage|\\appendix/g, '');
+  s = s.slice(s.indexOf('\\begin{document}') + 16, s.indexOf('\\end{document}')).replace(/\\maketitle|\\tableofcontents|\\clearpage|\\newpage|\\FloatBarrier|\\appendix/g, '');
   // numbers
   for (const m of s.matchAll(/\\(section|subsection)(\*?)\{|\\begin\{(figure|table|equation)\}|\\label\{([^}]+)\}/g)) {
     const kind = m[1] || m[3]; if (kind) { if (m[2]) continue; if (kind === 'section') count.subsection = 0; count[kind]++; num.last = kind === 'subsection' ? `${P}${count.section}.${count.subsection}` : `${P}${count[kind]}`; } else num[m[4]] = num.last;
@@ -48,7 +48,7 @@ function web(name) {
     const cap = b.slice(k + 9, e - 1).replace(/\\label\{[^}]*\}/, ''), what = kind === 'figure' ? b.match(/figures\/(\w+)/)[1] : b.match(/QBT:(\w+):/)[1], n = P + (kind === 'figure' ? ++nf : ++nt);
     return `\n\nQBSTART:${kind}:${what}:${n}:${label}:\n\n${cap}\n\nQBEND\n\n`;
   });
-  s = s.replace(/\\begin\{equation\}([\s\S]*?)\\end\{equation\}/g, (_, b) => { const l = b.match(/\\label\{([^}]+)\}/); return `\\[${b.replace(/\\label\{[^}]+\}/, '').trim()}${l ? ` \\qquad \\text{(${num[l[1]]})}` : ''}\\]`; });
+  s = s.replace(/\\begin\{equation\}([\s\S]*?)\\end\{equation\}/g, (_, b) => { const l = b.match(/\\label\{([^}]+)\}/); return `${l ? `QBEQ:${l[1]}:` : ''}\\[${b.replace(/\\label\{[^}]+\}/, '').trim()}${l ? ` \\qquad \\text{(${num[l[1]]})}` : ''}\\]`; });
   s = s.replace(/\\ref\{([^}]+)\}/g, (_, l) => { if (!num[l]) throw new Error(`${name}: no label ${l}`); return `\\href{\\#${l}}{${num[l]}}`; });
   const macros = read(`docs/src/${name}.tex`).split('\\begin{document}')[0].match(/\\newcommand\{\\\w+\}(?:\[\d\])?\{.*\}/g) || [];
   const tmp = at('latex/.web.tex'), csl = at('latex/.web.csl'); fs.writeFileSync(tmp, macros.join('\n') + '\n' + s);
@@ -57,9 +57,14 @@ function web(name) {
   let h = execFileSync('pandoc', [tmp, '-f', 'latex', '-t', 'html5', '--mathml', '--number-sections', '--citeproc', '--bibliography', at('latex/references.bib'), '--csl', csl, '--metadata', 'link-citations=true', '--wrap=none'], { encoding: 'utf8', maxBuffer: 1e8 }); fs.unlinkSync(tmp); fs.unlinkSync(csl);
   h = h.replace(/<(\/?)h2/g, '<$1h3').replace(/<(\/?)h1/g, '<$1h2'); // the page title is the only h1
   h = h.replace(/<p>QBSTART:(\w+):(\w+):(\w+):([^<]*?):<\/p>([\s\S]*?)<p>QBEND<\/p>/g, (_, kind, what, n, label, cap) => { const c = cap.trim().replace(/^<p>/, '').replace(/<\/p>$/, ''), id = label ? ` id="${label}"` : ''; return kind === 'figure' ? `<figure${id} data-fig="${what}"><figcaption class="cap"><b>Figure ${n}.</b> ${c}</figcaption></figure>` : `<figure class="tab"${id}><figcaption class="cap"><b>Table ${n}.</b> ${c}</figcaption>${tables[what]}</figure>`; });
+  h = h.replace(/QBEQ:([\w:]+?):(\s*(?:<br\s*\/?>\s*)?)(?=<math)/g, '$2<span id="$1"></span>').replace(/(?<!<div class="tbl">)<table>([\s\S]*?)<\/table>/g, '<div class="tbl"><table>$1</table></div>');
   h = h.replace(/QBT:(\w+):/g, (_, k) => tables[k]).replace(/<p>(<div class="tbl[\s\S]*?)<\/p>(?=\s*<)/g, '$1');
   if (P) h = h.replace(/(<h[23][^>]*data-number="|<span class="header-section-number">)(\d)/g, `$1${P}$2`);
-  if (/QB(START|END|T:)|<<|>>|\\ref|\\cite/.test(h)) throw new Error(`${name}: something was left unconverted: ${h.match(/.{60}(QBSTART|QBEND|QBT:|<<|>>|\\ref|\\cite).{60}/)?.[0]}`);
+  if (/\\tableofcontents/.test(read(`docs/src/${name}.tex`))) { // list of sections before the first one
+    const li = [...h.matchAll(/<h2([^>]*)>([\s\S]*?)<\/h2>/g)].map(([, at1, t]) => `<li><a href="#${at1.match(/id="([^"]+)"/)[1]}">${t.replace(/<span class="header-section-number">(\w+)<\/span>/, '$1').replace(/<\/?a[^>]*>/g, '')}</a></li>`);
+    h = h.replace(/<h2/, `<nav class="toc" aria-label="Contents"><ul>${li.join('')}</ul></nav>\n<h2`);
+  }
+  if (/QB(START|END|T:|EQ)|<<|>>|\\ref|\\cite/.test(h)) throw new Error(`${name}: something was left unconverted: ${h.match(/.{60}(QBSTART|QBEND|QBT:|QBEQ|<<|>>|\\ref|\\cite).{60}/)?.[0]}`);
   return { title, body: h };
 }
 

@@ -9,3 +9,5 @@ latex/*.out
 latex/*.blg
 latex/*.bbl
 shot-*.png
+latex/*.toc
+latex/.web.*
