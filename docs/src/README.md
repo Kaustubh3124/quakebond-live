@@ -8,8 +8,8 @@ The paper is a student manuscript. It has not been peer reviewed.
 
 ## Main results
 
-1. **Published ground-motion models differ greatly.** <<gt.candidates.crustal.list.length - 1 + gt.candidates.slab.list.length + gt.candidates.stable.list.length>> models were tested on <<gt.data.used>> instrument records and <<big(gt.data.intensities)>> felt reports from India and its neighbours. For M5–7 within 100 km, records average <<pct(Math.exp(gt.sets.range.models.india.mean))>> of what the Himalayan model of Sharma et al. (2009) predicts, and <<pct(Math.exp(gt.sets.range.models.tested.mean))>> for the best-tested one. From M<<num(gt.headline.bySize.large.from, 1)>> up the shares are <<pct(Math.exp(gt.headline.bySize.large.india.mean))>> and <<pct(Math.exp(gt.headline.bySize.large.tested.mean))>>. All records are in [data/central_records.csv](data/central_records.csv).
-2. **A wrong model can halve the protection that was promised.** A bond on recorded shaking, set with the published Indian models to pay in 2% of years, would pay in <<pct(gc.summary.india.pReal, 1)>>, or <<pct(gc.mixedFaulting.pReal, 1)>> if the design allows for mixed faulting.
+1. **Published ground-motion models differ greatly.** <<gt.candidates.crustal.list.length - 1 + gt.candidates.slab.list.length + gt.candidates.stable.list.length>> models were tested on <<gt.data.used>> instrument records and <<big(gt.data.intensities)>> felt reports from India and its neighbours. For M5–7 within 100 km, records average <<pct(Math.exp(gt.sets.range.models.india.mean))>> of what the Himalayan model of Sharma et al. (2009) predicts, and <<pct(Math.exp(gt.sets.range.models.tested.mean))>> for the best-tested one. From M<<num(gt.headline.bySize.large.from, 1)>> up the shares are <<pct(Math.exp(gt.headline.bySize.large.india.mean))>> and <<pct(Math.exp(gt.headline.bySize.large.tested.mean))>>. The main result was confirmed on new Indian records under [rules published beforehand](docs/protocol-indian-records.md). Which of the better models is best is not settled. The records are in [data/central_records.csv](data/central_records.csv).
+2. **A wrong model can halve the protection that was promised.** A bond on recorded shaking, set with the published Indian models to pay in 2% of years, would pay in <<num(Math.min(...others(gc).map((q) => q.india)) * 100, 1)>>–<<pct(Math.max(...others(gc).map((q) => q.india)), 1)>>, whichever of the other twelve models is right, or in <<num(Math.min(...others(gc).map((q) => q.mixed)) * 100, 1)>>–<<pct(Math.max(...others(gc).map((q) => q.mixed)), 1)>> if the design allows for mixed faulting.
 3. **Instruments matter more than statistics.** Triggers computed from magnitude, location and depth remove at most <<pct(bs.cases.base.avg.best_src.he)>> of the variance of a city's simulated loss. Four strong-motion stations raise this to <<pct(bs.cases.base.avg.station.he)>>–<<pct(bs.cases.base.avg.best_all.he)>>, and they still work when the model used in the design is wrong. Machine learning adds little to a good shaking map.
 4. **The probabilities were tested on real earthquakes since 1990.** They pass at 1% and 2% a year and fail at 5%.
 5. **Strengthening ordinary concrete homes** pays for itself through avoided damage and saved lives only if it costs less than <<pct(rs.models.tested.find((q) => q.id === 'IMF').levels.high.breakEven[0.08][1], 1)>> of the building's value in Imphal, and less than <<pct(Math.max(...rs.models.tested.filter((q) => q.id !== 'IMF').map((q) => q.levels.high.breakEven[0.08][1])), 1)>> elsewhere.
@@ -60,6 +60,7 @@ index.html, css/, js/     the app
 scripts/                  the studies; each writes a file in data/
 docs/src/                 the text of the paper, supplement, guide, build history and this file
 docs/decision-log.md      every modelling choice, its evidence, and whether the author has checked it
+docs/protocol-indian-records.md  the rules of the second test, written before the comparison
 latex/                    the LaTeX sources built from docs/src/, ready for Overleaf (zip)
 tests/                    unit tests and browser tests
 ```
@@ -67,8 +68,8 @@ tests/                    unit tests and browser tests
 ## Limits
 
 - The bonds, the building portfolio and the soils are hypothetical. Do not use the prices for decisions.
-- Records near Indian earthquakes are few, and the hazard model has no fault sources.
-- The best-tested models are a reference, not the truth. The [paper](https://kaustubh3124.github.io/quakebond-live/paper.html) discusses this in full.
+- Records near larger Indian earthquakes are few, and the hazard model has no fault sources.
+- The best-tested models are a reference, not the truth: the one for shallow crust predicts too much shaking from small earthquakes. The [paper](https://kaustubh3124.github.io/quakebond-live/paper.html) discusses this in full.
 
 ## Use of AI
 
@@ -76,4 +77,4 @@ The project was made with an AI coding assistant, Claude Code (Anthropic), worki
 
 ## Data and credits
 
-Earthquakes, station records and felt reports: U.S. Geological Survey (ComCat, ShakeMap). Buildings: Global Earthquake Model Foundation, [CC BY-NC-SA 4.0](data/gem/README.md). Published hazard values: machine-readable files by N. Ackerley for Nath and Thingbaijam (2012). Coastlines: Natural Earth. All methods are cited in the paper.
+Earthquakes, station records and felt reports: U.S. Geological Survey (ComCat, ShakeMap). Records of Indian networks: Sharma, Mannu and Bora (2025), [Seismica 4(2)](https://doi.org/10.26443/seismica.v4i2.1620), [data](https://doi.org/10.6084/m9.figshare.29530823). Buildings: Global Earthquake Model Foundation, [CC BY-NC-SA 4.0](data/gem/README.md). Published hazard values: machine-readable files by N. Ackerley for Nath and Thingbaijam (2012). Coastlines: Natural Earth. All methods are cited in the paper.

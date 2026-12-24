@@ -218,6 +218,7 @@ button.pri { background: var(--accent); border-color: var(--accent); color: #fff
 tr.grp td { font-weight: 600; color: var(--ink); padding-top: 14px; }
 tr.how td, tr.how td.n { white-space: normal; text-align: right; vertical-align: top; color: var(--muted); font-size: 12px; min-width: 11em; } tr.how td:first-child { text-align: left; min-width: 0; }
 .findings { columns: 2 520px; column-gap: 16px; } .finding { margin-bottom: 16px; break-inside: avoid; } .finding h3 { font-size: 17px; margin: 0 0 6px; max-width: 60ch; } .finding p { max-width: 75ch; margin: 0 0 10px; } .finding figure { margin: 8px 0 4px; max-width: 860px; }
+.card p a, .muted a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 2px; }
 .finding details { margin-top: 8px; } .finding summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 .finding .tbl { overflow-x: auto; margin-top: 6px; } .finding .tbl td { padding: 5px 8px; }
 .finding .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 14px; }

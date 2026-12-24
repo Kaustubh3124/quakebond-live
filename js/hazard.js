@@ -326,9 +326,10 @@ export const spreadDepth = (z, deep, u) => (deep ? Math.max(SHALLOW_KM + 1, z + 
 const DEPTH_POINTS = [-Math.SQRT1_2, 0, Math.SQRT1_2]; // equal weights
 // What every magnitude would do at a site: annual rates of the source cells within rmax km by the median motion they cause,
 // kept apart by source class and magnitude, so that any b-value or maximum magnitude can be applied afterwards.
-// full = true also keeps each event's ground-motion scatter, for recorded rather than modelled shaking.
+// full = true also keeps each event's ground-motion scatter, for recorded rather than modelled shaking. `crustal`, a function
+// (m, distance, depth) => [ln median, scatter], replaces the model for shallow active crust.
 const MU0 = -14, DMU = 0.02, NMU = 900, DM = 0.1;
-export function siteHistogram(grid, lat, lon, { rmax = 300, im = 0, model = ACTIVE, full = false, vs30 = 760, extra = 0 } = {}) {
+export function siteHistogram(grid, lat, lon, { rmax = 300, im = 0, model = ACTIVE, full = false, vs30 = 760, extra = 0, crustal = null } = {}) {
   const out = {}, top = Math.max(extra, MMAX_SHIFT);
   for (let y = 0; y < grid.ny; y++) {
     const clat = grid.lat0 + (y + 0.5) * grid.cell;
@@ -342,9 +343,9 @@ export function siteHistogram(grid, lat, lon, { rmax = 300, im = 0, model = ACTI
         for (const u of DEPTH_POINTS) {
           const z = spreadDepth(z0, deep, u);
           for (let q = 0; q < nm; q++) {
-            const m = MMIN + (q + 0.5) * DM; let mu = gm(m, d, z, clat, clon, model, im);
+            const m = MMIN + (q + 0.5) * DM; const own = crustal && cls === 'active' ? crustal(m, d, z) : null; let mu = own ? own[0] : gm(m, d, z, clat, clon, model, im);
             if (vs30 !== 760) mu += siteAmp(vs30, Math.exp(im ? gm(m, d, z, clat, clon, model) : mu), im);
-            const key = full ? Math.round(gmSigma(m, d, z, clat, clon, model, im).sigma * 200) : 0, G = (H1[q] ||= new Map()); let g = G.get(key); if (!g) G.set(key, g = new Float64Array(NMU));
+            const key = full ? Math.round((own ? own[1] : gmSigma(m, d, z, clat, clon, model, im).sigma) * 200) : 0, G = (H1[q] ||= new Map()); let g = G.get(key); if (!g) G.set(key, g = new Float64Array(NMU));
             const v = Math.min(NMU - 2, Math.max(0, (mu - MU0) / DMU)), i = Math.floor(v); g[i] += r * (1 - v + i); g[i + 1] += r * (v - i); // shared between two steps, so the mean is exact
           }
         }

@@ -6,6 +6,7 @@ import { Engine } from '../js/engine.js';
 import { catalogue, readJson, writeJson, pool, rnd } from './lib.mjs';
 const Y = (y) => Date.UTC(y, 0, 1);
 // [name, low option, high option, low label, high label]; b varies by two standard errors
+const MEASURED = (({ slope, intercept }) => [slope, intercept])(readJson('data/magnitudes.json').fits.measured); // mb converted with the few measured moment magnitudes
 const FACTORS = [
   ['Ground-motion model', { gmpe: 'alt' }, { gmpe: 'india' }, 'second set', 'published Indian'],
   ['Depth of shallow earthquakes', { shallowKm: 10 }, { shallowKm: 25 }, '10 km everywhere', '25 km everywhere'],
@@ -15,7 +16,7 @@ const FACTORS = [
   ['Weight of the M≥5.5 map', { bigShare: 0 }, { bigShare: 1 }, '0', '1'],
   ['Uniform background share', { bgFloor: 0.01 }, { bgFloor: 0.15 }, '1%', '15%'],
   ['Aftershock windows', { decluster: 'uhrhammer' }, { decluster: 'gruenthal' }, 'Uhrhammer (removes fewer)', 'Grünthal (removes more)'],
-  ['Conversion of mb', { mw: [0.85, 1.03] }, { mw: [1.235, -1.123] }, 'Scordilis 2006', 'fewer regional pairs'],
+  ['Conversion of mb', { mw: [0.85, 1.03] }, { mw: MEASURED }, 'Scordilis 2006', 'measured Mw only'],
   ['Catalogue used', { histStart: Y(1975) }, { histStart: Y(1990) }, 'M≥5.5 since 1975 only', 'since 1990 only'],
   ['Index revision σ', { indexSigma: 0.15 }, { indexSigma: 0.35 }, '0.15', '0.35'],
   ['Trigger floor', { triggerFloor: 0.03 }, { triggerFloor: 0.07 }, '0.03 g', '0.07 g'],

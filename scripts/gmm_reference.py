@@ -22,8 +22,12 @@ def run(cls, rows, imts=IMS):
         for k, v in r.items():
             ctx[k][i] = v
     ctx["sids"], ctx["occurrence_rate"] = np.arange(n), 1.0
-    mean, sig, tau, phi = (np.zeros((len(imts), n)) for _ in range(4))
-    G[cls]().compute(ctx, [from_string(s) for s in imts], mean, sig, tau, phi)
+    mean, sig, gsim = np.zeros((len(imts), n)), np.zeros((len(imts), n)), G[cls]()
+    for m in np.unique(ctx["mag"]):  # one magnitude at a time, as the engine does: some models interpolate within the batch
+        ix = np.flatnonzero(ctx["mag"] == m)
+        out = [np.zeros((len(imts), len(ix))) for _ in range(4)]
+        gsim.compute(ctx[ix], [from_string(s) for s in imts], *out)
+        mean[:, ix], sig[:, ix] = out[0], out[1]
     return [dict(r, im=imts, ln=[round(float(x), 6) for x in mean[:, i]], sig=[round(float(x), 6) for x in sig[:, i]]) for i, r in enumerate(rows)]
 
 ask = [dict(mag=m, rake=rk, dip=45.0, width=10.0, ztor=z, rrup=r, rx=-r, ry0=0.0, vs30=760.0, vs30measured=False, z1pt0=-1.0)
@@ -36,7 +40,8 @@ som = [dict(mag=m, rjb=r, vs30=760.0) for m in (5.0, 6.0, 6.4, 7.0, 7.8) for r i
 sha = [dict(mag=m, rjb=r, rake=rk, vs30=760.0) for m in (5.0, 6.0, 7.0) for r in (1.0, 30.0, 100.0) for rk in (90.0, 0.0)]
 
 can = [dict(mag=m, rake=0.0, repi=r, vs30=760.0) for m in (5.1, 5.62, 6.4, 7.07, 7.7, 7.9) for r in (2.0, 3.1, 8.3, 17.0, 45.0, 88.0, 130.0, 260.0, 390.0)]
-MAGS, DIST = [5 + 0.25 * i for i in range(15)], [2, 3, 4, 6, 8, 10, 12.5, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100, 120, 140, 170, 200, 250, 300, 400]
+# finer steps from M7.5 up, where the distance to a long rupture changes fast with magnitude
+MAGS, DIST = [5 + 0.25 * i for i in range(10)] + [7.5 + 0.125 * i for i in range(9)], [2, 3, 4, 6, 8, 10, 12.5, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100, 120, 140, 170, 200, 250, 300, 400]
 
 def table():
     rows = run("EasternCan15Mid", [dict(mag=m, rake=0.0, repi=d, vs30=760.0) for m in MAGS for d in DIST])
@@ -46,7 +51,7 @@ def table():
         h.write("// Atkinson & Adams (2013, Can. J. Civ. Eng. 40:988), eastern Canada, central branch, Vs30 = 760 m/s: ln motion (g).\n"
                 "// Written by scripts/gmm_reference.py from %s; do not edit. One row per intensity measure (PGA, SA at\n"
                 "// 0.3, 0.6 and 1.0 s), distances varying fastest. Starts at 2 km: the rock correction for PGA uses log10(distance).\n" % ("openquake.engine " + version("openquake.engine")))
-        h.write("export const MAGS = %s;\nexport const DIST = %s; // epicentral distance, km\nexport const SIGMA = %s;\nexport const LN = [\n  %s,\n];\n" % (json.dumps([round(m, 2) for m in MAGS]), json.dumps(DIST), json.dumps(rows[0]["sig"]), ",\n  ".join(lines)))
+        h.write("export const MAGS = %s;\nexport const DIST = %s; // epicentral distance, km\nexport const SIGMA = %s;\nexport const LN = [\n  %s,\n];\n" % (json.dumps(MAGS), json.dumps(DIST), json.dumps(rows[0]["sig"]), ",\n  ".join(lines)))
 
 if __name__ == "__main__":
     table()
@@ -57,5 +62,6 @@ if __name__ == "__main__":
         ("ri07_wc", "RaghukanthIyengar2007WesternCentral", rag, IMS), ("ri07_south", "RaghukanthIyengar2007Southern", rag, IMS), ("ri07_koyna", "RaghukanthIyengar2007KoynaWarna", rag, IMS),
         ("aa13", "EasternCan15Mid", can, IMS), ("somerville09", "SomervilleEtAl2009NonCratonic_SS14", som, IMS), ("sharma09", "SharmaEtAl2009", sha, ["PGA"])):
         out[key] = run(cls, rows, ims)
+    assert out["aa13"] == [run("EasternCan15Mid", [r])[0] for r in can], "one record alone must give the same answer as in a batch"
     json.dump(out, open(OUT, "w"), separators=(",", ":"))
     print(out["source"], {k: len(v) for k, v in out.items() if isinstance(v, list)})

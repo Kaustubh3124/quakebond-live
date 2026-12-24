@@ -1,7 +1,9 @@
 // Which published ground-motion model fits earthquakes recorded and felt in India and its neighbours?
-// Two bodies of evidence:
-//   data/strong_motion.json  instrumental PGA from USGS ShakeMap station lists (scripts/fetch_strong_motion.mjs)
-//   data/macroseismic.json   felt intensities from the same source
+// Three bodies of evidence:
+//   data/strong_motion.json   first set: instrumental PGA from USGS ShakeMap station lists (scripts/fetch_strong_motion.mjs)
+//   data/indian_records.json  new set: PGA from Indian networks, published in 2025 (scripts/indian_records.py). The rules for
+//                             using it were written before any comparison: docs/protocol-indian-records.md
+//   data/macroseismic.json    felt intensities from ShakeMap
 // Dozens of published models are compared (scripts/gmpe_candidates.py evaluates them with the OpenQuake engine).
 // Residual = ln(recorded) - ln(predicted), so a negative mean says the model predicts too much shaking.
 // Output: data/gmpe_test.json. Run: node scripts/gmpe_test.mjs
@@ -39,22 +41,33 @@ function predict(r) {
     alt: stable ? G.somervilleSigma() : deep ? G.SLAB_SIGMA.sigma : G.bssaSigma(r.mag, r.rjb).sigma, tested: stable ? G.atkinsonAdamsSigma() : deep ? G.parkerSigma(r.rrup).sigma : ask,
   };
   r.sig.indiaMech = r.sig.india;
-  r.amp = G.bssaSite(r.vs30 || 760, Math.exp(r.p.tested));
+  r.amp = G.bssaSite(r.vs30, Math.exp(r.p.tested));
   return r;
 }
 
 // ---------- instruments ----------
-const SM = readJson('data/strong_motion.json');
+const FIRST = readJson('data/strong_motion.json'), NEW = readJson('data/indian_records.json'), EV = { ...NEW.events, ...FIRST.events }, GRID = readJson('data/station_vs30.json').vs30, MAGS = readJson('data/magnitudes.json'), MOMENT = MAGS.moment, MEASURED = [MAGS.fits.measured.slope, MAGS.fits.measured.intercept];
+// Moment magnitude; Vs30 of the station list, or of the ShakeMap grid where the list has only the default of 760 m/s
+const Mw = (e) => rnd(H.toMw(e.mag, e.magType), 2), grid = (r) => GRID[`${r.slat.toFixed(4)},${r.slon.toFixed(4)}`] ?? 760, soil = (r) => (r.vs30 && r.vs30 !== 760 ? r.vs30 : grid(r));
 const CD = readJson('data/gmpe_candidates.json'), CAND = { crustal: Object.keys(CD.crustal), slab: Object.keys(CD.slab), stable: Object.keys(CD.stable) };
-let recs = SM.records.map((r, i) => { const q = predict({ ...SM.events[r.ev], ...r }); q.site = {}; for (const g of ['crustal', 'slab', 'stable']) for (const n of CAND[g]) { q.p[g + n] = CD[g][n].ln[i]; q.site[g + n] = CD[g][n].lnSite?.[i]; q.sig[g + n] = CD[g][n].sigma[i]; } return q; });
-// geometric mean of the horizontals; one-component records use max/1.1. Corrected to rock with the BSSA14 site term.
-for (const r of recs) { r.obs = Math.log(r.nc >= 2 ? r.gm : r.pga / 1.1); r.rock = r.obs - r.amp; }
-const dead = recs.filter((r) => r.rock < Math.min(...KEYS.map((k) => r.p[k])) - Math.log(100));
-recs = recs.filter((r) => !dead.includes(r));
 // Networks that only save records above a trigger level miss the weak ones, which biases residuals upwards. Keep their
 // records only where the expected shaking exceeds the assumed 0.005 g trigger; `unscreened` keeps everything as a check.
 const TRIGGERED = new Set(['G', 'PESMOS', 'IITR']), THR = 0.005;
-for (const r of recs) r.keep = !TRIGGERED.has(r.sta.split('.')[0]) || r.p.tested + r.amp >= Math.log(THR);
+// All records with predictions and `rock`, the recorded ln PGA corrected to rock with the BSSA14 site term. Sets: first, new,
+// ktm (Kathmandu valley, kept apart). The options are the sensitivity runs of the protocol.
+function build({ peak = 'pga', own = false, gridAll = false, old = false, best = false, line = null } = {}) {
+  // `best`: Mw of another agency instead of a converted one; `line`: another conversion of mb, [slope, intercept]
+  const M = (id) => { const e = EV[id], k = H.magKind(e.magType); return best && MOMENT[id] && k !== 'mw' ? MOMENT[id] : line && k === 'mb' ? rnd(line[0] * e.mag + line[1], 2) : Mw(e); };
+  const first = FIRST.records.map((r) => ({ ...EV[r.ev], ...r, set: 'first', mag: old ? EV[r.ev].mag : M(r.ev), vs30: old ? r.vs30 || 760 : gridAll ? grid(r) : soil(r), obs: Math.log(r.nc >= 2 ? r.gm : r.pga / 1.1) })); // geometric mean of the horizontals; one-component records use max/1.1
+  const fresh = NEW.records.map((r) => {
+    const q = { ...EV[r.ev], ...r, set: r.sta.startsWith('KTM.') ? 'ktm' : 'new', mag: M(r.ev), vs30: grid(r), obs: Math.log(r[peak]) }; if ((best || line) && !q.finite) { q.rjb = H.rjbApprox(q.repi, q.mag); q.rrup = Math.hypot(q.rjb, H.topOfRupture(q.mag, q.depth)); } if (!own) return q;
+    const { mag, depth, repi } = r.own, rjb = H.rjbApprox(repi, mag); return { ...q, mag, depth, repi, rjb, rhypo: Math.hypot(repi, depth), rrup: Math.hypot(rjb, H.topOfRupture(mag, depth)) };
+  });
+  const rows = [...first, ...fresh].map((r, i) => { const q = predict(r); q.site = {}; for (const g of ['crustal', 'slab', 'stable']) for (const n of CAND[g]) { q.p[g + n] = CD[g][n].ln[i]; q.site[g + n] = CD[g][n].lnSite?.[i]; q.sig[g + n] = CD[g][n].sigma[i]; } q.rock = q.obs - q.amp; q.keep = !TRIGGERED.has(q.sta.split('.')[0]) || q.p.tested + q.amp >= Math.log(THR); return q; });
+  const dead = rows.filter((r) => r.rock < Math.min(...KEYS.map((k) => r.p[k])) - Math.log(100)); // a hundred times below every model: the instrument failed
+  return { dead, rows: rows.filter((r) => !dead.includes(r)) };
+}
+const base = build(), clean = (r) => !r.doubt, noKtm = (r) => r.set !== 'ktm', { dead } = base, recs = base.rows.filter((r) => clean(r) && noKtm(r));
 const kept = recs.filter((r) => r.keep), ev = (r) => r.ev, nEv = (rows) => new Set(rows.map(ev)).size;
 const stat = (rows, k) => ({ ...clusterMean(rows, ev, (r) => r.rock - r.p[k]), rms: rnd(Math.sqrt(mean(rows.map((r) => (r.rock - r.p[k]) ** 2)))), eventMean: clusterMean(rows, ev, (r) => r.rock - r.p[k], { balanced: true, B: 200 }).mean });
 const crust = (r) => r.setting === 'crustal', isSlab = (r) => r.setting === 'slab';
@@ -74,10 +87,10 @@ for (const [k, [label, f]] of Object.entries(SETS)) {
 const inRange = kept.filter(SETS.range[1]), dropOne = (m) => { const d = [...new Set(inRange.map(ev))].map((id) => mean(inRange.filter((r) => r.ev !== id).map((r) => r.rock - r.p[m]))); return [rnd(Math.min(...d)), rnd(Math.max(...d))]; };
 const headline = { noFlagged: Object.fromEntries(['india', 'tested'].map((m) => [m, rnd(mean(inRange.filter((r) => !r.out).map((r) => r.rock - r.p[m])))])), nNoFlagged: inRange.filter((r) => !r.out).length, dropOne: Object.fromEntries(['india', 'indiaMech', 'alt', 'tested'].map((m) => [m, dropOne(m)])) };
 // The records behind that comparison, one per line, so that anybody can repeat it in a spreadsheet. PGA in g.
-const g4 = (x) => +Math.exp(x).toPrecision(4), PLAIN = { 'K?ngar': 'Kangar', 'Uttark?shi': 'Uttarkashi', 'Kar?mganj': 'Karimganj', 'P?palkoti': 'Pipalkoti', 'Kod?ri??': 'Kodari', 'Kod\u0101ri\u0307\u0304': 'Kodari' }, name = (e) => Object.entries(PLAIN).reduce((t, [a, b]) => t.replace(a, b), e.place), cell = (v) => (/[",]/.test(v) ? `"${v}"` : v), central = inRange.slice().sort((a, b) => a.time.localeCompare(b.time) || a.rjb - b.rjb);
-fs.writeFileSync(new URL('../data/central_records.csv', import.meta.url), ['event,date,place,magnitude,depth_km,faulting,station,rjb_km,rrup_km,vs30,pga_site,pga_rock,sharma2009,sharma2009_faulting,second_set,best_tested',
-  ...central.map((r) => [r.ev, r.time, name(r), r.mag, r.depth, r.mech, r.sta, r.rjb, r.rrup, r.vs30, g4(r.obs), g4(r.rock), ...['india', 'indiaMech', 'alt', 'tested'].map((m) => g4(r.p[m]))].map((v) => cell(String(v))).join(','))].join('\n') + '\n');
-const centralEvents = [...groupBy(central, ev).values()].map((q) => ({ date: q[0].time, place: name(q[0]), mag: q[0].mag, depth: q[0].depth, mech: q[0].mech, n: q.length, from: Math.min(...q.map((r) => r.rjb)), to: Math.max(...q.map((r) => r.rjb)), ...Object.fromEntries(['india', 'alt', 'tested'].map((m) => [m, rnd(mean(q.map((r) => r.rock - r.p[m])))])) }));
+const g4 = (x) => +Math.exp(x).toPrecision(4), PLAIN = { 'K?ngar': 'Kangar', 'Uttark?shi': 'Uttarkashi', 'Kar?mganj': 'Karimganj', 'P?palkoti': 'Pipalkoti', 'Kod?ri??': 'Kodari', 'Kod\u0101ri\u0307\u0304': 'Kodari', 'Dh?rchula': 'Dharchula', 'D?rchul?': 'Darchula', 'Rang?p?ra': 'Rangapara', 'Bhadarw?h': 'Bhadarwah', 'Kishtw?r': 'Kishtwar', 'Num?ligarh': 'Numaligarh', '?mb?sa': 'Ambasa' }, name = (e) => Object.entries(PLAIN).reduce((t, [a, b]) => t.replace(a, b), e.place), cell = (v) => (/[",]/.test(v) ? `"${v}"` : v), central = inRange.slice().sort((a, b) => a.time.localeCompare(b.time) || a.rjb - b.rjb);
+fs.writeFileSync(new URL('../data/central_records.csv', import.meta.url), ['event,date,place,magnitude,depth_km,faulting,station,rjb_km,rrup_km,vs30,pga_site,pga_rock,sharma2009,sharma2009_faulting,second_set,best_tested,set',
+  ...central.map((r) => [r.ev, r.time, name(r), r.mag, r.depth, r.mech, r.sta, r.rjb, r.rrup, r.vs30, g4(r.obs), g4(r.rock), ...['india', 'indiaMech', 'alt', 'tested'].map((m) => g4(r.p[m])), r.set].map((v) => cell(String(v))).join(','))].join('\n') + '\n');
+const centralEvents = [...groupBy(central, ev).values()].map((q) => ({ set: q[0].set, date: q[0].time, place: name(q[0]), mag: q[0].mag, converted: H.magKind(q[0].magType) !== 'mw', depth: q[0].depth, mech: q[0].mech, n: q.length, from: Math.min(...q.map((r) => r.rjb)), to: Math.max(...q.map((r) => r.rjb)), ...Object.fromEntries(['india', 'alt', 'tested'].map((m) => [m, rnd(mean(q.map((r) => r.rock - r.p[m])))])) }));
 // Earthquakes with one to three records weigh little but lie far from the average: repeat the comparison without them.
 { const many = new Set(Object.entries(Object.groupBy(central, ev)).filter(([, q]) => q.length >= 4).map(([id]) => id)), rows = central.filter((r) => many.has(r.ev)); headline.wellRecorded = { n: rows.length, events: many.size, ...Object.fromEntries(['india', 'indiaMech', 'alt', 'tested'].map((m) => [m, clusterMean(rows, ev, (r) => r.rock - r.p[m])])) }; const size = (f) => { const q = central.filter(f); return { n: q.length, events: nEv(q), from: Math.min(...q.map((r) => r.mag)), to: Math.max(...q.map((r) => r.mag)), ...Object.fromEntries(['india', 'indiaMech', 'alt', 'tested'].map((m) => [m, clusterMean(q, ev, (r) => r.rock - r.p[m])])) }; };
   headline.bySize = { small: size((r) => r.mag < 5.75), large: size((r) => r.mag >= 5.75) }; // the shaking that triggers bonds comes from the larger ones
@@ -120,13 +133,14 @@ const versus = (S, ref) => Object.fromEntries(Object.entries(S).filter(([n]) => 
 const llh = { crustal: { n: LC.length, events: nEv(LC), scores: crustal, minusTested: versus(crustal, 'Abrahamson et al. 2014') }, slab: { n: LS.length, events: nEv(LS), scores: slab, minusTested: versus(slab, 'Parker et al. 2022') } };
 
 // ---------- felt intensity ----------
-const MS = readJson('data/macroseismic.json'), FD = readJson('data/gmpe_candidates_felt.json'), felt = MS.records.map((r) => predict({ ...MS.events[r.ev], ...r }));
+const MS = readJson('data/macroseismic.json'), FD = readJson('data/gmpe_candidates_felt.json'), felt = MS.records.map((r) => predict({ ...MS.events[r.ev], ...r, mag: Mw(MS.events[r.ev]), vs30: soil(r) }));
 for (const g of ['crustal', 'slab', 'stable']) FD[g].index.forEach((i, j) => { for (const n of CAND[g]) felt[i].p[g + n] = FD[g].ln[n][j]; });
 const obs = felt.filter((r) => r.mag >= 5), IK = KEYS;
 const mmiRes = (r, k) => r.mmi - G.pgaToMmi(r.p[k] + r.amp);
 const ISETS = {
   range: ['Crustal, M5-7, within 100 km', (r) => crust(r) && r.mag <= 7 && r.rjb <= 100], assigned: ['  expert-assigned values only', (r) => crust(r) && r.mag <= 7 && r.rjb <= 100 && r.kind === 'assigned'],
   online: ['  online reports only (3 or more responses)', (r) => crust(r) && r.mag <= 7 && r.rjb <= 100 && r.kind === 'dyfi' && r.n >= 3], large: ['Crustal, M>7, within 100 km', (r) => crust(r) && r.mag > 7 && r.rjb <= 100],
+  smallI: ['  M5-5.7 within 100 km', (r) => crust(r) && r.mag < 5.75 && r.rjb <= 100], midI: ['  M5.8-7 within 100 km', (r) => crust(r) && r.mag >= 5.75 && r.mag <= 7 && r.rjb <= 100],
   farI: ['Crustal, 100-400 km', (r) => crust(r) && r.rjb > 100], slabI: ['Deeper than 50 km', isSlab], stableI: ['Peninsula, within 100 km', (r) => r.setting === 'stable' && r.rjb <= 100], stableFar: ['Peninsula, beyond 100 km', (r) => r.setting === 'stable' && r.rjb > 100],
 };
 const intensity = Object.fromEntries(Object.entries(ISETS).map(([k, [label, f]]) => { const x = obs.filter(f); return [k, { label, n: x.length, events: nEv(x), models: Object.fromEntries(IK.map((m) => [m, { ...clusterMean(x, ev, (r) => mmiRes(r, m), { balanced: true, B: 1000 }), adjusted: clusterMean(x, ev, (r) => r.mmi - G.pgaToMmi(r.p[m] + r.amp, r.mag, r.rrup), { balanced: true, B: 50 }).mean }])) }]; }));
@@ -154,6 +168,40 @@ const candidates = {
   crustal: field('crustal', LC, inRange, obs.filter(ISETS.range[1]), 'Abrahamson et al. 2014'),
   slab: field('slab', LS, LS.filter((r) => r.rrup <= 200), obs.filter((r) => isSlab(r) && r.rrup <= 300), 'Parker et al. 2020'),
 };
+// ---------- the second test: are the findings of the first set confirmed by the new records? ----------
+// Questions, rules and sensitivity runs as fixed beforehand in docs/protocol-indian-records.md.
+const MAIN = ['india', 'indiaMech', 'alt', 'tested'], isCentral = SETS.range[1], isScored = (r) => crust(r) && r.mag >= 5 && r.rrup <= 300, of = (s) => (r) => r.set === s, ratio = (rows, m) => clusterMean(rows, ev, (r) => r.rock - r.p[m]);
+const group = (rows) => ({ n: rows.length, events: nEv(rows), mag: [Math.min(...rows.map((r) => r.mag)), Math.max(...rows.map((r) => r.mag))], below: Object.fromEntries(MAIN.map((m) => [m, [...groupBy(rows, ev).values()].filter((q) => mean(q.map((r) => r.rock - r.p[m])) < 0).length])), models: Object.fromEntries(MAIN.map((m) => [m, ratio(rows, m)])) });
+const ktm = base.rows.filter((r) => clean(r) && r.set === 'ktm' && r.keep), verdict = (c) => (c.hi < 0 ? 'confirmed' : c.lo > 0 ? 'contradicted' : 'not confirmed');
+// score on new earthquakes with the spread of each model learned on the first set only, and the difference to a reference
+const transfer = (train, test, keys, ref) => { const v = Object.fromEntries(keys.map((k) => { const s = Math.sqrt(mean(train.map((r) => rockRes(r, k) ** 2))); return [k, test.map((r) => nll(rockRes(r, k), s))]; })); return Object.fromEntries(keys.map((k) => [k, { score: rnd(mean(v[k])), minusRef: k === ref ? null : clusterMean(test.map((r, i) => ({ ev: r.ev, d: v[k][i] - v[ref][i] })), ev, (q) => q.d) }])); };
+const LF = LC.filter(of('first')), LN = LC.filter(of('new')), SHALLOW = CAND.crustal.filter((n) => !/2014, China$/.test(n)), CK = SHALLOW.map((n) => 'crustal' + n); // its version for China gives the same PGA and would count twice
+const onFirst = score(LF, Object.fromEntries(CK.map((k) => [k, [k]]))), onNew = transfer(LF, LN, [...MAIN, ...CK], 'tested'), rankOf = (f) => { const o = CK.slice().sort((a, b) => f(a) - f(b)); return Object.fromEntries(CK.map((k) => [k, o.indexOf(k) + 1])); };
+const r1 = rankOf((k) => onFirst[k].loeo), r2 = rankOf((k) => onNew[k].score), nC = CK.length;
+const sensitivity = Object.entries({
+  main: ['Main comparison', {}], filtered: ['Peaks computed by the authors after filtering', { peak: 'filtered' }], doubtful: ['With the doubtful peaks', { doubt: true }], own: ['Distances, depths and magnitudes of the flat-file', { own: true }],
+  gridAll: ['Vs30 from the grid for every station', { gridAll: true }], unscreened: ['Without the screen for weak shaking', { screen: false }], kathmandu: ['With the Kathmandu valley', { ktm: true }], old: ['First set as in version 2 (mb kept, default soil)', { old: true }],
+  best: ['Mw of other agencies in place of converted mb', { best: true, post: true }], measured: ['mb converted with measured moment magnitudes only', { line: MEASURED, post: true }], tensor: ['Only earthquakes with a USGS moment magnitude', { tensor: true, post: true }], // these three were added after the comparison
+}).map(([key, [label, o]]) => {
+  const rows = build(o).rows.filter((r) => (o.doubt || clean(r)) && (o.ktm || noKtm(r)) && (o.screen === false || r.keep) && (!o.tensor || H.magKind(r.magType) === 'mw')), c = rows.filter(isCentral), n = c.filter((r) => r.set !== 'first'), l = rows.filter(isScored);
+  const t = transfer(l.filter(of('first')), l.filter((r) => r.set !== 'first'), ['india', 'tested'], 'tested').india.minusRef, two = (q) => ({ n: q.length, events: nEv(q), india: ratio(q, 'india'), tested: ratio(q, 'tested') });
+  return { key, label, post: !!o.post, fresh: two(n), both: two(c), sharmaMinusAsk: t };
+});
+// Added after the comparison: the error of every model depends on the size of the earthquake. How the default set would have to
+// change to fit the central range: ln(recorded / predicted) = a + b (M - 6), and the same line for resampled earthquakes.
+const line = (rows) => lme(rows, rows.map((r) => r.rock - r.p.tested), rows.map((r) => [1, r.mag - 6])).beta, byQuake = [...groupBy(central, ev).values()], r5 = rng(5);
+const local = { coef: line(central).map((v) => rnd(v, 3)), draws: Array.from({ length: 200 }, () => line(byQuake.flatMap((_, j) => byQuake[Math.floor(r5() * byQuake.length)].map((r) => ({ ...r, ev: j })))).map((v) => rnd(v, 3))) };
+const bySize = Object.fromEntries([['small', (r) => r.mag < 5.75], ['large', (r) => r.mag >= 5.75]].map(([k, f]) => [k, Object.fromEntries([['first', of('first')], ['fresh', of('new')], ['both', () => true]].map(([s, g]) => [s, group(central.filter((r) => f(r) && g(r)))]))]));
+const SLF = LS.filter(of('first')), SLN = LS.filter(of('new')), slabNew = transfer(SLF, SLN, [...['india', 'alt', 'tested'], ...CAND.slab.map((n) => 'slab' + n)], 'tested');
+const second = {
+  protocol: 'docs/protocol-indian-records.md', source: NEW.source, listed: NEW.listed, dropped: NEW.dropped, bothSets: NEW.bothSets, nBothSets: NEW.overlap.length, cosmos: NEW.cosmos,
+  groups: { first: group(central.filter(of('first'))), fresh: group(central.filter(of('new'))), both: group(central), kathmandu: group(ktm.filter(isCentral)) },
+  primary: verdict(ratio(central.filter(of('new')), 'india')),
+  scores: { nFirst: LF.length, eventsFirst: nEv(LF), n: LN.length, events: nEv(LN), models: Object.fromEntries(MAIN.map((k) => [k, onNew[k]])), ranking: SHALLOW.map((n) => ({ name: n, first: { score: onFirst['crustal' + n].loeo, rank: r1['crustal' + n] }, fresh: { ...onNew['crustal' + n], rank: r2['crustal' + n] } })).sort((a, b) => a.fresh.rank - b.fresh.rank), spearman: rnd(1 - (6 * CK.reduce((a, k) => a + (r1[k] - r2[k]) ** 2, 0)) / (nC * (nC * nC - 1)), 2) },
+  deep: { n: SLN.length, events: nEv(SLN), models: slabNew, bias: Object.fromEntries(['india', 'alt', 'tested'].map((m) => [m, ratio(SLN, m)])) },
+  sensitivity, bySize, local,
+};
+
 // The peninsula has instruments for one earthquake only (Bhuj 2001), so its models cannot be ranked by held-out
 // earthquakes on instruments. Shown instead: the Bhuj residuals, and the held-out score on felt reports within 100 km.
 const penin = (r) => r.setting === 'stable', RI = 'Raghukanth & Iyengar 2007 (peninsular India)', ASK = 'Abrahamson et al. 2014 (active crust)';
@@ -169,15 +217,15 @@ for (let b = 0; b < 300; b++) { const rows = ids.flatMap((_, j) => byId.get(ids[
 const attenuation = { model: 'Abrahamson et al. 2014', value: crustal['Abrahamson 2014 + offset, attenuation'].coef[1][0], lo: rnd(quant(bs, 0.025), 4), hi: rnd(quant(bs, 0.975), 4) };
 
 // points for the figures
-const points = kept.filter((r) => crust(r) || isSlab(r)).map((r) => ({ s: r.setting[0], d: isSlab(r) ? rnd(r.rhypo, 0) : rnd(Math.max(r.rjb, 1), 0), m: r.mag, i: rnd(r.rock - r.p.india, 2), t: rnd(r.rock - r.p.tested, 2) }));
+const points = kept.filter((r) => crust(r) || isSlab(r)).map((r) => ({ s: r.setting[0], d: isSlab(r) ? rnd(r.rhypo, 0) : rnd(Math.max(r.rjb, 1), 0), n: r.set === 'new' ? 1 : 0, m: r.mag, i: rnd(r.rock - r.p.india, 2), t: rnd(r.rock - r.p.tested, 2) }));
 // earthquakes for the map: latitude, longitude, magnitude, instrumental records, felt reports
 const seen = new Map(), note = (id, e, k) => { const q = seen.get(id) || [rnd(e.lat, 2), rnd(e.lon, 2), e.mag, 0, 0]; q[k]++; seen.set(id, q); };
-for (const r of kept) note(r.ev, SM.events[r.ev], 3); for (const r of obs) note(r.ev, MS.events[r.ev], 4);
-const years = Object.values(SM.events).map((e) => new Date(e.time).getUTCFullYear());
+for (const r of kept) note(r.ev, EV[r.ev], 3); for (const r of obs) note(r.ev, MS.events[r.ev], 4);
+const years = recs.map((r) => +r.time.slice(0, 4)), count = (f) => { const a = recs.filter(f), k = a.filter((r) => r.keep); return { records: a.length, events: nEv(a), used: k.length, usedEvents: nEv(k), dead: dead.filter(f).length }; };
 const out = {
   about: 'Residuals are ln(recorded PGA on rock) minus ln(predicted); negative = the model predicts too much shaking. Intervals resample whole earthquakes.',
-  data: { records: SM.records.length, events: Object.keys(SM.events).length, dead: dead.map((r) => r.sta), screenedOut: recs.length - kept.length, used: kept.length, usedEvents: nEv(kept), span: [Math.min(...years), Math.max(...years)], intensities: obs.length, intensityEvents: nEv(obs), threshold: THR },
-  models: MODELS, sets, headline, centralEvents, bins, mixed, llh, candidates, weights, attenuation, intensity, points, events: [...seen.values()],
+  data: { records: recs.length + dead.filter((r) => clean(r) && noKtm(r)).length, events: nEv(recs), dead: dead.filter((r) => clean(r) && noKtm(r)).map((r) => r.sta), first: count(of('first')), fresh: count(of('new')), doubtful: NEW.nDoubtful, kathmandu: { records: ktm.length, events: nEv(ktm) }, screenedOut: recs.length - kept.length, used: kept.length, usedEvents: nEv(kept), span: [Math.min(...years), Math.max(...years)], intensities: obs.length, intensityEvents: nEv(obs), threshold: THR },
+  models: MODELS, sets, headline, centralEvents, bins, mixed, llh, candidates, second, weights, attenuation, intensity, points, events: [...seen.values()],
 };
 writeJson('data/gmpe_test.json', out);
 const f = (s) => (s ? `${s.mean} [${s.lo}, ${s.hi}]` : 'reference');
@@ -193,3 +241,10 @@ for (const g of ['crustal', 'slab']) {
   for (const q of c.list) console.log('  ', q.name.padEnd(42), 'loeo', q.loeo, f(q.minusTested), '| per event', q.perEvent, '| range', q.range, '| own soil', q.ownSoil, '| near', f(q.near), '| felt', q.felt.score, q.felt.perEvent, f(q.felt.minusTested), 'bias', f(q.felt.bias));
 }
 { const c = candidates.stable; console.log('stable candidates: Bhuj', c.n, 'felt', c.nFelt, c.eventsFelt, 'far', c.nFar); for (const q of c.list) console.log('  ', q.name.padEnd(52), 'Bhuj', q.bhuj, 'rms', q.rms, '| felt', q.felt.score, q.felt.perEvent, f(q.felt.minusRI), 'bias', f(q.felt.bias), 'far', f(q.felt.far)); }
+{ const pct = (c) => `${(100 * Math.exp(c.mean)).toFixed(0)}% [${(100 * Math.exp(c.lo)).toFixed(0)}, ${(100 * Math.exp(c.hi)).toFixed(0)}]`; console.log('SECOND TEST, primary question:', second.primary);
+  for (const [k, g] of Object.entries(second.groups)) console.log('  recorded / predicted', k.padEnd(10), String(g.n).padStart(3), g.events, MAIN.map((m) => `${m} ${pct(g.models[m])}, ${g.below[m]} below`).join(' | '));
+  console.log('  scores on the new set', second.scores.n, second.scores.events, MAIN.map((m) => `${m} ${second.scores.models[m].score} ${f(second.scores.models[m].minusRef)}`).join(' | '), '| rank correlation', second.scores.spearman);
+  for (const q of second.scores.ranking) console.log('   ', String(q.fresh.rank).padStart(2), String(q.first.rank).padStart(2), q.name.padEnd(42), q.fresh.score, q.first.score, f(q.fresh.minusRef));
+  console.log('  deep', second.deep.n, second.deep.events, JSON.stringify(second.deep.bias), Object.entries(second.deep.models).map(([k, q]) => `${k} ${q.score}`).join(' | '));
+  for (const [k, q] of Object.entries(bySize)) for (const [s, g] of Object.entries(q)) console.log('  ', k, s.padEnd(6), g.n, g.events, MAIN.map((m) => `${m} ${pct(g.models[m])}`).join(' | ')); console.log('  local correction', local.coef);
+  for (const q of sensitivity) console.log('  ', q.label.padEnd(52), 'new', q.fresh.n, q.fresh.events, pct(q.fresh.india), pct(q.fresh.tested), '| both', q.both.n, q.both.events, pct(q.both.india), pct(q.both.tested), '| Sharma - ASK', f(q.sharmaMinusAsk)); }

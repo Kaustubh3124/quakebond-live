@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { start } from './server.mjs';
 
 let S; test.before(async () => { S = await start(); }); test.after(() => S?.stop());
-const FIGURES = { paper: 8, supplement: 4, guide: 6, journey: 0 }, DESKTOP = { width: 1280, height: 900 }, PHONE = { width: 390, height: 844 };
+const FIGURES = { paper: 8, supplement: 4, guide: 7, journey: 0 }, DESKTOP = { width: 1280, height: 900 }, PHONE = { width: 390, height: 844 };
 const drawn = (p) => p.waitForFunction(() => [...document.querySelectorAll('figure[data-fig]')].every((f) => f.querySelector('.plot svg[role=img]')), null, { timeout: 30000 });
 
 for (const [name, n] of Object.entries(FIGURES)) test(`${name}: complete on a desktop and on a phone`, async () => {

@@ -53,6 +53,24 @@ def km(la1, lo1, la2, lo2):
     return 2 * 6371 * math.asin(min(1, math.sqrt(h)))
 
 
+# ---------------------------------------------------------------- magnitude and distance, as in js/hazard.js
+def mw(m, kind):
+    """Moment magnitude from a USGS magnitude: own fit for mb, Scordilis (2006) for Ms."""
+    k = (kind or "").lower()[:2]
+    return round(1.024 * m + 0.052 if k == "mb" else (0.67 * m + 2.07 if m <= 6.1 else 0.99 * m + 0.08) if k == "ms" else m, 2)
+
+
+half_width = lambda m: 10 ** (-1.01 + 0.32 * m) * math.sqrt(0.5) / 2
+
+
+def rupture_distances(repi, m, depth):
+    """Rjb and Rrup for a rupture of unknown strike (Wells & Coppersmith 1994): mean over four strikes, 45 degree dip."""
+    hl, rjb = 10 ** (-2.44 + 0.59 * m) / 2, 0.0
+    for t in (0, 45, 90, 135):
+        rjb += math.hypot(max(0, abs(repi * math.cos(math.radians(t))) - hl), max(0, abs(repi * math.sin(math.radians(t))) - half_width(m))) / 4
+    return rjb, math.hypot(rjb, max(0, depth - half_width(m)))
+
+
 # ---------------------------------------------------------------- the flat-file
 def read_flatfile():
     from openpyxl import load_workbook
@@ -211,9 +229,8 @@ def main():
             drop["already in the first set"].append(r["id"])
             continue
         q = dict(ev=r["ev"], sta=f"{ {'PESMOS': 'PESMOS', 'NCS': 'NCS', 'Gorkha': 'KTM'}[r['net']]}.{r['code']}", slat=round(r["slat"], 4), slon=round(r["slon"], 4), repi=round(repi, 1), rhypo=round(math.hypot(repi, meta["depth"]), 1))
-        if fault:
-            rjb, rrup = fault_distances(fault, r["slat"], r["slon"])
-            q.update(rjb=round(rjb, 1), rrup=round(rrup, 1))
+        rjb, rrup = fault_distances(fault, r["slat"], r["slon"]) if fault else rupture_distances(repi, mw(meta["mag"], meta["magType"]), meta["depth"])
+        q.update(rjb=round(rjb, 1), rrup=round(rrup, 1))
         # `pga` is the peak that the network reports for one horizontal component, `filtered` the geometric mean of both
         # components that the authors computed after filtering
         q.update(pga=float(f"{r['given']:.4g}"), filtered=float(f"{r['gm']:.4g}"), name=r["name"], cls=r["cls"], hc=r["hc"], own=dict(repi=round(r["repi"], 1), depth=r["depth"], mag=r["mag"]), id=r["id"])

@@ -17,6 +17,6 @@ for (const [key, region] of [['bssa14', 'global'], ['bssa14_china_turkey', 'ct']
 }
 ok('bchydro_slab', 1e-3, (r, im) => [G.slab(r.mag, r.rhypo, r.hypo_depth, { vs30: r.vs30, im }), G.SLAB_SIGMA.sigma]);
 for (const q of ['wc', 'south', 'koyna']) ok(`ri07_${q}`, 1e-2, (r, im) => [G.peninsula(r.mag, r.rhypo, q, im), im ? null : G.peninsulaSigma(q)]);
-ok('aa13', 4e-2, (r, im) => [G.atkinsonAdams(r.mag, r.repi, { im }), G.atkinsonAdamsSigma(im)]);
+ok('aa13', 1.5e-2, (r, im) => [G.atkinsonAdams(r.mag, r.repi, { im }), G.atkinsonAdamsSigma(im)]);
 ok('somerville09', 2e-3, (r, im) => [G.somerville(r.mag, r.rjb, { im }), G.somervilleSigma(im)]);
 ok('sharma09', 1e-3, (r) => [G.sharma(r.mag, r.rjb, G.mechOf(r.rake)), G.SHARMA09.sigma * Math.LN10]);

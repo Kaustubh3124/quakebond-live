@@ -11,7 +11,7 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 | # | Choice | Why | With another choice | Author checked? |
 |---|---|---|---|---|
 | 1 | USGS ComCat, 5–40°N, 60–100°E | Open, updated live, magnitudes of one agency | Other catalogues add old earthquakes; adding 1819, 1833 and 1897 changes the hazard by at most 5% (S3) | ☐ |
-| 2 | mb converted with a line fitted to 722 regional earthquakes; Ms with Scordilis (2006) | mb and moment magnitude differ; the fit is regional and orthogonal | 111–113 bp with the relation of Scordilis or with fewer regional pairs (S4) | ☐ |
+| 2 | mb converted with a line fitted to 722 regional earthquakes; Ms with Scordilis (2006) | mb and moment magnitude differ; the fit is regional and orthogonal. Most of its moment magnitudes come from the ISC-GEM catalogue, which converts some of them itself (S1) | 111 bp with the relation of Scordilis, 107 bp with the 93 pairs whose moment magnitude was measured (S4) | ☐ |
 | 3 | Aftershocks removed with the windows of Gardner and Knopoff (1974) | Standard, simple, easy to repeat | 109–114 bp with windows that remove fewer (Uhrhammer) or more (Grünthal) earthquakes (S4) | ☐ |
 | 4 | Rates fitted from M 5.5, not from M 5 | A line from M 5 gives only 0.33 earthquakes of M ≥ 7 a year; 0.57 were seen | b would be 1.05 instead of 0.90 (S3) | ☐ |
 | 5 | Counting periods: M 5.5 from 1975, 6.0 from 1950, 6.5 from 1925, 7.0 from 1900 | Older small earthquakes are missing from the lists | 107–110 bp from the earthquakes since 1975 or 1990 only; Delhi falls from 31 to 9–10 bp (S4) | ☐ |
@@ -34,14 +34,26 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 
 | # | Choice | Why | With another choice | Author checked? |
 |---|---|---|---|---|
-| 15 | Models are compared by how well they predict earthquakes left out of the estimate (Scherbaum et al. 2009) | Rewards the right average and an honest scatter | Other scoring rules keep the same two models on top (S2) | ☐ |
-| 16 | Shallow earthquakes: Abrahamson, Silva and Kamai (2014) | Ties for first of 13 models on instruments; best for M 5–7 within 100 km | Chiou and Youngs (2014) is equally good overall (S2) | ☐ |
-| 17 | Deep earthquakes: Parker et al. (2022) | First of 9 models on instruments | Atkinson and Boore (2003) is within the uncertainty; felt reports prefer Abrahamson et al. (2016) (S2) | ☐ |
+| 15 | Models are compared by how well they predict earthquakes left out of the estimate (Scherbaum et al. 2009) | Rewards the right average and an honest scatter | The winner depends on the rule: Kanno et al. (2006) comes first when every earthquake counts once or only near records count (S2) | ☐ |
+| 16 | Shallow earthquakes: Abrahamson, Silva and Kamai (2014) | First of 13 models on both sets of records together, though only eighth on the new set alone | Chiou and Youngs (2014), Boore et al. (2014) and Kanno et al. (2006) are within the uncertainty (S2). With any of the other twelve models as the truth, a bond set with this one for 2% a year pays in 1.5–2.6% (S4) | ☐ |
+| 17 | Deep earthquakes: Parker et al. (2022) | First of 9 models on instruments | Atkinson and Boore (2003) is within the uncertainty; felt reports and the nine new records prefer Abrahamson et al. (2016) (S2) | ☐ |
 | 18 | Peninsula: Atkinson and Adams (2013), made for eastern Canada | Second of 15 models on felt reports, and right on average for Bhuj 2001. The first fails for Bhuj | Rests on one instrumented earthquake (S2) | ☐ |
-| 19 | No local correction of the models | No correction predicts new earthquakes better than the unchanged model | Version 1 used one, and it was wrong close to the source | ☐ |
-| 20 | Station records of the Indian accelerographs are used only where the expected shaking is at least 0.005 g | These instruments start only when shaken, so weak shaking is missing from the data | 18 records are left out (S1) | ☐ |
+| 19 | No local correction of the models | No correction predicts new earthquakes better than the unchanged model by more than chance | Version 1 used one, and it was wrong close to the source | ☐ |
+| 20 | Station records of the Indian accelerographs are used only where the expected shaking is at least 0.005 g | These instruments start only when shaken, so weak shaking is missing from the data | 119 records are left out, 111 of them from the new set (S1). Without this rule the main result is the same (S2) | ☐ |
 | 21 | Three complete sets of models in every study: best-tested, second, published Indian | Shows how much depends on this choice | 113, 83 and 141 bp | ☐ |
-| 22 | The formula of Sharma et al. (2009) is applied for reverse faulting everywhere | It is the mechanism of the great Himalayan earthquakes and the most common one among the recorded earthquakes | With half of its faulting term a bond set for 2% a year would pay in 1.4% of years instead of 1.0% (S4) | ☐ |
+| 22 | The formula of Sharma et al. (2009) is applied for reverse faulting everywhere | It is the mechanism of the great Himalayan earthquakes and the most common one among the recorded earthquakes whose faulting is known | With half of its faulting term a bond set for 2% a year would pay in 1.4% of years instead of 1.0% (S4) | ☐ |
+
+## Second set of records
+
+| # | Choice | Why | With another choice | Author checked? |
+|---|---|---|---|---|
+| 39 | New records from the flat-file of Sharma, Mannu and Bora (2025), networks PESMOS and NCS | Published and citable; these records played no part in the first test | The first set alone gives 38% and 77% for the two shallow models, the new set 12% and 43%, both together 21% and 57% (S2) | ☐ |
+| 40 | The rules were written and published before the comparison ([protocol](protocol-indian-records.md)) | Nobody can fit the rules to the answer | — | ☐ |
+| 41 | The oldest part of the flat-file (COSMOS, 1986–1999) left out | The first set holds these records already, and their computed peaks and coordinates appear to be wrong (S1) | — | ☐ |
+| 42 | Kathmandu valley kept apart | Eight stations in one deep basin are close to one observation | With it, 14% and 42% instead of 21% and 57% (S2) | ☐ |
+| 43 | The peak that the network reports, not the one computed by the authors | At 41 shared records it is closer to the USGS value, and it is the cautious choice for the claim under test | 19% and 51% with the computed peaks (S2) | ☐ |
+| 44 | Distances from a rupture of average size and unknown direction | Only one of the new earthquakes has a published fault plane | 25% and 63% with the distances, depths and magnitudes of the flat-file (S2) | ☐ |
+| 45 | Soil at each station from the USGS map where the station list has only a default value | All records are then treated alike | No change (S2) | ☐ |
 
 ## Bond and price
 
@@ -85,7 +97,9 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 |---|---|
 | Levels meant to be passed in 5% of years were passed 67 times instead of 113 | The model puts too many earthquakes of M 5.5–6.5 near quiet cities: within 400 km of the quietest third there was one in 25 city-years, and it expects 46. Spreading 1% of the rate evenly instead of 5% closes part of the gap (65 against 104). Do not use the model for such frequent payouts |
 | Earthquakes of M ≥ 7.5 have been more frequent since 1900 than the line says (31 against 19) | The rarest events may be underestimated |
-| Felt reports beyond 100 km are stronger than every model predicts | Unclear; people who feel nothing often do not report |
+| Instruments recorded about half of what the best-tested shallow model predicts for M 5.0–5.7. Felt reports do not show this | Unclear; converted magnitudes may explain a part (75% with measured ones only, all sizes together). If the records are right, a bond set for 2% a year pays in about 1.5% (S4) |
+| The order of the 13 shallow models does not repeat on the new records (rank correlation −0.05) | The records show which model to avoid, not which of the good ones is best |
+| Felt reports beyond 100 km are stronger than the best-tested models and most others predict | Unclear; people who feel nothing often do not report |
 
 ## Checks by the author
 

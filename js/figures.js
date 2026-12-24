@@ -49,7 +49,7 @@ function rowsChart(W, rows, panels, { rh: rowHeight = 28, label = '', flat = fal
   return { svg: wrap(W, H, s, label), height: H };
 }
 // Result files each figure needs (keys of FILES in tables.js).
-export const NEEDS = { map: ['gt', 'land'], resid: ['gt'], ranking: ['gt'], attenuation: [], delivered: ['gc'], hedge: ['bs'], tree: ['lt'], drivers: ['lt'], attach: ['tc'], retro: ['rs'], tornado: ['se'], paths: ['bt'] };
+export const NEEDS = { map: ['gt', 'land'], resid: ['gt'], second: ['gt'], ranking: ['gt'], attenuation: [], delivered: ['gc'], hedge: ['bs'], tree: ['lt'], drivers: ['lt'], attach: ['tc'], retro: ['rs'], tornado: ['se'], paths: ['bt'] };
 const lines = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 
 export const FIGS = {
@@ -80,6 +80,14 @@ export const FIGS = {
     const ph = top + h + 42, H = two ? ph : 2 * ph + 10;
     return { svg: wrap(W, H, panel('i', 'india', 50, 0) + (two ? panel('t', 'tested', 50 + w + 26, 0) : panel('t', 'tested', 50, ph + 10)), 'Recorded over predicted peak acceleration against distance for two model sets'), height: H,
       legend: `<div class="legend"><span>Vertical axis: recorded ÷ predicted peak acceleration (1 = right on average)</span><span><svg width="14" height="12" aria-hidden="true"><rect x="3" y="2" width="8" height="8" fill="var(--ink)"/></svg>Average of a distance band, with 95% range</span></div>` };
+  },
+  // Recorded shaking as a share of the predicted shaking, in the first and the new set of records and by size of the earthquake.
+  second({ gt }, W) {
+    const S = gt.second, K = [['tested', C.tested, false, 'Abrahamson et al. (2014)'], ['alt', C.alt, false, 'Boore et al. (2014), China/Turkey'], ['indiaMech', C.india, true, 'Sharma et al. (2009), with its faulting term'], ['india', C.india, false, 'Sharma et al. (2009)']];
+    const row = (label, g, o = {}) => ({ label: `${label}, ${g.n}/${g.events}`, g, ...o }), size = (k) => `M${num(S.bySize[k].both.mag[0], 1)}–${num(S.bySize[k].both.mag[1], 1)}`;
+    const rows = [row('First set', S.groups.first), row('New set', S.groups.fresh), row('Both sets', S.groups.both, { bold: true }), row(size('small'), S.bySize.small.both, { rule: true }), row(size('large'), S.bySize.large.both)];
+    const r = rowsChart(W, rows, [{ lo: 0.08, hi: 1.6, log: true, ticks: W < 480 ? [0.1, 0.2, 0.5, 1] : [0.1, 0.2, 0.3, 0.5, 0.7, 1, 1.5], fmt: (v) => pct(v), refs: [{ v: 1, solid: true, text: 'no bias' }], axis: 'recorded shaking as a share of predicted shaking', items: (q) => K.map(([m, c, hollow, n]) => { const s = q.g.models[m]; return { v: Math.exp(s.mean), lo: Math.exp(s.lo), hi: Math.min(1.6, Math.exp(s.hi)), c, hollow, t: `${n}, ${q.label.replace('/', ' records from ')} earthquakes: ${pct(Math.exp(s.mean))} [${pct(Math.exp(s.lo))}, ${pct(Math.exp(s.hi))}]` }; }) }], { rh: 44, label: 'Recorded over predicted peak acceleration in two sets of records' });
+    return { ...r, legend: legend([...K.map(([, c, hollow, name]) => ({ name, c, hollow })), { name: '95% range', c: C.grey, line: true }]) };
   },
   // Held-out score of every shallow model relative to Abrahamson et al. (2014).
   ranking({ gt }, W) {

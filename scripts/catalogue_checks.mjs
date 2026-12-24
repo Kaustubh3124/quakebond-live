@@ -3,11 +3,12 @@
 //   2. does the fitted line also predict the large earthquakes seen since 1900?
 //   3. are detection rates stable inside each completeness window?
 //   4. is one b-value enough for the whole region?
-//   5. which way of mapping past epicentres forecasts later earthquakes best, and gets their number near cities right?
+//   5. do the moment magnitudes of other agencies, in place of converted ones, change the rates?
+//   6. which way of mapping past epicentres forecasts later earthquakes best, and gets their number near cities right?
 // Output: data/catalogue_checks.json. Run: node scripts/catalogue_checks.mjs
 import * as H from '../js/hazard.js';
 import { Engine, BOOK } from '../js/engine.js';
-import { catalogue, writeJson, rnd } from './lib.mjs';
+import { catalogue, readJson, writeJson, rnd } from './lib.mjs';
 import { CITIES } from './cities.mjs';
 const ev = catalogue(), end = ev.at(-1).t, Y = (y) => Date.UTC(y, 0, 1), span = (y) => (end - Y(y)) / H.YEAR;
 const main = H.decluster(ev.filter((e) => H.usable(e))), fit = H.recurrence(main, end);
@@ -49,6 +50,14 @@ const local = BOOK.map((b) => { let r = 0; for (let y = 0; y < E.grid.ny; y++) f
 const all5 = ev.filter((e) => e.t >= Y(1975) && e.mag >= H.MC), ids = new Set(main.map((e) => e.id)), after = all5.filter((e) => !ids.has(e.id)), bOf = (x, m) => { const f = H.recurrence(x, end, { windows: [[m, 1975]] }); return { b: rnd(f.b), se: rnd(f.se) }; };
 const aftershocks = { n: after.length, from5: bOf(after, 5), from55: bOf(after, 5.5), share55: rnd(after.filter((e) => e.mag >= H.MMIN).length / after.length), impliedShare55: rnd(10 ** (-bOf(all5, 5).b * 0.5)) };
 
-const out = { events: ev.length, mainshocks: main.length, kinds, from: new Date(ev[0].t).toISOString().slice(0, 10), to: new Date(end).toISOString().slice(0, 10), windows: H.WINDOWS, fit: { b: rnd(fit.b), se: rnd(fit.se), n: rnd(fit.n, 0), rate: rnd(fit.rate, 2) }, scan, seen, stable, deepShare: rnd(E.grid.deepShare, 3), aftershocks, regional, maps, local, localTotal: { expected: rnd(local.reduce((a, x) => a + x.expectedM7, 0), 1), seen: local.reduce((a, x) => a + x.seenM7, 0) } };
+// How much do the converted magnitudes matter? First with the Mw of another agency wherever ComCat holds one, then with mb
+// converted by the line of the few earthquakes whose moment magnitude was measured. The fit reads the published value and its
+// type (m0, mt), so both have to change with `mag`.
+const MAGS = readJson('data/magnitudes.json'), refit = (events) => { const f = H.recurrence(H.decluster(events.filter((e) => H.usable(e))), end); return { b: rnd(f.b), se: rnd(f.se), rate: rnd(f.rate, 2), rateM7: rnd(H.rateAbove(f, 7), 3) }; };
+const swap = ev.map((e) => (MAGS.moment[e.id] && H.magKind(e.mt) !== 'mw' ? { ...e, mag: MAGS.moment[e.id], m0: MAGS.moment[e.id], mt: 'mw' } : e)), changed = swap.filter((e, i) => e !== ev[i]).length;
+const otherMagnitudes = { replaced: changed, meanChange: rnd(swap.reduce((a, e, i) => a + e.mag - ev[i].mag, 0) / changed), converted: ev.filter((e) => H.magKind(e.mt) !== 'mw').length, ...refit(swap) };
+const line = MAGS.fits.measured, own = { ...H.MB_MW }; Object.assign(H.MB_MW, { slope: line.slope, intercept: line.intercept }); const remade = refit(ev.map((e) => ({ ...e, mag: H.toMw(e.m0, e.mt) }))); Object.assign(H.MB_MW, own);
+const big = main.filter((e) => e.t >= Y(1975) && e.mag >= H.MMIN), measuredLine = { at55: rnd(line.slope * 5.5 + line.intercept, 2), n: line.n, ...remade, convertedShare: rnd(big.filter((e) => H.magKind(e.mt) === 'mb').length / big.length, 2) };
+const out = { otherMagnitudes, measuredLine, events: ev.length, mainshocks: main.length, kinds, from: new Date(ev[0].t).toISOString().slice(0, 10), to: new Date(end).toISOString().slice(0, 10), windows: H.WINDOWS, fit: { b: rnd(fit.b), se: rnd(fit.se), n: rnd(fit.n, 0), rate: rnd(fit.rate, 2) }, scan, seen, stable, deepShare: rnd(E.grid.deepShare, 3), aftershocks, regional, maps, local, localTotal: { expected: rnd(local.reduce((a, x) => a + x.expectedM7, 0), 1), seen: local.reduce((a, x) => a + x.seenM7, 0) } };
 writeJson('data/catalogue_checks.json', out);
-console.log(out.fit, kinds); console.table(scan.map(({ windows, ...s }) => s)); console.table(seen); for (const s of stable) console.log('M>=' + s.m, s.rates.map((r) => `${r.from}-${r.to}: ${r.rate}±${r.se}`).join('  ')); console.table(maps.map((m) => ({ ...m, near100: m.near100.join('/'), near200: m.near200.join('/') }))); console.table(parts); console.log(regional.statistic, regional.critical5); console.table(local); console.log(out.localTotal);
+console.log(out.fit, kinds, otherMagnitudes, measuredLine); console.table(scan.map(({ windows, ...s }) => s)); console.table(seen); for (const s of stable) console.log('M>=' + s.m, s.rates.map((r) => `${r.from}-${r.to}: ${r.rate}±${r.se}`).join('  ')); console.table(maps.map((m) => ({ ...m, near100: m.near100.join('/'), near200: m.near200.join('/') }))); console.table(parts); console.log(regional.statistic, regional.critical5); console.table(local); console.log(out.localTotal);

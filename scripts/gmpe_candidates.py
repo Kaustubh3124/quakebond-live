@@ -1,6 +1,7 @@
-"""Median PGA from published ground-motion models at every record in data/strong_motion.json (on 760 m/s rock, and with
-each model's own soil term) and at every felt report in data/macroseismic.json, computed with the reference code of the
-OpenQuake engine. scripts/gmpe_test.mjs scores these predictions against the observations.
+"""Median PGA from published ground-motion models at every record in data/strong_motion.json and then every record in
+data/indian_records.json (on 760 m/s rock, and with each model's own soil term), and at every felt report in
+data/macroseismic.json, computed with the reference code of the OpenQuake engine. scripts/gmpe_test.mjs scores these
+predictions against the observations.
 Needs `pip install openquake.engine` (not needed by the site itself). Run: python3 scripts/gmpe_candidates.py
 """
 import json, os
@@ -10,6 +11,7 @@ if not hasattr(np, "RankWarning"):
 from importlib.metadata import version
 from openquake.hazardlib.gsim import get_available_gsims
 from openquake.hazardlib.imt import PGA
+from indian_records import mw
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 # Class in OpenQuake -> name used in the paper, for each tectonic setting (stable crust: all on 760 m/s rock). NathEtAl2012
@@ -19,7 +21,7 @@ CRUSTAL, SLAB, STABLE = (json.load(open(os.path.join(ROOT, "gmpe_models.json")))
 def contexts(rec, ev, vs30):
     """OpenQuake context for each record, on ground with the given Vs30."""
     n, col = len(rec), lambda f: np.array([f(r, ev[r["ev"]]) for r in rec], float)
-    mag, depth = col(lambda r, e: e["mag"]), col(lambda r, e: e["depth"])
+    mag, depth = col(lambda r, e: mw(e["mag"], e["magType"])), col(lambda r, e: e["depth"])
     rake = col(lambda r, e: 90.0 if e.get("rake") is None else e["rake"])
     # unknown fault geometry: Wells & Coppersmith (1994) width, 45 degree dip (vertical for strike-slip), site off the hanging wall
     ss = (np.abs(rake) <= 30) | (np.abs(rake) >= 150)
@@ -47,16 +49,22 @@ def predict(cls, ctx, slab):
     if cls == "NathEtAl2012":
         deep, a, b = c["hypo_depth"] >= 25, predict(cls + "Upper", ctx, slab), predict(cls + "Lower", ctx, slab)
         return np.where(deep, b[0], a[0]), np.where(deep, b[1], a[1])
-    mean, sig, tau, phi = (np.zeros((1, len(c))) for _ in range(4))
-    G[cls]().compute(c, [PGA()], mean, sig, tau, phi)
-    assert np.isfinite(mean).all(), cls
-    return mean[0], sig[0]
+    out, gsim = np.zeros((2, len(c))), G[cls]()
+    for m in np.unique(c["mag"]):  # one magnitude at a time, as the engine does: some models interpolate within the batch
+        ix = np.flatnonzero(c["mag"] == m)
+        mean, sig, tau, phi = (np.zeros((1, len(ix))) for _ in range(4))
+        gsim.compute(c[ix], [PGA()], mean, sig, tau, phi)
+        out[:, ix] = mean[0], sig[0]
+    assert np.isfinite(out).all(), cls
+    return out[0], out[1]
 
 def main():
     src = "openquake.engine " + version("openquake.engine")
-    d = json.load(open(os.path.join(ROOT, "strong_motion.json")))
-    vs = np.array([r["vs30"] or 760 for r in d["records"]], float)
-    rock, site, out = contexts(d["records"], d["events"], np.full(len(vs), 760.0)), contexts(d["records"], d["events"], vs), {}
+    first, new = (json.load(open(os.path.join(ROOT, f + ".json"))) for f in ("strong_motion", "indian_records"))
+    rec, ev, grid = first["records"] + new["records"], first["events"] | new["events"], json.load(open(os.path.join(ROOT, "station_vs30.json")))["vs30"]
+    # Vs30 of the station list, or of the grid where the list has only the default of 760 m/s (or nothing)
+    vs = np.array([r["vs30"] if r.get("vs30") not in (None, 760) else grid.get(f"{r['slat']:.4f},{r['slon']:.4f}", 760) for r in rec], float)
+    rock, site, out = contexts(rec, ev, np.full(len(vs), 760.0)), contexts(rec, ev, vs), {}
     for group, models in (("crustal", CRUSTAL), ("slab", SLAB)):
         out[group] = {}
         for cls, name in models.items():
@@ -67,7 +75,7 @@ def main():
     # rock predictions at the places where shaking was felt (M >= 5)
     f, felt = json.load(open(os.path.join(ROOT, "macroseismic.json"))), {}
     for group, models, deep in (("crustal", CRUSTAL, False), ("slab", SLAB, True), ("stable", STABLE, False)):
-        ix = [i for i, r in enumerate(f["records"]) if f["events"][r["ev"]]["mag"] >= 5 and (f["events"][r["ev"]]["depth"] > 50) == deep]
+        ix = [i for i, r in enumerate(f["records"]) if mw(f["events"][r["ev"]]["mag"], f["events"][r["ev"]]["magType"]) >= 5 and (f["events"][r["ev"]]["depth"] > 50) == deep]
         ctx = contexts([f["records"][i] for i in ix], f["events"], np.full(len(ix), 760.0))
         felt[group] = dict(index=ix, ln={name: [round(float(x), 2) for x in predict(cls, ctx, deep)[0]] for cls, name in models.items()})
     json.dump(dict(source=src, **felt), open(os.path.join(ROOT, "gmpe_candidates_felt.json"), "w"), separators=(",", ":"))
