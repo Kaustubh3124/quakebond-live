@@ -6,7 +6,7 @@
 <ul>
 <li>A parametric earthquake bond pays money when the shaking at a city passes an agreed level. Nobody has to inspect the damage, so it can pay within weeks.</li>
 <li>That level is set with a formula that predicts shaking. We tested <<gt.candidates.crustal.list.length - 1 + gt.candidates.slab.list.length + gt.candidates.stable.list.length>> published models against <<gt.data.used>> instrument records and <<big(gt.data.intensities)>> felt reports from India and its neighbours. Some fit far better than others.</li>
-<li>The choice matters. A bond on recorded shaking that is set with the published Indian models to pay in 2% of years would really pay in about <<pct(gc.summary.india.pReal, 0)>>.</li>
+<li>The choice matters. A bond on recorded shaking that is set with the published Indian models to pay in 2% of years would really pay in <<pct(gc.summary.india.pReal, 1)>>, or <<pct(gc.mixedFaulting.pReal, 1)>> if the design allows for mixed faulting.</li>
 <li>Instruments in the city matter more than clever statistics. A payout worked out from magnitude and location alone cannot remove more than about <<pct(bs.cases.base.avg.best_src.he)>> of the ups and downs of a city’s losses. Four stations raise this to about <<pct(bs.cases.base.avg.station.he)>>–<<pct(bs.cases.base.avg.best_all.he)>>.</li>
 <li>Strengthening ordinary concrete homes saves too little damage to pay for itself in most cities.</li>
 </ul></div>
@@ -71,7 +71,7 @@
 <p>What came out:</p>
 <ul>
 <li>Two worldwide models, Chiou and Youngs (2014) and Abrahamson and others (2014), fit shallow earthquakes best. We use the second, which does better near the source and on felt reports.</li>
-<li>Sharma and others (2009) come last. For M5–7 within 100 km, records average <<pct(Math.exp(gt.sets.range.models.india.mean))>> of what the model predicts (<<pct(Math.exp(gt.headline.wellRecorded.india.mean))>> if only earthquakes with at least four records count). This does not mean that Indian models are bad: the Shillong model of Nath and others (2012) is fourth of <<gt.candidates.crustal.list.length - 1>>.</li>
+<li>Sharma and others (2009) come last. For M5–7 within 100 km, records average <<pct(Math.exp(gt.sets.range.models.india.mean))>> of what the model predicts (<<pct(Math.exp(gt.headline.bySize.small.india.mean))>> below M5.7 and <<pct(Math.exp(gt.headline.bySize.large.india.mean))>> from M<<num(gt.headline.bySize.large.from, 1)>> up). This does not mean that Indian models are bad: the Shillong model of Nath and others (2012) is fourth of <<gt.candidates.crustal.list.length - 1>>.</li>
 <li>The error is not in one direction. For the deep Manipur earthquake the same model gives <em>less</em> than the others. People in Imphal reported an intensity of <<num(ex.quake.felt.reported, 1)>>. On that ground the three model sets predict <<num(ex.quake.felt.predicted.india, 1)>> (published Indian), <<num(ex.quake.felt.predicted.alt, 1)>> (second set) and <<num(ex.quake.felt.predicted.tested, 1)>> (best-tested). That is one spot with <<ex.quake.felt.responses>> replies and proves nothing alone, which is why the test uses thousands.</li>
 </ul>
 <figure data-fig="resid" id="fig-resid"><figcaption class="cap">Recorded ÷ predicted shaking against distance, shallow earthquakes. A good model puts the black averages on the line at 1.</figcaption></figure>

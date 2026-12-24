@@ -41,42 +41,43 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 | 19 | No local correction of the models | No correction predicts new earthquakes better than the unchanged model | Version 1 used one, and it was wrong close to the source | ☐ |
 | 20 | Station records of the Indian accelerographs are used only where the expected shaking is at least 0.005 g | These instruments start only when shaken, so weak shaking is missing from the data | 18 records are left out (S1) | ☐ |
 | 21 | Three complete sets of models in every study: best-tested, second, published Indian | Shows how much depends on this choice | 113, 83 and 141 bp | ☐ |
+| 22 | The formula of Sharma et al. (2009) is applied for reverse faulting everywhere | It is the mechanism of the great Himalayan earthquakes and the most common one among the recorded earthquakes | With half of its faulting term a bond set for 2% a year would pay in 1.4% of years instead of 1.0% (S4) | ☐ |
 
 ## Bond and price
 
 | # | Choice | Why | With another choice | Author checked? |
 |---|---|---|---|---|
-| 22 | Index: peak ground acceleration on rock at the city centre, computed from the first published source data | Simple, and the same for every city | Indices from instruments and shaking maps are compared in S5 | ☐ |
-| 23 | Attachment at 2% a year, exhaustion at 0.5% | Frequent enough to matter for a sponsor, rare enough for a bond; a judgement | A rarer layer is tested in S5 | ☐ |
-| 24 | No trigger below 0.05 g | The damage curves of the buildings start there | 80–143 bp for 0.07 or 0.03 g. It decides the terms of seven of the nine bonds (S4) | ☐ |
-| 25 | Spread = 3 × expected loss | Average of new catastrophe bonds in 2025, as reported by Artemis | Scales every price; no effect on the results about triggers | ☐ |
-| 26 | The first published index is uncertain by 25% | Magnitudes and locations are revised in the first days; a judgement | 111–115 bp (S4) | ☐ |
+| 23 | Index: peak ground acceleration on rock at the city centre, computed from the first published source data | Simple, and the same for every city | Indices from instruments and shaking maps are compared in S5 | ☐ |
+| 24 | Attachment at 2% a year, exhaustion at 0.5% | Frequent enough to matter for a sponsor, rare enough for a bond; a judgement | A rarer layer is tested in S5 | ☐ |
+| 25 | No trigger below 0.05 g | The damage curves of the buildings start there | 80–143 bp for 0.07 or 0.03 g. It decides the terms of seven of the nine bonds (S4) | ☐ |
+| 26 | Spread = 3 × expected loss | Average of new catastrophe bonds in 2025, as reported by Artemis | Scales every price; no effect on the results about triggers | ☐ |
+| 27 | The first published index is uncertain by 25% | Magnitudes and locations are revised in the first days; a judgement | 111–115 bp (S4) | ☐ |
 
 ## Aftershocks
 
 | # | Choice | Why | With another choice | Author checked? |
 |---|---|---|---|---|
-| 27 | ETAS model fitted to 1975–2015 and tested on 2016–2026 | Tested on years it had not seen; passes the number test, the generic model does not | The generic Reasenberg–Jones values can be chosen in the app (S6) | ☐ |
-| 28 | Aftershock sizes follow the same b-value as other earthquakes | Simple | 17.5% of aftershocks reach M 5.5, the price assumes 23.1%: prices fall slightly too much after an earthquake (S6) | ☐ |
+| 28 | ETAS model fitted to 1975–2015 and tested on 2016–2026 | Tested on years it had not seen; passes the number test, the generic model does not | The generic Reasenberg–Jones values can be chosen in the app (S6) | ☐ |
+| 29 | Aftershock sizes follow the same b-value as other earthquakes | Simple | 17.5% of aftershocks reach M 5.5, the price assumes 23.1%: prices fall slightly too much after an earthquake (S6) | ☐ |
 
 ## Losses and triggers
 
 | # | Choice | Why | With another choice | Author checked? |
 |---|---|---|---|---|
-| 29 | Building mix and damage curves of the Global Earthquake Model | Published and open; version 1 had curves without a source | Twelve classes cover 64% of the value of Indian homes | ☐ |
-| 30 | 150 homes within 10 km, 30% on rock, 45% on stiff and 25% on soft soil | Assumed; no survey was available | Real portfolios differ from city to city | ☐ |
-| 31 | Triggers are designed on one simulated history of 20,000 years and scored on another | Nobody should mark their own exam | — | ☐ |
-| 32 | Two experiments with a wrong model: in the trigger only, and in the trigger and the loss layer | They answer different questions, and version 1 mixed them up | A computed index removes 20% in the first, and adds risk in the second (S5) | ☐ |
-| 33 | Settings of the machine-learning triggers chosen once, on data the study does not use | Avoids tuning towards the answer | — | ☐ |
-| 34 | The limit of triggers without recordings is estimated by a flexible learned payout | Shows what no circle or computed index can beat | — | ☐ |
+| 30 | Building mix and damage curves of the Global Earthquake Model | Published and open; version 1 had curves without a source | Twelve classes cover 64% of the value of Indian homes | ☐ |
+| 31 | 150 homes within 10 km, 30% on rock, 45% on stiff and 25% on soft soil | Assumed; no survey was available | Real portfolios differ from city to city | ☐ |
+| 32 | Triggers are designed on one simulated history of 20,000 years and scored on another | Nobody should mark their own exam | — | ☐ |
+| 33 | Two experiments with a wrong model: in the trigger only, and in the trigger and the loss layer | They answer different questions, and version 1 mixed them up | A computed index removes 20% in the first, and adds risk in the second (S5) | ☐ |
+| 34 | Settings of the machine-learning triggers chosen once, on data the study does not use | Avoids tuning towards the answer | — | ☐ |
+| 35 | The limit of triggers without recordings is estimated by a flexible learned payout | Shows what no circle or computed index can beat | — | ☐ |
 
 ## Strengthening buildings
 
 | # | Choice | Why | With another choice | Author checked? |
 |---|---|---|---|---|
-| 35 | 50 years, 8% interest | Usual for public projects; a judgement | 4% and 12% are in S7 | ☐ |
-| 36 | US$420,000 for a life saved, 65% of residents at home | Scaled from Viscusi and Masterman (2017); the share at home is assumed | Results are given with and without lives (S7) | ☐ |
-| 37 | Strengthened homes behave like new homes of a higher code level | The only published curves of that kind for the same building type | Real retrofits may do less | ☐ |
+| 36 | 50 years, 8% interest | Usual for public projects; a judgement | 4% and 12% are in S7 | ☐ |
+| 37 | US$420,000 for a life saved, 65% of residents at home | Scaled from Viscusi and Masterman (2017); the share at home is assumed | Results are given with and without lives (S7) | ☐ |
+| 38 | Strengthened homes behave like new homes of a higher code level | The only published curves of that kind for the same building type | Real retrofits may do less | ☐ |
 
 ## Tests that failed or are unclear
 

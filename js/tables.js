@@ -123,6 +123,10 @@ export const TABLES = {
     title: 'What a bond promised at 2% a year delivers if the best-tested models are right', align: 'lrrrrrr', head: ['City', 'Level, best-tested (g)', 'Level, Indian (g)', 'Real chance a year', 'Level, second set (g)', 'Real chance a year', 'Price paid / expected loss, Indian'],
     rows: gc.rows.map((r) => { const q = r.recorded; return [CITY(r.city), num(q.tested.A, 3), num(q.india.A, 3), `**${pct(q.india.pReal, 2)}**`, num(q.alt.A, 3), pct(q.alt.pReal, 2), num(q.india.multiple, 1) + '×']; }),
     note: 'Trigger on recorded shaking at the city centre, on rock, without the 0.05 g floor, set to attach with a 2% chance a year according to each model set. Three times the expected loss is the intended price.' }),
+  bands: ({ gc }) => ({
+    title: 'Which earthquakes reach a trigger set for 2% a year', align: 'lrrrrrrrr', head: ['City', 'Best-tested: M5.5–6', '6–6.5', '6.5–7', '≥ 7', 'Indian: M5.5–6', '6–6.5', '6.5–7', '≥ 7'],
+    rows: [...gc.rows.map((r) => [CITY(r.city), ...['tested', 'india'].flatMap((k) => r.bands[k].map((v) => pct(v)))]), ['**Average**', ...['tested', 'india'].flatMap((k) => gc.bands[k].map((v) => `**${pct(v)}**`))]],
+    note: 'Share of the yearly rate at which recorded shaking passes the 2% level, by magnitude of the earthquake. Each level is set and evaluated with the same model set.' }),
   drivers: ({ lt }) => { const mod = Object.fromEntries(lt.modelled.variance.map((v) => [v.name, v])), rec = Object.fromEntries(lt.recorded.variance.map((v) => [v.name, v])); return {
     title: 'What drives the uncertainty?', align: 'llrr', head: ['Assumption', 'Options (weights)', 'Modelled index: share of spread variance', 'Recorded index: share of attachment variance'],
     rows: [...new Set([...Object.keys(mod), ...Object.keys(rec)])].map((n) => [n, (mod[n] || rec[n]).options.map((o) => `${o.label} (${num(o.w)})`).join(', '), mod[n] ? pct(mod[n].share) : 'not varied', rec[n] ? pct(rec[n].share) : 'not varied', Math.max(mod[n]?.share ?? 0, rec[n]?.share ?? 0)]).sort((a, b) => b[4] - a[4]).map((r) => r.slice(0, 4)),

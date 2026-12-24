@@ -191,6 +191,8 @@ Table~\ref{tab:crustal} ranks the models for shallow crust and Table~\ref{tab:ra
 
 The central result holds without the records that ShakeMap flags: for $M$5--7 within 100 km, the mean residual of the published Indian model is then $-$0.97 and that of the best-tested model $-$0.26 (54 records). Leaving out any one earthquake keeps the first between $-$1.07 and $-$0.88 and the second between $-$0.32 and $-$0.18. Table~\ref{tab:central} lists the earthquakes. The published Indian model predicts too much shaking on average in every one of them, the best-tested model in 10. Six earthquakes have a single record, and five of these records come from only two stations, one in Kathmandu and one in western Myanmar, so they may say as much about the stations as about the model. Without the earthquakes that have three records or fewer, records average 49\% of the Indian predictions instead of 39\%, and 87\% of the best-tested ones instead of 78\%. The ranking of the sets stays, and the size of the gap is uncertain by about this much.
 
+The gap depends on magnitude. For the 8 earthquakes of $M$5--5.6, records average 21\% [9\%, 29\%] of the Indian predictions, 61\% of those of the second set and 74\% of those of the best-tested set. For the 5 earthquakes of $M$5.9--6.8 the shares are 59\% [51\%, 71\%], 101\% and 81\%. With its term for the style of faulting the Indian model reaches 78\% [51\%, 140\%] for the larger earthquakes, which is compatible with no error, and 24\% for the smaller ones. Its predictions grow by a factor of only 1.27 for each unit of magnitude.
+
 Table~\ref{tab:bins} splits the residuals by distance, magnitude and depth. The model of \citet{sharma2009} has no term for anelastic attenuation, the loss of energy with distance that adds to geometric spreading, and is far too high beyond 100 km. This is outside the range its authors recommend. The paper therefore judges it on $M$5--7 within 100 km. Figure~\ref{fig:atten} shows the shallow-crust models of the three sets side by side.
 
 \begin{table}[htbp]\centering
@@ -627,7 +629,9 @@ V(t) = (1-w)\left[\sum_{t_k > t} \frac{c}{4}\,100\,e^{-r(t_k-t)-\theta\Lambda(t,
 where $w$ is the principal already lost and $\Lambda(t,u)$ the expected payout between $t$ and $u$. It has a constant part $f\,(u-t)$ and, after an earthquake, a part from aftershocks (Section~\ref{sec:aftershocks}). The multiple loads the payout rate in the valuation too. A bond is therefore issued at 100, and its price falls when the chance of a payout rises.
 
 \subsection{What a wrong ground-motion model delivers}
-Table~\ref{tab:delivered} gives the levels and real attachment probabilities behind Figure~4 of the paper. These bonds pay on the shaking recorded at the city centre, on rock, and have no 0.05 g floor, so that all cities can be compared.
+Table~\ref{tab:delivered} gives the levels and real attachment probabilities behind Figure~4 of the paper. These bonds pay on the shaking recorded at the city centre, on rock, and have no 0.05 g floor, so that all cities can be compared. Table~\ref{tab:bands} shows which earthquakes reach the 2\% level in each design. With the published Indian models more than half of the yearly rate comes from $M$5.5--6, because these models predict strong shaking from small earthquakes. In Imphal the share is 50\% against 9\%.
+
+The model of \citet{sharma2009} is applied here for reverse faulting, the mechanism of the great Himalayan earthquakes. It predicts 49\% of that shaking for other faulting. Of the 93 earthquakes with strong-motion records, reverse faulting is the most common type but not the only one. With half of the faulting term for all earthquakes, the trigger levels are 1.6 instead of 2.1 times those of the best-tested set, and the bonds attach in 1.4\% of years on average (0.5\%--3.1\% in single cities) instead of 1.0\%.
 
 \begin{table}[htbp]\centering
 \caption{What a bond promised at 2\% a year delivers if the best-tested models are right.}\label{tab:delivered}
@@ -648,6 +652,28 @@ Mumbai & 0.006 & 0.006 & \textbf{2.03\%} & 0.004 & 2.72\% & 3.5$\times$ \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Trigger on recorded shaking at the city centre, on rock, without the 0.05 g floor, set to attach with a 2\% chance a year according to each model set. Three times the expected loss is the intended price.\end{minipage}
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Which earthquakes reach a trigger set for 2\% a year.}\label{tab:bands}
+{\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+City & \multicolumn{1}{r}{\shortstack[r]{Best-tested: \\ M5.5--6}} & 6--6.5 & 6.5--7 & $\geq$ 7 & \multicolumn{1}{r}{\shortstack[r]{Indian: \\ M5.5--6}} & 6--6.5 & 6.5--7 & $\geq$ 7 \\
+\midrule
+Delhi & 43\% & 29\% & 17\% & 11\% & 58\% & 25\% & 10\% & 7\% \\
+Guwahati & 25\% & 24\% & 21\% & 30\% & 51\% & 25\% & 12\% & 12\% \\
+Imphal & 9\% & 17\% & 27\% & 47\% & 50\% & 25\% & 13\% & 12\% \\
+Gangtok & 36\% & 26\% & 18\% & 19\% & 55\% & 25\% & 11\% & 9\% \\
+Dehradun & 35\% & 27\% & 19\% & 20\% & 54\% & 25\% & 12\% & 10\% \\
+Srinagar & 27\% & 24\% & 21\% & 28\% & 52\% & 25\% & 12\% & 12\% \\
+Patna & 38\% & 30\% & 19\% & 13\% & 57\% & 25\% & 11\% & 7\% \\
+Ahmedabad & 42\% & 32\% & 17\% & 9\% & 46\% & 30\% & 16\% & 9\% \\
+Mumbai & 51\% & 30\% & 13\% & 6\% & 55\% & 28\% & 12\% & 6\% \\
+\textbf{Average} & \textbf{34\%} & \textbf{27\%} & \textbf{19\%} & \textbf{20\%} & \textbf{53\%} & \textbf{26\%} & \textbf{12\%} & \textbf{9\%} \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Share of the yearly rate at which recorded shaking passes the 2\% level, by magnitude of the earthquake. Each level is set and evaluated with the same model set.\end{minipage}
 \end{table}
 
 \subsection{One assumption at a time}

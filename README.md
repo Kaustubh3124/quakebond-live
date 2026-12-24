@@ -9,8 +9,8 @@ The paper is a student manuscript. It has not been peer reviewed.
 
 ## Main results
 
-1. **Published ground-motion models differ greatly.** 37 models were tested on 326 instrument records and 3,353 felt reports from India and its neighbours. For M5–7 within 100 km, records average 39% of what the often used model of Sharma et al. (2009) predicts, and 78% for the best-tested one. In the earthquakes with at least four records the shares are 49% and 87%. All records are in [data/central_records.csv](data/central_records.csv).
-2. **A wrong model halves the protection that was promised.** A bond on recorded shaking, set with the published Indian models to pay in 2% of years, would pay in 1.0%.
+1. **Published ground-motion models differ greatly.** 37 models were tested on 326 instrument records and 3,353 felt reports from India and its neighbours. For M5–7 within 100 km, records average 39% of what the Himalayan model of Sharma et al. (2009) predicts, and 78% for the best-tested one. From M5.9 up the shares are 59% and 81%. All records are in [data/central_records.csv](data/central_records.csv).
+2. **A wrong model can halve the protection that was promised.** A bond on recorded shaking, set with the published Indian models to pay in 2% of years, would pay in 1.0%, or 1.4% if the design allows for mixed faulting.
 3. **Instruments matter more than statistics.** Triggers computed from magnitude, location and depth remove at most 67% of the variance of a city's simulated loss. Four strong-motion stations raise this to 79%–88%, and they still work when the model used in the design is wrong. Machine learning adds little to a good shaking map.
 4. **The probabilities were tested on real earthquakes since 1990.** They pass at 1% and 2% a year and fail at 5%.
 5. **Strengthening ordinary concrete homes** pays for itself through avoided damage and saved lives only if it costs less than 3.4% of the building's value in Imphal, and less than 0.7% elsewhere.

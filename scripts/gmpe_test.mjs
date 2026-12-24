@@ -13,7 +13,7 @@ import { rng } from '../js/risk.js';
 
 // The model sets of js/hazard.js, applied to each record according to where the earthquake happened.
 export const MODELS = {
-  india: { name: 'Sharma et al. 2009, as commonly applied (reverse faulting)', short: 'Sharma 2009' },
+  india: { name: 'Sharma et al. 2009, applied for reverse faulting', short: 'Sharma 2009' },
   indiaMech: { name: 'Sharma et al. 2009 with its faulting-type term', short: 'Sharma 2009, faulting type' },
   generic: { name: 'Generic placeholder used in version 0 of this project', short: 'Generic' },
   alt: { name: 'Second set: Boore et al. 2014 (China/Turkey), BC Hydro (deep), Somerville et al. 2009 (peninsula)', short: 'Second set' },
@@ -79,7 +79,9 @@ fs.writeFileSync(new URL('../data/central_records.csv', import.meta.url), ['even
   ...central.map((r) => [r.ev, r.time, name(r), r.mag, r.depth, r.mech, r.sta, r.rjb, r.rrup, r.vs30, g4(r.obs), g4(r.rock), ...['india', 'indiaMech', 'alt', 'tested'].map((m) => g4(r.p[m]))].map((v) => cell(String(v))).join(','))].join('\n') + '\n');
 const centralEvents = [...groupBy(central, ev).values()].map((q) => ({ date: q[0].time, place: name(q[0]), mag: q[0].mag, depth: q[0].depth, mech: q[0].mech, n: q.length, from: Math.min(...q.map((r) => r.rjb)), to: Math.max(...q.map((r) => r.rjb)), ...Object.fromEntries(['india', 'alt', 'tested'].map((m) => [m, rnd(mean(q.map((r) => r.rock - r.p[m])))])) }));
 // Earthquakes with one to three records weigh little but lie far from the average: repeat the comparison without them.
-{ const many = new Set(Object.entries(Object.groupBy(central, ev)).filter(([, q]) => q.length >= 4).map(([id]) => id)), rows = central.filter((r) => many.has(r.ev)); headline.wellRecorded = { n: rows.length, events: many.size, ...Object.fromEntries(['india', 'indiaMech', 'alt', 'tested'].map((m) => [m, clusterMean(rows, ev, (r) => r.rock - r.p[m])])) }; headline.eventsBelow = Object.fromEntries(['india', 'alt', 'tested'].map((m) => [m, centralEvents.filter((e) => e[m] < 0).length])); }
+{ const many = new Set(Object.entries(Object.groupBy(central, ev)).filter(([, q]) => q.length >= 4).map(([id]) => id)), rows = central.filter((r) => many.has(r.ev)); headline.wellRecorded = { n: rows.length, events: many.size, ...Object.fromEntries(['india', 'indiaMech', 'alt', 'tested'].map((m) => [m, clusterMean(rows, ev, (r) => r.rock - r.p[m])])) }; const size = (f) => { const q = central.filter(f); return { n: q.length, events: nEv(q), from: Math.min(...q.map((r) => r.mag)), to: Math.max(...q.map((r) => r.mag)), ...Object.fromEntries(['india', 'indiaMech', 'alt', 'tested'].map((m) => [m, clusterMean(q, ev, (r) => r.rock - r.p[m])])) }; };
+  headline.bySize = { small: size((r) => r.mag < 5.75), large: size((r) => r.mag >= 5.75) }; // the shaking that triggers bonds comes from the larger ones
+  headline.eventsBelow = Object.fromEntries(['india', 'alt', 'tested'].map((m) => [m, centralEvents.filter((e) => e[m] < 0).length])); }
 const BINS = { rjb: [[0, 30], [30, 60], [60, 100], [100, 200], [200, 300], [300, 400]], mag: [[4.5, 5.5], [5.5, 6.5], [6.5, 7.5], [7.5, 8.5]], depth: [[0, 12], [12, 25], [25, 36], [36, 50.01]] };
 const bins = Object.fromEntries(Object.entries(BINS).map(([v, bs]) => [v, bs.map(([a, b]) => { const x = kept.filter((r) => crust(r) && r[v] >= a && r[v] < b); return { from: a, to: Math.floor(b), n: x.length, events: nEv(x), models: x.length ? Object.fromEntries(['india', 'generic', 'alt', 'tested'].map((m) => [m, clusterMean(x, ev, (r) => r.rock - r.p[m], { B: 500 })])) : null }; })]));
 // mixed-effects bias: separates what a whole earthquake does from record-to-record scatter
