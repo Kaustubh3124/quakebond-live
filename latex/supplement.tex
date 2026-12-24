@@ -619,7 +619,7 @@ Mumbai & 0.006 & 0.006 & \textbf{2.03\%} & 0.004 & 2.72\% & 3.5$\times$ \\
 \end{table}
 
 \subsection{One assumption at a time}
-Table~\ref{tab:sens} and Figure~\ref{fig:tornado} change one assumption at a time and structure the bonds again. The trigger floor and the ground-motion set move the spread of the whole book most.
+Table~\ref{tab:sens} and Figure~\ref{fig:tornado} change one assumption at a time and structure the bonds again. The trigger floor and the ground-motion set move the spread of the whole book most. Smaller or larger windows for removing aftershocks \citep[the variants of Uhrhammer and Gr\"unthal in the review of][]{vanstiphout2012} give 109--114 bp, and other conversions of $m_b$ 111--113 bp, against 113 bp.
 
 \begin{table}[htbp]\centering
 \caption{Spread of the bonds under other assumptions (basis points).}\label{tab:sens}
@@ -643,6 +643,10 @@ Weight of the M$\geq$5.5 map: 0 & 112 & 306 & 27 & 8 \\
 Weight of the M$\geq$5.5 map: 1 & 112 & 302 & 35 & 14 \\
 Uniform background share: 1\% & 111 & 306 & 27 & 6 \\
 Uniform background share: 15\% & 118 & 303 & 41 & 23 \\
+Aftershock windows: Uhrhammer (smaller) & 109 & 297 & 30 & 10 \\
+Aftershock windows: Grünthal (larger) & 114 & 306 & 32 & 11 \\
+Conversion of mb: Scordilis 2006 & 111 & 308 & 28 & 10 \\
+Conversion of mb: fewer regional pairs & 113 & 306 & 31 & 10 \\
 Catalogue used: M$\geq$5.5 since 1975 only & 110 & 296 & 10 & 8 \\
 Catalogue used: since 1990 only & 107 & 302 & 9 & 6 \\
 Index revision $\sigma$: 0.15 & 111 & 306 & 30 & 10 \\
@@ -1059,7 +1063,7 @@ Mumbai & 0.06\% & 0.01\% & 90\% & 0.01\% \\
 \end{table}
 
 \section{Reproducing the results}\label{sec:repro}
-The repository \url{https://github.com/Kaustubh3124/quakebond-live} holds the code, the input data and the results. The programs need Node.js; the test of the candidate models and the learned triggers also need Python with OpenQuake and scikit-learn. \texttt{npm test} checks the code and that the documents match the data. The main programs, in the folder \texttt{scripts}, are:
+The repository \url{https://github.com/Kaustubh3124/quakebond-live} holds the code, the input data and the results. The programs need Node.js; the test of the candidate models and the learned triggers also need Python with OpenQuake and scikit-learn. \texttt{npm run studies} repeats every study from the stored input data, \texttt{npm run docs} rebuilds this text, and \texttt{npm test} checks the code and that the documents match the data. The main programs, in the folder \texttt{scripts}, are:
 
 \begin{center}\footnotesize
 \begin{tabular}{@{}lll@{}}
@@ -1081,6 +1085,7 @@ Program & Result file in \texttt{data} & Section \\
 \texttt{fit\_etas.mjs}, \texttt{etas\_recovery.mjs} & \texttt{etas\_fit.json}, \texttt{etas\_recovery.json} & \ref{sec:aftershocks} \\
 \texttt{backtest.mjs} & \texttt{backtest.json} & \ref{sec:aftershocks} \\
 \texttt{retrofit\_study.mjs} & \texttt{retrofit\_study.json} & \ref{sec:retro} \\
+\texttt{worked\_example.mjs} & \texttt{worked\_example.json} & online guide \\
 \bottomrule
 \end{tabular}
 \end{center}

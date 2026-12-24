@@ -1,0 +1,180 @@
+<!-- Model guide: every step, with numbers you can redo | How QuakeBond works, from the list of earthquakes to the price of a bond, following one bond on Imphal and one real earthquake. -->
+<p class="lead">How the project works, from a list of earthquakes to the price of a bond and the choice between insuring homes and strengthening them. The guide follows one hypothetical bond, on the city of Imphal, and one real earthquake, Manipur 2016.</p>
+<p class="meta">Boxes marked “By hand” need only a calculator. The full methods and tables are in the <a href="paper.html">paper</a> and its <a href="supplement.html">supplement</a>; who did what, and what the first version got wrong, is in <a href="journey.html">How it was built</a>.</p>
+
+<div class="box"><h3>The project in one minute</h3>
+<ul>
+<li>A parametric earthquake bond pays money when the shaking at a city passes an agreed level. Nobody has to inspect the damage, so it can pay within weeks.</li>
+<li>That level is set with a formula that predicts shaking. We tested <<gt.candidates.crustal.list.length - 1 + gt.candidates.slab.list.length + gt.candidates.stable.list.length>> published models against <<gt.data.used>> instrument records and <<big(gt.data.intensities)>> felt reports from India and its neighbours. Some fit far better than others.</li>
+<li>The choice matters. A bond on recorded shaking that is set with the published Indian models to pay in 2% of years would really pay in about <<pct(gc.summary.india.pReal, 0)>>.</li>
+<li>Instruments in the city matter more than clever statistics. A payout worked out from magnitude and location alone cannot remove more than about <<pct(bs.cases.base.avg.best_src.he)>> of the ups and downs of a city’s losses. Four stations raise this to about <<pct(bs.cases.base.avg.station.he)>>–<<pct(bs.cases.base.avg.best_all.he)>>.</li>
+<li>Strengthening ordinary concrete homes saves too little damage to pay for itself in most cities.</li>
+</ul></div>
+
+<div class="chain" aria-label="The steps of the model"><a href="#deal">The deal</a><i>→</i><a href="#catalogue">Earthquakes</a><i>→</i><a href="#rate">How often</a><i>→</i><a href="#map">Where, how deep</a><i>→</i><a href="#shaking">How hard it shakes</a><i>→</i><a href="#levels">Trigger levels</a><i>→</i><a href="#price">Price</a><i>→</i><a href="#after">After an earthquake</a><i>→</i><a href="#basis">Does it pay when homes break?</a><i>→</i><a href="#sure">How sure are we?</a><i>→</i><a href="#retrofit">Or strengthen?</a></div>
+
+<h2 id="deal">1. The deal</h2>
+<p>A <em>sponsor</em>, for example a state government, wants cash after a large earthquake. <em>Investors</em> put up the money (the principal) and receive interest above the market rate. If the measured shaking at the city passes the <em>attachment level</em> A, they begin to lose principal to the sponsor. At the <em>exhaustion level</em> E they have lost all of it.</p>
+<p>The index of our bonds is the peak ground acceleration (PGA) on rock at the city centre, in units of g, the acceleration of gravity. For the Imphal bond A = <<num(ex.bond.A, 4)>> g and E = <<num(ex.bond.E, 4)>> g. Between them the payout grows in a straight line:</p>
+<p class="eq">payout = (I − A) / (E − A), not less than 0 and not more than 1</p>
+<div class="hand"><p>If the index reaches I = 0.15 g, the payout is (0.15 − <<num(ex.bond.A, 4)>>) / (<<num(ex.bond.E, 4)>> − <<num(ex.bond.A, 4)>>) = <<pct((0.15 - ex.bond.A) / (ex.bond.E - ex.bond.A))>> of the principal. At 0.10 g it is zero and at 0.30 g it is everything.</p></div>
+<p>The weak point of such a bond is <em>basis risk</em>: it can miss a damaging earthquake, or pay for a harmless one. Most of the project is about measuring that.</p>
+<p class="where">Code: <code>js/pricing.js</code> (structure, realised)</p>
+
+<h2 id="catalogue">2. The list of earthquakes</h2>
+<p>Everything starts from the catalogue of the U.S. Geological Survey for 5–40°N and 60–100°E. Three things are done to it.</p>
+<p><b>One magnitude scale.</b> Small earthquakes are often listed with a body-wave magnitude, mb, and large ones with the moment magnitude, M. The two differ. We compared <<mw.fits.symmetric.n>> regional earthquakes that have both and got M = <<num(mw.used.slope, 3)>> mb + <<num(mw.used.intercept, 3)>>.</p>
+<p><b>Aftershocks out.</b> For the long-run rate we count independent earthquakes only. A large earthquake claims every smaller one that is close to it in space and time (Gardner and Knopoff 1974).</p>
+<p><b>Honest periods.</b> Old lists miss small earthquakes. We count M ≥ 5.5 from 1975, M ≥ 6 from 1950, M ≥ 6.5 from 1925 and M ≥ 7 from 1900.</p>
+<div class="hand"><p>An earthquake listed as mb 5.8 becomes M = <<num(mw.used.slope, 3)>> × 5.8 + <<num(mw.used.intercept, 3)>> = <<num(mw.used.slope * 5.8 + mw.used.intercept)>>.</p>
+<p>An M6.7 earthquake claims others within 10<sup>0.1238 × 6.7 + 0.983</sup> = <<ex.windows[1].km>> km and 10<sup>0.032 × 6.7 + 2.7389</sup> = <<ex.windows[1].days>> days.</p></div>
+<p class="where">Code: <code>js/hazard.js</code> (toMw, decluster, WINDOWS), <code>scripts/magnitudes.mjs</code> · Checks: <a href="supplement.html#sec:data">supplement S1</a></p>
+
+<h2 id="rate">3. How often</h2>
+<p>Large earthquakes are rarer than small ones in a regular way, the Gutenberg–Richter law. Its slope is called the <em>b-value</em>. For this region we find b = <<num(ex.region.b)>> ± <<num(ex.region.se)>> and <<num(ex.region.rate, 1)>> independent earthquakes of M ≥ 5.5 a year.</p>
+<p class="eq">earthquakes a year of magnitude M or more = <<num(ex.region.rate, 2)>> × 10<sup>−<<num(ex.region.b, 3)>> × (M − 5.5)</sup></p>
+<div class="hand"><p>For M ≥ 7: <<num(ex.region.rate, 2)>> × 10<sup>−<<num(ex.region.b * 1.5, 3)>></sup> = <<num(ex.region.rate * 10 ** (-ex.region.b * 1.5))>> a year, about one every two years. The model gives <<num(ex.region.above.find((q) => q.m === 7).perYear)>>, slightly less, because it does not allow earthquakes above a largest size (M8.6 in the Himalaya). Since 1900 the region had <<num(cc.seen.find((q) => q.m === 7).observed)>> a year.</p></div>
+<p>The lower end of the fit matters more than it seems. A line fitted from M5 looks fine for small earthquakes but gives only <<num(cc.scan.find((q) => q.mc === 5).rateM7)>> earthquakes of M ≥ 7 a year. Version 1 of this project made that mistake.</p>
+<p class="where">Code: <code>js/hazard.js</code> (recurrence, rateAbove) · Checks: <a href="supplement.html#sec:hazard">supplement S3</a></p>
+
+<h2 id="map">4. Where, and how deep</h2>
+<p>Future earthquakes are most likely near past ones. The region is divided into cells of 0.2°, about 20 km, and every past earthquake is spread over the cells around it: narrowly in busy areas, widely in quiet ones. Eleven ways of doing this were compared by drawing the map from the earthquakes before a given year and scoring it on those of the next 15 years.</p>
+<p>Depth decides how far the shaking has travelled when it reaches the city. Under the Himalaya most earthquakes are shallow. Under Imphal about half are deeper than 50 km, in the sinking Indian plate. The model therefore keeps two layers and uses a different formula for each.</p>
+<p>In our example, <<num(ex.split.layer[0].perYear + ex.split.layer[1].perYear, 1)>> earthquakes of M ≥ 5.5 are expected each year within 300 km of Imphal, <<num(ex.split.layer[1].perYear)>> of them deep.</p>
+<p class="where">Code: <code>js/hazard.js</code> (epicentreMap, shallowDepths, hazardGrid), <code>scripts/catalogue_checks.mjs</code></p>
+
+<h2 id="shaking">5. How hard the ground shakes</h2>
+<p>A <em>ground-motion model</em> is a formula, fitted to records, that turns magnitude, distance and depth into shaking. The simplest one we use is by Sharma and others (2009), made for the Himalaya and the Zagros mountains:</p>
+<p class="eq">log₁₀ y = 1.017 + 0.1046 M − 1.007 log₁₀ √(R² + 15²), with y in m/s² and R in km</p>
+<div class="hand"><p>The Manipur earthquake of 3 January 2016 had M<<num(ex.quake.mag, 1)>> and a depth of <<ex.quake.depth>> km, <<num(ex.quake.repi, 1)>> km from the centre of Imphal. The straight-line distance is √(<<num(ex.quake.repi, 1)>>² + <<ex.quake.depth>>²) = <<num(ex.quake.rhypo, 1)>> km.</p>
+<p>log₁₀ y = 1.017 + 0.1046 × 6.7 − 1.007 × log₁₀ √(<<num(ex.quake.rhypo, 1)>>² + 15²) = <<num(1.017 + 0.1046 * 6.7 - 1.007 * Math.log10(Math.hypot(ex.quake.rhypo, 15)), 3)>>, so y = <<num(10 ** (1.017 + 0.1046 * 6.7 - 1.007 * Math.log10(Math.hypot(ex.quake.rhypo, 15))), 3)>> m/s² = <<num(ex.quake.median.india, 3)>> g.</p></div>
+<p>The model that fits deep earthquakes here best is by Parker and others (2022). It has more parts, but each is simple. For the same earthquake (distance to the rupture <<num(ex.quake.rrup, 1)>> km):</p>
+<div class="tbl"><table><thead><tr><th>Part of the formula</th><th class="n">Adds to ln(PGA)</th></tr></thead><tbody>
+<tr><td>Constants</td><td class="n">+<<num(ex.quake.parker.terms.constant, 3)>></td></tr>
+<tr><td>Waves spread out with distance: −2.543 × ln <<num(ex.quake.parker.R, 1)>></td><td class="n"><<num(ex.quake.parker.terms.distance, 3)>></td></tr>
+<tr><td>They spread less for larger earthquakes</td><td class="n">+<<num(ex.quake.parker.terms.saturation, 3)>></td></tr>
+<tr><td>Rock absorbs energy: −0.00255 × <<num(ex.quake.parker.R, 1)>></td><td class="n"><<num(ex.quake.parker.terms.absorption, 3)>></td></tr>
+<tr><td>Magnitude, compared with M7.6</td><td class="n"><<num(ex.quake.parker.terms.magnitude, 3)>></td></tr>
+<tr><td>Depth, compared with 67 km</td><td class="n"><<num(ex.quake.parker.terms.depth, 3)>></td></tr>
+<tr><td><b>Sum</b>, and e to that power</td><td class="n"><b><<num(ex.quake.lnParker, 3)>> → <<num(ex.quake.median.tested, 3)>> g</b></td></tr>
+</tbody></table></div>
+<p>So two published models give <<num(ex.quake.median.india, 2)>> g and <<num(ex.quake.median.tested, 2)>> g for the same earthquake. A bond needs one of them, which is why the next step exists.</p>
+<p>Every model also states its <em>scatter</em>. Real shaking is often half or twice the predicted value, because every earthquake and every street is a little different. For this earthquake one standard deviation of the second model covers about a factor of <<num(Math.exp(Math.hypot(0.48, Math.sqrt(0.396))), 1)>> up or down. No formula based on magnitude and distance can remove that. Only instruments can.</p>
+<p class="where">Code: <code>js/gmm.js</code>, one function for each model, compared automatically with the OpenQuake engine</p>
+
+<h2 id="test">6. Which formula to believe</h2>
+<p>For each record we compare the recorded and the predicted value. Their <em>residual</em> is ln(recorded) − ln(predicted). Zero is perfect, −0.69 means that the model predicted twice too much.</p>
+<p>A model should also be honest about its scatter. The <em>score</em> of Scherbaum and others (2009) measures both: it is the average surprise, in bits, when the record is seen after the prediction. Lower is better.</p>
+<div class="hand"><p>A model predicts 0.10 g with a scatter of σ = 0.70, and 0.05 g is recorded. The residual is ln(0.05 / 0.10) = <<num(Math.log(0.5))>>. The normal density at that point is 0.3989 / 0.70 × e<sup>−½ (0.69 / 0.70)²</sup> = <<num((0.398942 / 0.7) * Math.exp(-0.5 * (Math.log(0.5) / 0.7) ** 2), 3)>>, and the surprise is −log₂ <<num((0.398942 / 0.7) * Math.exp(-0.5 * (Math.log(0.5) / 0.7) ** 2), 3)>> = <<num(-Math.log2((0.398942 / 0.7) * Math.exp(-0.5 * (Math.log(0.5) / 0.7) ** 2)))>> bits. With 0.09 g recorded it would be <<num(-Math.log2((0.398942 / 0.7) * Math.exp(-0.5 * (Math.log(0.9) / 0.7) ** 2)))>> bits.</p></div>
+<p>Two rules keep the comparison fair. Each earthquake is predicted with a scatter learned from the <em>other</em> earthquakes, so nobody marks their own exam. And the uncertainty comes from drawing whole earthquakes again and again, because ten records of one earthquake are not ten independent facts.</p>
+<figure data-fig="ranking" id="fig-ranking"><figcaption class="cap">Shallow earthquakes: extra surprise compared with the model we use. Further right is worse. Bars are 95% ranges.</figcaption></figure>
+<p>What came out:</p>
+<ul>
+<li>Two worldwide models, Chiou and Youngs (2014) and Abrahamson and others (2014), fit shallow earthquakes best. We use the second, which does better near the source and on felt reports.</li>
+<li>Sharma and others (2009) come last. For M5–7 within 100 km, records average <<pct(Math.exp(gt.sets.range.models.india.mean))>> of what the model predicts. This does not mean that Indian models are bad: the Shillong model of Nath and others (2012) is fourth of <<gt.candidates.crustal.list.length - 1>>.</li>
+<li>The error is not in one direction. For the deep Manipur earthquake the same model gives <em>less</em> than the others. People in Imphal reported an intensity of <<num(ex.quake.felt.reported, 1)>>. On that ground the three model sets predict <<num(ex.quake.felt.predicted.india, 1)>> (published Indian), <<num(ex.quake.felt.predicted.alt, 1)>> (second set) and <<num(ex.quake.felt.predicted.tested, 1)>> (best-tested). That is one spot with <<ex.quake.felt.responses>> replies and proves nothing alone, which is why the test uses thousands.</li>
+</ul>
+<figure data-fig="resid" id="fig-resid"><figcaption class="cap">Recorded ÷ predicted shaking against distance, shallow earthquakes. A good model puts the black averages on the line at 1.</figcaption></figure>
+<p class="where">Code: <code>scripts/gmpe_candidates.py</code>, <code>scripts/gmpe_test.mjs</code> · All tables: <a href="supplement.html#sec:tests">supplement S2</a></p>
+
+<h2 id="levels">7. Trigger levels</h2>
+<p>Now combine how often, where, and how hard. For every cell, depth and magnitude, the program asks how many such earthquakes happen a year and how likely one is to push the index past a level. Summed over everything, this gives the yearly rate of passing the level. For the attachment level of the Imphal bond:</p>
+<div class="tbl"><table><thead><tr><th>Magnitude</th><th class="n">Earthquakes a year within 300 km</th><th class="n">Share that passes A</th><th class="n">Passes a year</th></tr></thead><tbody>
+<<{ raw: ex.split.mag.map((q, i, a) => `<tr><td>${i === a.length - 1 ? `${q.from} and above` : `${q.from}–${q.to}`}</td><td class="n">${q.perYear}</td><td class="n">${pct(q.pass, q.pass < 0.1 ? 2 : 1)}</td><td class="n">${num(q.perYearPass, 5)}</td></tr>`).join('') }>>
+<tr><td><b>Total</b></td><td class="n"><<num(ex.split.mag.reduce((s, q) => s + q.perYear, 0), 3)>></td><td class="n"></td><td class="n"><b><<num(ex.split.mag.reduce((s, q) => s + q.perYearPass, 0), 4)>></b></td></tr>
+</tbody></table></div>
+<div class="hand"><p>Multiply the second column by the third to get the fourth, then add up. A rate of <<num(ex.total, 4)>> a year means a chance of 1 − e<sup>−<<num(ex.total, 4)>></sup> = <<pct(1 - Math.exp(-ex.total), 1)>> a year. The computer searched for the level A that makes this exactly 2%, and for the level E that makes it 0.5%.</p>
+<p>Over the three years of the bond the chance of at least one payout is 1 − 0.98³ = <<pct(1 - 0.98 ** 3, 1)>>.</p></div>
+<p>Small earthquakes are frequent but almost never pass. Very large ones nearly always would, but are rare. Most of the risk comes from M6.5 to M7.5. <<pct(ex.split.layer[1].share)>> of it comes from the deep layer.</p>
+<p>A level is never set below 0.05 g, where the damage curves of the buildings start. In seven of the nine cities the 2% level would be lower than that, so those bonds pay less often than 2% of years.</p>
+<p><b>Modelled or recorded index?</b> The index can be <em>computed</em> with the formula after an earthquake, or <em>read</em> from an instrument. If it is computed, an error in the formula largely cancels, since the same formula sets the level and settles the bond. If it is read, nothing cancels: the level comes from the formula, the reading from the ground.</p>
+<figure data-fig="delivered" id="fig-delivered"><figcaption class="cap">Bonds on recorded shaking, set to pay in 2% of years with a different set of models: how often they would really pay if the best-tested models are right.</figcaption></figure>
+<p class="where">Code: <code>js/hazard.js</code> (siteSources, exceedRate, levelForRate), <code>scripts/compare_gmpe.mjs</code></p>
+
+<h2 id="price">8. The price</h2>
+<p>The <em>expected loss</em> is the share of the principal that investors lose in an average year. It is the average of the passing rate between A and E.</p>
+<div class="hand"><p>The yearly rates at five levels between A and E are <<ex.steps.map((q) => num(q.rate, 5)).join(', ')>>. Averaging them with half weight on the two ends gives <<pct(ex.byHand, 2)>>. The program uses finer steps and gets <<pct(ex.bond.f, 2)>>.</p>
+<p>Investors want more than the average loss. New bonds of 2025 paid about three times the expected loss, so the spread is 3 × <<pct(ex.bond.f, 2)>> = <<pct(ex.bond.spread, 2)>>, or <<bp(ex.bond.spread)>> basis points. With a risk-free rate of <<pct(ex.bond.rf, 2)>> the yearly coupon is <<pct(ex.bond.coupon, 2)>>, which is US$<<num(ex.bond.coupon * ex.bond.notional, 1)>> million on US$<<ex.bond.notional>> million.</p></div>
+<p>The market multiple moves: it was 3.7 in 2024 and 2.4 in the first part of 2026 (<a href="https://www.artemis.bm/news/as-cat-bond-loss-multiples-tighten-am-best-urges-investors-towards-greater-selectivity/">AM Best, reported by Artemis</a>). It scales every price in the same way and changes no result about triggers.</p>
+<p class="where">Code: <code>js/pricing.js</code> (structure, value) · <a href="index.html">Live prices of all nine bonds</a></p>
+
+<h2 id="after">9. When the earthquake comes</h2>
+<p>Suppose the bond had been issued on 26 December 2015 with what was known then. Its levels would have been A = <<num(ex.replay.tested.A, 4)>> g and E = <<num(ex.replay.tested.E, 4)>> g. A week later came the Manipur earthquake.</p>
+<div class="hand"><p>The index is <<num(ex.replay.tested.index, 4)>> g. The payout is (<<num(ex.replay.tested.index, 4)>> − <<num(ex.replay.tested.A, 4)>>) / (<<num(ex.replay.tested.E, 4)>> − <<num(ex.replay.tested.A, 4)>>) = <<pct(ex.replay.tested.payout, 1)>>, or US$<<num(ex.replay.tested.payout * ex.bond.notional, 1)>> million for the sponsor.</p>
+<p>A bond designed and settled with the published Indian models has A = <<num(ex.replay.india.A, 4)>> g, E = <<num(ex.replay.india.E, 4)>> g and an index of <<num(ex.replay.india.index, 4)>> g. It pays only <<pct(ex.replay.india.payout, 1)>>.</p></div>
+<p>The next day the bond is worth <<num(ex.replay.tested.after, 1)>> per 100. That is a little less than the <<num(100 * (1 - ex.replay.tested.payout), 1)>> that is left, because an aftershock could take more.</p>
+<p>Aftershock rates come from an <em>ETAS</em> model, in which every earthquake can trigger others. We fitted it to 1975–2015 and tested it on the years since. It expected <<big(et.test.etas.expected)>> earthquakes and <<et.data.nTest>> happened, while the generic Californian rule expected <<big(et.test.rj.expected)>>. For the Manipur earthquake it expects <<num(ex.aftershocks.etas[2].n, 1)>> earthquakes of M ≥ 5 in the first month. None came: deep earthquakes have few aftershocks, and the model does not know that yet.</p>
+<p class="where">Code: <code>js/etas.js</code>, <code>scripts/fit_etas.mjs</code>, <code>scripts/backtest.mjs</code> · <a href="supplement.html#sec:aftershocks">Supplement S6</a></p>
+
+<h2 id="basis">10. Does it pay when homes break?</h2>
+<p>No bond like this exists for India, so this question needs a simulation. For each city the program invents 20,000 years of earthquakes, shakes 150 typical homes and four instruments with realistic scatter, and computes the damage with the curves of the Global Earthquake Model Foundation. Triggers are designed on these years and then scored on <em>another</em> 20,000.</p>
+<p>The score is <em>hedge effectiveness</em>, the share of the ups and downs (the variance) of the sponsor’s loss that the payouts take away:</p>
+<p class="eq">HE = 1 − Var(loss − payout) / Var(loss)</p>
+<div class="hand"><p>Five years with losses 0, 0, 1, 0, 0.5 and payouts 0, 0.5, 1, 0, 0. The variance of the losses is 0.16. The differences are 0, −0.5, 0, 0, 0.5, with a variance of 0.10. So HE = 1 − 0.10 / 0.16 = 38%. One year was missed and one was paid for nothing.</p></div>
+<figure data-fig="hedge" id="fig-hedge"><figcaption class="cap">Share of loss variance removed, average of nine cities. Left of the line the bond makes things worse for the sponsor.</figcaption></figure>
+<ul>
+<li>A trigger that knows only magnitude, distance and depth cannot see the scatter. Even the best possible payout of this kind, learned from the simulation, stops at <<pct(bs.cases.base.avg.best_src.he)>>. In Imphal it stops at <<pct(bs.cases.base.cities.IMF.t.best_src.he)>>.</li>
+<li>Four instruments raise it to <<pct(bs.cases.base.avg.station.he)>> with a plain average and <<pct(bs.cases.base.avg.shakemap.he)>> with a shaking map. Machine learning reaches <<pct(bs.cases.base.avg.rf.he)>>. The recordings matter more than the method.</li>
+<li>If the trigger and the loss levels were both set with the wrong model, a computed index makes things worse than no bond at all, while recorded ones still remove about two thirds or more.</li>
+</ul>
+<p class="where">Code: <code>js/risk.js</code>, <code>scripts/basis_study.mjs</code>, <code>scripts/ml_triggers.py</code> · <a href="supplement.html#sec:triggers">Supplement S5</a></p>
+
+<h2 id="sure">11. How sure are we?</h2>
+<p><b>Try every combination.</b> A <em>logic tree</em> recomputes the bonds for all <<big(lt.branches[0])>> combinations of seven uncertain assumptions. For a computed index the depth of shallow earthquakes matters most (<<pct(lt.modelled.variance.find((v) => /Depth/.test(v.name)).share)>> of the uncertainty of the price). For a recorded index it is the ground-motion model (<<pct(lt.recorded.variance.find((v) => /Ground/.test(v.name)).share)>> of the uncertainty of the chance to pay).</p>
+<p><b>Ask real earthquakes.</b> We went back to 1990, 2000 and 2010, built the model from what was known then, set levels for <<tc.cities>> Indian cities, and counted how often the next earthquakes passed them.</p>
+<figure data-fig="attach" id="fig-attach"><figcaption class="cap">Passes seen ÷ passes expected. Bars show what chance allows.</figcaption></figure>
+<p>For 1% and 2% a year, the levels a cat bond uses, the model passes. For 5% a year it fails: <<tc.models.tested.pooled[0].observed>> passes against <<num(tc.models.tested.pooled[0].simMean, 0)>> expected. Those levels are very weak shaking, a few thousandths of g in most cities, and the model expects too many moderate earthquakes to reach quiet cities. We report the failure and do not use the model for such frequent payouts.</p>
+<p class="where">Code: <code>scripts/logic_tree.mjs</code>, <code>scripts/trigger_calibration.mjs</code></p>
+
+<h2 id="retrofit">12. Or strengthen the buildings?</h2>
+<p>Insurance moves a loss to someone else. Strengthening avoids it. We compare concrete-frame homes as built with the same homes strengthened to a high standard, and ask how much the work may cost and still pay for itself over 50 years at 8% interest.</p>
+<div class="hand"><p>A yearly saving of 1 over 50 years at 8% is worth (1 − 1.08<sup>−50</sup>) / 0.08 = <<num((1 - 1.08 ** -50) / 0.08)>> today.</p>
+<p>In Imphal the average concrete-frame home loses <<num(rs.models.tested.find((q) => q.id === 'IMF').eal * 1000)>> per thousand of its value a year, and <<num(rs.models.tested.find((q) => q.id === 'IMF').levels.high.eal * 1000)>> once strengthened. The saving of <<num((rs.models.tested.find((q) => q.id === 'IMF').eal - rs.models.tested.find((q) => q.id === 'IMF').levels.high.eal) * 1000)>> per thousand is worth <<num((1 - 1.08 ** -50) / 0.08)>> × <<num((rs.models.tested.find((q) => q.id === 'IMF').eal - rs.models.tested.find((q) => q.id === 'IMF').levels.high.eal) * 1000)>> = <<num((rs.models.tested.find((q) => q.id === 'IMF').eal - rs.models.tested.find((q) => q.id === 'IMF').levels.high.eal) * 1000 * (1 - 1.08 ** -50) / 0.08, 1)>> per thousand, or <<pct(rs.models.tested.find((q) => q.id === 'IMF').levels.high.breakEven[0.08][0], 1)>> of the value of the building. Counting the lives saved raises it to <<pct(rs.models.tested.find((q) => q.id === 'IMF').levels.high.breakEven[0.08][1], 1)>>.</p></div>
+<figure data-fig="retro" id="fig-retro"><figcaption class="cap">The most that strengthening may cost, as a share of the building’s value, counting damage and lives. Shaded: older concrete frames in California (Liel and Deierlein 2013).</figcaption></figure>
+<p>Imphal is the best case. Elsewhere the limit is below 1% of the building’s value, so general retrofitting of ordinary homes cannot be justified by average losses. The weakest buildings on soft ground in the most active cities, and buildings such as hospitals, are different and should come first.</p>
+<p class="where">Code: <code>scripts/retrofit_study.mjs</code> · <a href="supplement.html#sec:retro">Supplement S7</a></p>
+
+<h2 id="limits">13. What the model does not do</h2>
+<ul>
+<li>It has no fault lines and no memory. It does not know that parts of the Himalayan front have not broken for centuries.</li>
+<li>It has seen few records: <<gt.sets.range.n>> from <<gt.sets.range.events>> earthquakes in the most important range. The Indian national network has more, and adding them is the most useful next step.</li>
+<li>The best-tested models are a reference, not the truth. Felt reports suggest that the one for deep earthquakes predicts too little.</li>
+<li>The homes are typical of India, not a survey of each city, and the soils are assumed.</li>
+<li>Prices are a multiple of the expected loss, because there is no Indian market to compare with.</li>
+</ul>
+
+<h2 id="check">14. Check it yourself</h2>
+<p>The app, the studies and the tests all run the same functions. The documents take every number from the result files when they are built, and a test fails if they differ.</p>
+<pre>git clone https://github.com/Kaustubh3124/quakebond-live
+cd quakebond-live
+npm test                          # unit tests, including the comparison with OpenQuake
+node scripts/worked_example.mjs   # the numbers of this guide
+node scripts/gmpe_test.mjs        # the ranking of the models
+python3 -m http.server 8000       # the app, at http://localhost:8000</pre>
+<p>Change something and see what happens. For example, set <code>MMIN</code> in <code>js/hazard.js</code> from 5.5 to 5.0 and run the tests: which fail, and why?</p>
+
+<h2 id="questions">15. Questions readers ask</h2>
+<details class="qa"><summary>Why pay on shaking and not on the real damage?</summary><p>Speed and trust. Damage takes months to assess and can be disputed. Japan’s Muteki bond was confirmed as a total loss within two months of the 2011 Tohoku earthquake (<a href="https://www.artemis.bm/blog/2011/05/07/muteki-ltd-catastrophe-bond-triggered-by-japan-earthquake-confirmed-as-total-loss/">Artemis</a>). The price is basis risk.</p></details>
+<details class="qa"><summary>Why peak ground acceleration?</summary><p>Every instrument reports it and every model predicts it. Taller buildings respond more to slower shaking, so the losses in our simulation use the measure that suits each building, and the shaking map converts between them.</p></details>
+<details class="qa"><summary>How can models from other countries fit India better?</summary><p>They were fitted to thousands of records, and the physics of shallow earthquakes is similar in many mountain belts. Models made for one region often rest on few records or on simulations. The region a model comes from does not tell you how well it will do, so it has to be tested.</p></details>
+<details class="qa"><summary>Why not fit a new model to the Indian records?</summary><p>We tried. Adding a constant, a magnitude term or a distance term to the best model did not predict new earthquakes better, and a refitted Indian model stayed behind it. With so few earthquakes, a local fit mostly learns noise.</p></details>
+<details class="qa"><summary>Is machine learning worth it?</summary><p>A little, in quiet cities. On average a random forest removes <<pct(bs.cases.base.avg.rf.he)>> of the variance and a shaking map <<pct(bs.cases.base.avg.shakemap.he)>>. The map needs no training and can be explained to an investor.</p></details>
+<details class="qa"><summary>Why are your hazard values lower than some published maps?</summary><p>They are <<num(hb.ratios.testedToNT.ratio)>> times those of Nath and Thingbaijam (2012) and <<num(hb.ratios.testedToGshap.ratio)>> times those of the Global Seismic Hazard Assessment Program. Part of it is the ground-motion model. We also counted how often the real earthquakes since 1975 would have passed the levels of the first map. It was less often than the map implies, with our models and with the published Indian ones.</p></details>
+<details class="qa"><summary>What would change the results most?</summary><p>More strong-motion records near Indian earthquakes, and better focal depths.</p></details>
+
+<h2 id="glossary">16. Glossary</h2>
+<div class="tbl"><table><tbody>
+<tr><td><b>Attachment, exhaustion</b></td><td>The levels where payouts begin (A) and where all principal is gone (E)</td></tr>
+<tr><td><b>Basis point</b></td><td>One hundredth of a percent</td></tr>
+<tr><td><b>Basis risk</b></td><td>The mismatch between what the bond pays and what was lost</td></tr>
+<tr><td><b>b-value</b></td><td>How quickly earthquakes become rarer with size. At b = 1, each step of one magnitude is ten times rarer</td></tr>
+<tr><td><b>Declustering</b></td><td>Taking foreshocks and aftershocks out of a catalogue</td></tr>
+<tr><td><b>ETAS</b></td><td>Epidemic-type aftershock sequence: every earthquake can trigger others</td></tr>
+<tr><td><b>Ground-motion model</b></td><td>A formula for shaking from magnitude, distance and depth, with its scatter. Also called GMPE or attenuation relation</td></tr>
+<tr><td><b>Hedge effectiveness</b></td><td>Share of the variance of the loss that the payouts remove</td></tr>
+<tr><td><b>Held-out</b></td><td>Not used when the model was fitted, so it gives a fair test</td></tr>
+<tr><td><b>PGA</b></td><td>Peak ground acceleration, as a share of gravity (g)</td></tr>
+<tr><td><b>Residual</b></td><td>ln(recorded) − ln(predicted)</td></tr>
+<tr><td><b>Spread</b></td><td>The interest that investors receive above the risk-free rate</td></tr>
+<tr><td><b>Vs30</b></td><td>How fast shear waves travel in the top 30 m of the ground. Slow means soft soil and stronger shaking</td></tr>
+</tbody></table></div>

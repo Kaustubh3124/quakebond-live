@@ -24,6 +24,12 @@ test('Gardner-Knopoff windows remove aftershocks but keep the mainshock and dist
   assert.deepEqual(H.decluster([main, ...after, { id: 'f', t: 5 * H.DAY, lat: 10, lon: 70, mag: 5.5 }]).map((e) => e.id).sort(), ['f', 'm']);
 });
 
+test('the other aftershock windows match their published values and bracket the default', () => {
+  // reference: openquake.hmtk.seismicity.declusterer.distance_time_windows at M6
+  const W = H.CLUSTER_WINDOWS, u = W.uhrhammer(6), g = W.gruenthal(6); near(u.km, 44.70, 0.01); near(u.days, 93.69, 0.01); near(g.km, 70.18, 0.01); near(g.days, 530.86, 0.01);
+  const ev = events.filter((e) => H.usable(e)), n = (k) => H.decluster(ev, W[k]).length; assert.ok(n('uhrhammer') > n('gk') && n('gk') > n('gruenthal'), [n('uhrhammer'), n('gk'), n('gruenthal')].join());
+});
+
 test('Weichert fit recovers b and the rate from a catalogue with unequal completeness', () => {
   const r = R.rng(3), b = 0.95, rate = 12, end = Date.UTC(2026, 0, 1), beta = b * Math.LN10, ev = [];
   for (let t = Date.UTC(1900, 0, 1); t < end; t += (-Math.log(1 - r()) / rate) * H.YEAR) { const mag = H.MMIN - Math.log(1 - r() * (1 - Math.exp(-beta * (8.6 - H.MMIN)))) / beta; if (mag >= H.completeAt(t)) ev.push({ t, mag }); }

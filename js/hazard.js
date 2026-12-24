@@ -168,19 +168,23 @@ export function bValue(events, mc = MC) {
   return { b, n: m.length, se: b / Math.sqrt(m.length) };
 }
 
-// Gardner-Knopoff (1974) space-time windows.
-export function gkWindow(M) {
-  return { km: 10 ** (0.1238 * M + 0.983), days: M >= 6.5 ? 10 ** (0.032 * M + 2.7389) : 10 ** (0.5409 * M - 0.547) };
-}
+// Space-time windows that remove aftershocks. Gardner & Knopoff (1974) is used; the other two, as tabulated by
+// van Stiphout et al. (2012), serve the sensitivity study.
+export const CLUSTER_WINDOWS = {
+  gk: (M) => ({ km: 10 ** (0.1238 * M + 0.983), days: M >= 6.5 ? 10 ** (0.032 * M + 2.7389) : 10 ** (0.5409 * M - 0.547) }),
+  uhrhammer: (M) => ({ km: Math.exp(-1.024 + 0.804 * M), days: Math.exp(-2.87 + 1.235 * M) }),
+  gruenthal: (M) => ({ km: Math.exp(1.77 + Math.sqrt(0.037 + 1.02 * M)), days: M >= 6.5 ? 10 ** (2.8 + 0.024 * M) : Math.exp(-3.95 + Math.sqrt(0.62 + 17.32 * M)) }),
+};
+export const gkWindow = CLUSTER_WINDOWS.gk;
 // Returns the declustered (mainshock) list. Largest events claim their windows first.
-export function decluster(events) {
+export function decluster(events, window = gkWindow) {
   const byT = events.slice().sort((a, b) => a.t - b.t);
   const ts = byT.map((e) => e.t);
   const lower = (x) => { let lo = 0, hi = ts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] < x) lo = m + 1; else hi = m; } return lo; };
   const removed = new Set();
   for (const m of events.slice().sort((a, b) => b.mag - a.mag)) {
     if (removed.has(m)) continue;
-    const w = gkWindow(m.mag), span = w.days * DAY;
+    const w = window(m.mag), span = w.days * DAY;
     for (let i = lower(m.t - span); i < byT.length && byT[i].t <= m.t + span; i++) {
       const e = byT[i];
       if (e === m || removed.has(e) || e.mag > m.mag) continue;

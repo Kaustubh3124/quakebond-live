@@ -1,6 +1,7 @@
 // Builds the written documents from the templates in docs/src, so that every number in them comes from the result files.
 //   paper.tex, supplement.tex  ->  latex/*.tex (plain LaTeX, no placeholders) and paper.html, supplement.html (by pandoc)
 //   guide.html, journey.html   ->  the pages of the same name
+//   README.md                  ->  README.md in the main folder
 // In a template, <<expression>> is JavaScript that sees the result files (gt, gc, bs, … as in js/tables.js), the number
 // formats of js/tables.js and T('name'), which inserts a table. Figures are drawn by js/figures.js.
 // Run: node scripts/build_docs.mjs            build everything
@@ -35,7 +36,7 @@ const latex = (name) => NOTE(name) + fill(read(`docs/src/${name}.tex`), texEscap
 function web(name) {
   const plain = (s) => s.replace(/[&%$#_{}]/g, (c) => '\\' + c).replace(/\*\*(.+?)\*\*/g, '\\textbf{$1}'), tables = {};
   let s = fill(read(`docs/src/${name}.tex`), plain, (t, { note = true, ...o } = {}) => { const k = `${t}${Object.keys(tables).length}`; const x = TABLES[t](DATA, o); tables[k] = tableHtml(x) + (note ? `<p class="cap">${x.note.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : ''); return { raw: `QBT:${k}:` }; }, name);
-  const pick = (re) => (s.match(re) || ['', ''])[1].trim(), title = pick(/\\title\{([\s\S]*?)\}\s*\\author/).replace(/\\\\/g, ' '), num = {}, count = { section: 0, subsection: 0, figure: 0, table: 0, equation: 0 }, P = /supplement/.test(name) ? 'S' : '';
+  const pick = (re) => (s.match(re) || ['', ''])[1].trim(), title = pick(/\\title\{([\s\S]*?)\}\s*\\author/).replace(/\\\\/g, ' ').replace(/``/g, '“').replace(/''/g, '”'), num = {}, count = { section: 0, subsection: 0, figure: 0, table: 0, equation: 0 }, P = /supplement/.test(name) ? 'S' : '';
   s = s.slice(s.indexOf('\\begin{document}') + 16, s.indexOf('\\end{document}')).replace(/\\maketitle|\\tableofcontents|\\clearpage|\\newpage|\\FloatBarrier|\\appendix/g, '');
   // numbers
   for (const m of s.matchAll(/\\(section|subsection)(\*?)\{|\\begin\{(figure|table|equation)\}|\\label\{([^}]+)\}/g)) {
@@ -100,12 +101,15 @@ const html = (name) => { // guide and journey: HTML templates that start with <!
   return page({ file: `${name}.html`, title, description, body: fill(s.replace(/^<!--.*?-->\s*/, ''), (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;'), (t, { note = true, ...o } = {}) => { const x = TABLES[t](DATA, o); return { raw: tableHtml(x) + (note ? `<p class="cap">${x.note.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : '') }; }, name) });
 };
 
+const readme = () => '<!-- Written by scripts/build_docs.mjs from docs/src/README.md: change the text there, not here. -->\n' + fill(read('docs/src/README.md'), String, null, 'README');
+
 const stampOf = (tex) => `<!-- built from LaTeX ${hash(tex)} -->`;
 // What the repository should hold, without pandoc: used by the tests.
 export function check() {
   const bad = [], same = (f, want) => { if (!fs.existsSync(at(f)) || read(f) !== want) bad.push(f); };
   for (const n of Object.keys(PAPERS)) { const t = latex(n); same(`latex/${n}.tex`, t); if (!read(`${n}.html`).includes(stampOf(t))) bad.push(`${n}.html`); }
   for (const n of ['guide', 'journey']) same(`${n}.html`, html(n));
+  same('README.md', readme());
   return bad;
 }
 
@@ -113,5 +117,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url
   if (process.argv.includes('--check')) { const bad = check(); console.log(bad.length ? `out of date: ${bad.join(', ')}` : 'documents match the data'); process.exitCode = bad.length ? 1 : 0; } else {
     for (const [n, o] of Object.entries(PAPERS)) { if (!fs.existsSync(at(`docs/src/${n}.tex`))) continue; const t = latex(n); fs.writeFileSync(at(`latex/${n}.tex`), t); const w = web(n); fs.writeFileSync(at(`${n}.html`), page({ file: `${n}.html`, ...o, title: w.title, body: w.body, stamp: stampOf(t) })); console.log('wrote', `latex/${n}.tex, ${n}.html`); }
     for (const n of ['guide', 'journey']) if (fs.existsSync(at(`docs/src/${n}.html`))) { fs.writeFileSync(at(`${n}.html`), html(n)); console.log('wrote', `${n}.html`); }
+    fs.writeFileSync(at('README.md'), readme()); console.log('wrote README.md');
   }
 }

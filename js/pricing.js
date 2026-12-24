@@ -5,7 +5,7 @@ export const rateToProb = (r) => 1 - Math.exp(-r);
 export const probToRate = (p) => -Math.log(1 - p);
 
 // Calibrate the parametric trigger and price the bond at issue from background hazard. The bond attaches at the index
-// level reached with annual probability pa, but never below `floor` (0.05 g), where the building curves show no damage.
+// level reached with annual probability pa, but never below `floor` (0.05 g), where the building curves start.
 // pricing: { multiple, rf }: the spread is a multiple of the expected loss. New bonds paid 3.7 times it in 2024, 3.0 in 2025 and
 // 2.4 in 2026 so far (AM Best, reported by Artemis).
 export function structure(bond, sources, pricing) {

@@ -3,6 +3,7 @@ node_modules/
 __pycache__/
 latex/*.aux
 latex/*.log
+latex/*.build.log
 latex/*.fls
 latex/*.fdb_latexmk
 latex/*.out

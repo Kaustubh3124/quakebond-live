@@ -4,10 +4,11 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "start": "python3 -m http.server 8000",
-    "research": "node scripts/compare_gmpe.mjs && node scripts/fit_etas.mjs && node scripts/etas_recovery.mjs && node scripts/sensitivity.mjs && NODE_USE_ENV_PROXY=1 node scripts/backtest.mjs",
-    "research:final": "NODE_USE_ENV_PROXY=1 node scripts/fetch_strong_motion.mjs && node scripts/gmpe_residuals.mjs && node scripts/logic_tree.mjs && node scripts/basis_study.mjs 5 && node scripts/retrofit_study.mjs",
     "e2e": "node --test --test-concurrency=1 tests/e2e/*.e2e.mjs",
-    "latex": "node scripts/make_latex.mjs && (python3 -m http.server 8765 >/dev/null 2>&1 & S=$!; sleep 1; node scripts/latex_figs.cjs; kill $S) && cd latex && latexmk -pdf -interaction=nonstopmode paper.tex && latexmk -c paper.tex && python3 ../scripts/zip_latex.py"
+    "start": "python3 -m http.server 8000",
+    "data": "python3 scripts/build_data.py && NODE_USE_ENV_PROXY=1 node scripts/magnitudes.mjs --fetch && NODE_USE_ENV_PROXY=1 node scripts/fetch_strong_motion.mjs && python3 scripts/gem_data.py",
+    "models": "python3 scripts/gmpe_candidates.py && python3 scripts/gmm_reference.py",
+    "studies": "node scripts/magnitudes.mjs && node scripts/gmpe_test.mjs && node scripts/fit_etas.mjs && node scripts/etas_recovery.mjs && node scripts/catalogue_checks.mjs && node scripts/hazard_benchmark.mjs && node scripts/trigger_calibration.mjs && node scripts/compare_gmpe.mjs && node scripts/sensitivity.mjs && node scripts/logic_tree.mjs && node scripts/basis_study.mjs && node scripts/retrofit_study.mjs && node scripts/backtest.mjs && node scripts/worked_example.mjs",
+    "docs": "node scripts/figures.mjs && node scripts/build_docs.mjs && bash scripts/build_pdf.sh"
   }
 }

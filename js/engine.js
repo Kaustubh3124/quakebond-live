@@ -18,7 +18,7 @@ export const BOOK = [
 ];
 export const DEFAULTS = { rf: 0.0425, multiple: 3, issue: Date.UTC(2025, 6, 1), years: 3, memoryYears: 5, gmpe: 'tested', clustering: 'rj', etas: null,
   // Assumptions varied by the sensitivity study (scripts/sensitivity.mjs).
-  smooth: 1, bigShare: 0.5, bgFloor: 0.05, bShift: 0, mmaxShift: 0, indexSigma: 0.25, triggerFloor: 0.05, histStart: null, shallowKm: null };
+  smooth: 1, bigShare: 0.5, bgFloor: 0.05, bShift: 0, mmaxShift: 0, indexSigma: 0.25, triggerFloor: 0.05, histStart: null, shallowKm: null, decluster: 'gk' };
 const addYears = (t, y) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear() + y, d.getUTCMonth(), d.getUTCDate()); };
 
 export class Engine {
@@ -38,7 +38,7 @@ export class Engine {
     // Large events count from 1900 on, smaller ones only from when the catalogue became complete for them.
     const windows = this.opts.histStart == null ? H.WINDOWS : [[H.MMIN, new Date(this.opts.histStart).getUTCFullYear()]];
     const hist = this.events.filter((e) => e.t < issue && H.usable(e, windows));
-    this.main = H.decluster(hist);
+    this.main = H.decluster(hist, H.CLUSTER_WINDOWS[this.opts.decluster]);
     this.b = H.recurrence(this.main, issue, { windows });
     if (this.opts.bShift) this.b = { ...this.b, b: this.b.b + this.opts.bShift };
     this.grid = H.hazardGrid(this.main, this.b, { windows, until: issue, scale: this.opts.smooth, bigShare: this.opts.bigShare, floor: this.opts.bgFloor, shallowKm: this.opts.shallowKm });

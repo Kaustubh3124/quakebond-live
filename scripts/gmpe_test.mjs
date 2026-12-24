@@ -1,5 +1,5 @@
 // Which published ground-motion model fits earthquakes recorded and felt in India and its neighbours?
-// Two independent bodies of evidence, neither used to build the models:
+// Two bodies of evidence:
 //   data/strong_motion.json  instrumental PGA from USGS ShakeMap station lists (scripts/fetch_strong_motion.mjs)
 //   data/macroseismic.json   felt intensities from the same source
 // Dozens of published models are compared (scripts/gmpe_candidates.py evaluates them with the OpenQuake engine).

@@ -250,7 +250,7 @@ Table~\ref{tab:delivered} gives the levels and real attachment probabilities beh
 \end{table}
 
 \subsection{One assumption at a time}
-Table~\ref{tab:sens} and Figure~\ref{fig:tornado} change one assumption at a time and structure the bonds again. The trigger floor and the ground-motion set move the spread of the whole book most.
+Table~\ref{tab:sens} and Figure~\ref{fig:tornado} change one assumption at a time and structure the bonds again. The trigger floor and the ground-motion set move the spread of the whole book most. Smaller or larger windows for removing aftershocks \citep[the variants of Uhrhammer and Gr\"unthal in the review of][]{vanstiphout2012} give <<num(se.factors.find((f) => /Aftershock/.test(f.name)).low.book, 0)>>--<<num(se.factors.find((f) => /Aftershock/.test(f.name)).high.book, 0)>> bp, and other conversions of $m_b$ <<num(se.factors.find((f) => /mb/.test(f.name)).low.book, 0)>>--<<num(se.factors.find((f) => /mb/.test(f.name)).high.book, 0)>> bp, against <<num(se.baseline.book, 0)>> bp.
 
 \begin{table}[htbp]\centering
 \caption{Spread of the bonds under other assumptions (basis points).}\label{tab:sens}
@@ -407,7 +407,7 @@ Table~\ref{tab:retro} gives the result by city and Table~\ref{tab:retrocells} th
 \end{table}
 
 \section{Reproducing the results}\label{sec:repro}
-The repository \url{https://github.com/Kaustubh3124/quakebond-live} holds the code, the input data and the results. The programs need Node.js; the test of the candidate models and the learned triggers also need Python with OpenQuake and scikit-learn. \texttt{npm test} checks the code and that the documents match the data. The main programs, in the folder \texttt{scripts}, are:
+The repository \url{https://github.com/Kaustubh3124/quakebond-live} holds the code, the input data and the results. The programs need Node.js; the test of the candidate models and the learned triggers also need Python with OpenQuake and scikit-learn. \texttt{npm run studies} repeats every study from the stored input data, \texttt{npm run docs} rebuilds this text, and \texttt{npm test} checks the code and that the documents match the data. The main programs, in the folder \texttt{scripts}, are:
 
 \begin{center}\footnotesize
 \begin{tabular}{@{}lll@{}}
@@ -429,6 +429,7 @@ Program & Result file in \texttt{data} & Section \\
 \texttt{fit\_etas.mjs}, \texttt{etas\_recovery.mjs} & \texttt{etas\_fit.json}, \texttt{etas\_recovery.json} & \ref{sec:aftershocks} \\
 \texttt{backtest.mjs} & \texttt{backtest.json} & \ref{sec:aftershocks} \\
 \texttt{retrofit\_study.mjs} & \texttt{retrofit\_study.json} & \ref{sec:retro} \\
+\texttt{worked\_example.mjs} & \texttt{worked\_example.json} & online guide \\
 \bottomrule
 \end{tabular}
 \end{center}

@@ -2,7 +2,7 @@
 // call these functions on the same data files, so their numbers cannot drift apart.
 // A table is { title, head, align, rows, note }. A row is an array of cells, or { group: 'text' } for a sub-heading.
 // Cells are plain text; **double stars** mark bold.
-export const FILES = { gt: 'gmpe_test', gm: 'gmpe_models', gc: 'gmpe_compare', cc: 'catalogue_checks', tc: 'trigger_calibration', hb: 'hazard_benchmark', se: 'sensitivity', lt: 'logic_tree', bs: 'basis_study', rs: 'retrofit_study', et: 'etas_fit', er: 'etas_recovery', bt: 'backtest', mw: 'magnitudes', gem: 'gem/buildings' };
+export const FILES = { gt: 'gmpe_test', gm: 'gmpe_models', gc: 'gmpe_compare', cc: 'catalogue_checks', tc: 'trigger_calibration', hb: 'hazard_benchmark', se: 'sensitivity', lt: 'logic_tree', bs: 'basis_study', rs: 'retrofit_study', et: 'etas_fit', er: 'etas_recovery', bt: 'backtest', mw: 'magnitudes', gem: 'gem/buildings', ex: 'worked_example' };
 
 // ---------- number formats ----------
 const M = '−';
