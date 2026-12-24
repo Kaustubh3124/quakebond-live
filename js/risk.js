@@ -137,7 +137,7 @@ export const TRIGGERS = {
   point: { name: 'Modelled PGA', unit: 'g', note: 'PGA at the city centre, computed from the reported magnitude and location' },
   model: { name: 'Modelled loss', unit: '', note: 'Loss of the portfolio computed from the reported magnitude and location, with no recordings' },
   station: { name: 'Station average', unit: 'g', note: 'Mean PGA recorded by the strong-motion stations in the city' },
-  ml: { name: 'ML index', unit: '', note: 'Statistical model of the loss, fitted on the design years, from the station records, magnitude, distance and depth' },
+  ml: { name: 'Regression index', unit: '', note: 'Loss predicted by a regression on the station records, magnitude, distance and depth, fitted on the design years' },
   shakemap: { name: 'Station + model map', unit: '', note: 'Portfolio loss computed from a shaking map that blends the station records with the ground-motion model' },
 };
 const RADII = [25, 50, 75, 100, 150, 200];
@@ -206,7 +206,7 @@ export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, 
 }
 
 // ---------- comparing triggers ----------
-// Every trigger is DESIGNED on one simulated history (thresholds, circle radius, ML weights) and SCORED on another.
+// Every trigger is DESIGNED on one simulated history (thresholds, circle radius, regression weights) and SCORED on another.
 // The two histories may use different ground-motion models: designing with a wrong model and living in the right world
 // is what a bond with a bad hazard model goes through.
 
@@ -226,7 +226,7 @@ export function features(v) {
   return [1, m, m * m, hi - m, v.M, Math.log(v.dr + 10), v.depth > H.SHALLOW_KM ? 1 : 0];
 }
 export const relevant = (v) => v.station > 0.01 || v.point > 0.01;
-// ML index in the browser: regression of log loss on those features. scripts/ml_triggers.py fits tree ensembles and a
+// Regression index: least squares of log loss on those features. scripts/ml_triggers.py fits tree ensembles and a
 // neural network to the same data.
 export function fitMlIndex(evs) {
   const tr = evs.filter(relevant); if (tr.length < 50) return () => 0;

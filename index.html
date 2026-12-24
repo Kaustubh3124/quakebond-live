@@ -21,7 +21,7 @@
     </nav>
     <div class="status"><span class="dot" id="dot"></span><span id="statusText">Loading catalogue…</span></div>
     <div class="clock" id="clock"></div>
-    <a class="hdr-link" href="paper.html">Research paper</a> <a class="hdr-link" href="guide.html">Model guide</a>
+    <a class="hdr-link" href="paper.html">Research paper</a> <a class="hdr-link" href="guide.html">Model guide</a> <a class="hdr-link wide-only" href="journey.html">How it was built</a>
   </div>
   <div class="replay" id="replayBar" hidden>
     <div class="bar-in">
@@ -161,7 +161,7 @@
       <li><b>How often and where.</b> Aftershocks are removed with Gardner–Knopoff windows. The rate and b-value come from a Weichert (1980) fit that uses M≥5.5 from 1975, M≥6 from 1950, M≥6.5 from 1925 and M≥7 from 1900, the years from which each size is complete. The map averages two smoothed versions of past epicentres, with widths that adapt to how dense they are.</li>
       <li><b>How deep.</b> Quakes deeper than 50 km form their own source layer. Shallow ones follow a map of measured focal depths; default values in the catalogue (10 km, 33 km) are not used.</li>
       <li><b>Ground motion.</b> The default set holds the models that scored best on 326 regional records and 3,353 felt reports: Abrahamson et al. (2014) for shallow quakes, Parker et al. (2022) for deep ones and Atkinson &amp; Adams (2013) for the peninsula. The settings offer a second good set and the published Indian models, so you can see how much this choice matters.</li>
-      <li><b>Parametric trigger.</b> The index is the peak ground acceleration (PGA) computed at the city centre from the reported magnitude, place and depth; only M≥5.5 quakes count. It attaches at the level reached with a 2% chance a year and exhausts at 0.5%, but never attaches below 0.05 g, where the building curves show no damage. Payout is linear in between. In seven of the nine cities the floor decides, so those bonds attach less often than 2%.</li>
+      <li><b>Parametric trigger.</b> The index is the peak ground acceleration (PGA) computed at the city centre from the reported magnitude, place and depth; only M≥5.5 quakes count. It attaches at the level reached with a 2% chance a year and exhausts at 0.5%, but never attaches below 0.05 g, where the damage curves of the buildings start. Payout is linear in between. In seven of the nine cities the floor decides, so those bonds attach less often than 2%.</li>
       <li><b>Aftershocks.</b> Every M≥5 quake of the last five years adds a decaying chance of further quakes. The parameters come from a space-time ETAS model fitted to 1975–2015 and tested on 2016–2026, where it beat the generic Reasenberg–Jones values.</li>
       <li><b>Valuation.</b> Coupons and principal are discounted at the collateral yield and weighted by exp(−θ∫λ), the chance of survival after a risk loading θ. The spread is three times the expected loss, an assumption you can change. Each bond is issued at par, and a triggered payout cuts its principal at once.</li>
       <li><b>Risk lab.</b> Simulated histories follow the same maps. Losses are those of 150 homes per city, with building classes and vulnerability curves for India from the Global Earthquake Model Foundation. Six triggers are designed on one 20,000-year history and scored on another.</li>

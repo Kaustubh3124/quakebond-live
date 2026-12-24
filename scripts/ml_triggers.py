@@ -89,5 +89,5 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(os.cpu_count(), mp_context=mp.get_context("spawn")) as pool:
         best = tune(tuning[0] if tuning else files[0], pool)
         list(pool.map(run, [(f, best) for f in files]))
-    json.dump(dict(sklearn=sklearn.__version__, chosen=best, features=11, seconds=round(time.time() - t0, 1)), open(os.path.join(folder, "info.json"), "w"))
+    json.dump(dict(sklearn=sklearn.__version__, chosen=best, features=11), open(os.path.join(folder, "info.json"), "w"))
     print("ML indices:", {k: v["params"] for k, v in best.items()}, f"{time.time() - t0:.0f} s")

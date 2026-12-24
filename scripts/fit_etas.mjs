@@ -32,6 +32,6 @@ const out = {
   data: { mc: H.MC, train: ['1975-01-01', '2015-12-31'], test: ['2016-01-01', new Date(end).toISOString().slice(0, 10)], nTrain: n0, nTest, b: rnd(b) },
   etas: { ...sig(etas.P), nuPerYear: rnd(etas.P.nu * 365.25, 2), branching: rnd(X.branchingRatio(etas.P, b)), llTrain: rnd(etas.ll, 1), se: sig(se.se, 3), corr: se.corr.map((r) => r.map((v) => rnd(v, 2))) },
   rj: { ...X.RJ_AS_ETAS, nuPerYear: rnd(M.rj.P.nu * 365.25, 2), llTrain: rnd(M.rj.ll, 1) }, rjFit: { ...sig(M.rjFit.P), nuPerYear: rnd(M.rjFit.P.nu * 365.25, 2), llTrain: rnd(M.rjFit.ll, 1) }, poisson: { nuPerYear: rnd(M.poisson.P.nu * 365.25, 2), llTrain: rnd(M.poisson.ll, 1) },
-  test, compared, aic: Object.fromEntries(Object.keys(M).map((k) => [k, rnd(2 * K[k] - 2 * M[k].ll, 1)])), pricing: sig({ ...X.etasToRJ(etas.P, b), bgr: b }), seconds: rnd((performance.now() - t0) / 1000, 1),
+  test, compared, aic: Object.fromEntries(Object.keys(M).map((k) => [k, rnd(2 * K[k] - 2 * M[k].ll, 1)])), pricing: sig({ ...X.etasToRJ(etas.P, b), bgr: b }),
 };
-writeJson('data/etas_fit.json', out); console.log(out.data, out.etas, out.rjFit); console.table(test); console.table(compared); console.log(out.aic, out.pricing, out.seconds + ' s');
+writeJson('data/etas_fit.json', out); console.log(out.data, out.etas, out.rjFit); console.table(test); console.table(compared); console.log(out.aic, out.pricing, ((performance.now() - t0) / 1000).toFixed(1) + ' s');

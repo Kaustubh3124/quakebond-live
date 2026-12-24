@@ -56,9 +56,9 @@ export const lnPGA = (M, rHypo) => GMPE.c0 + GMPE.c1 * M - GMPE.c2 * Math.log(rH
 export const hypo = (epiKm, depthKm) => Math.hypot(epiKm, depthKm);
 
 export const GMPES = {
-  tested: { name: 'Best-tested set: Abrahamson et al. (2014), Parker et al. (2022), Atkinson & Adams (2013)', short: 'Best-tested set' },
-  alt: { name: 'Second set: Boore et al. (2014), BC Hydro (2016), Somerville et al. (2009)', short: 'Second set' },
-  india: { name: 'Sharma et al. (2009) + Raghukanth & Iyengar (2007)', short: 'Indian GMPEs' },
+  tested: { name: 'Best-tested set: Abrahamson et al. (2014), Parker et al. (2022), Atkinson & Adams (2013)', short: 'best-tested set' },
+  alt: { name: 'Second set: Boore et al. (2014), BC Hydro (2016), Somerville et al. (2009)', short: 'second set' },
+  india: { name: 'Sharma et al. (2009) + Raghukanth & Iyengar (2007)', short: 'published Indian models' },
   generic: { name: 'Generic placeholder', short: 'Generic' },
 };
 let ACTIVE = 'tested';

@@ -214,7 +214,7 @@ function renderEvents() {
     const place = e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.place)}</a>` : esc(e.place);
     return `<tr data-ev="${esc(e.id)}" class="${e.scenario ? 'scn' : ''}${lcEv && e.id === lcEv.id ? ' pick' : ''}"><td title="${utc(e.t)}">${S.newIds.has(e.id) ? '<b class="acc">New</b> ' : ''}${ago(e.t, t)}</td><td><span class="mag ${mc}" title="Moment magnitude used: ${e.mag.toFixed(2)}">${mg(e)}</span></td>
       <td class="place">${place}</td><td class="n hide-s">${e.depth.toFixed(0)} km</td><td>${esc(near.x.bond.city)} <span class="muted">${near.d.toFixed(0)} km</span></td>
-      <td class="n ${rel >= 1 ? 'down' : ''}">${idx.toFixed(3)} g <span class="muted">${pct(rel, 0)}</span></td><td class="n ${cls(-imp, 0.0005)}">${Math.abs(imp) < 0.0005 ? '–' : signed(-imp, 3)}</td></tr>`;
+      <td class="n ${rel >= 1 ? 'down' : ''}">${idx < 0.0005 ? '&lt;0.001' : idx.toFixed(3)} g <span class="muted">${pct(rel, 0)}</span></td><td class="n ${cls(-imp, 0.0005)}">${Math.abs(imp) < 0.0005 ? '–' : signed(-imp, 3)}</td></tr>`;
   }).join('')}</tbody>`;
 }
 
