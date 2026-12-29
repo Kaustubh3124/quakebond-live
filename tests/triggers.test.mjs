@@ -54,6 +54,17 @@ test('designed with the published Indian models, a modelled PGA trigger pays out
 
 test('the published studies cover every case and city', () => {
   const b = json('data/basis_study.json'), r = json('data/retrofit_study.json'), l = json('data/logic_tree.json');
-  assert.equal(Object.keys(b.cases).length, 14); for (const c of ['base', 'slight', 'wrongtrig', 'wrong']) assert.equal(Object.keys(b.cases[c].avg).length, 11); for (const c of Object.values(b.cases)) assert.equal(Object.keys(c.cities).length, 9);
+  assert.equal(Object.keys(b.cases).length, 16); for (const c of ['base', 'slight', 'wrongtrig', 'wrong', 'careful', 'carefultrig']) assert.equal(Object.keys(b.cases[c].avg).length, 11); for (const c of Object.values(b.cases)) assert.equal(Object.keys(c.cities).length, 9);
   assert.equal(r.models.tested.length, 9); assert.deepEqual(l.branches, [2187, 2187]); near(l.modelled.variance.reduce((a, v) => a + v.share, 0), 1, 0.1, 'first-order shares');
+});
+
+test('in the published study every trigger faces the same losses', () => {
+  // Years with both a loss and a payout, counted from the losses and from the payouts, must agree. Until 29 December 2026 they did
+  // not for the learned triggers in quiet cities. (The circle is left out: its radius changes between seeds, and so the averages differ.)
+  for (const [name, c] of Object.entries(json('data/basis_study.json').cases)) for (const [id, q] of Object.entries(c.cities)) for (const [k, t] of Object.entries(q.t)) if (k !== 'box') near(t.pfl * (1 - t.falseShare), q.lossP * (1 - t.missShare), 1e-3, `${name} ${id} ${k}`);
+});
+
+test('the regression index learns from weak shaking too', () => {
+  const ev = Array.from({ length: 400 }, (_, i) => { const a = -6 + 4 * ((i * 0.618) % 1), x = 0.3 * Math.sin(i * 7.1); return { rec: [a, a + x, a - x, a], M: 5.5 + ((i * 0.37) % 1) * 2, dr: 20 + ((i * 0.71) % 1) * 200, depth: 15, loss: 0.02 * Math.exp(a) }; }), f = R.fitMlIndex(ev), weak = ev.filter((v) => Math.max(...v.rec) < Math.log(0.01));
+  assert.ok(weak.length > 50 && weak.every((v) => f(v) >= 0) && weak.filter((v) => f(v) > 0).length > weak.length / 2, 'earthquakes below 0.01 g are not ignored');
 });

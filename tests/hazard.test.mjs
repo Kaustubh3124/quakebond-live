@@ -66,7 +66,7 @@ test('regions, rupture geometry and the model switch', () => {
   for (const [la, lo, r] of [[28.6, 77.2, 'active'], [23, 72.6, 'wc'], [13, 77.6, 'south'], [17.2, 73.8, 'koyna'], [25.6, 91.9, 'active']]) assert.equal(H.tectonicRegion(la, lo), r);
   assert.ok(H.rjbApprox(20, 7.8) < 20); near(H.rjbApprox(500, 6), 500, 6); near(H.rjbApprox(0, 7), 0, 1e-9);
   const ev = { mag: 7, lat: 28, lon: 84, depth: 15 }, site = { lat: 27.7, lon: 85.3 }, v = Object.keys(H.GMPES).map((k) => { H.setGMPE(k); return H.indexPGA(ev, site); }); H.setGMPE('tested');
-  assert.equal(new Set(v.map((x) => x.toFixed(6))).size, 4); assert.ok(v.every((x) => x > 0.01 && x < 0.6), v.join());
+  assert.equal(new Set(v.map((x) => x.toFixed(6))).size, 4, 'five sets, but beyond its range the careful one equals the best-tested one'); near(v[Object.keys(H.GMPES).indexOf('careful')], v[Object.keys(H.GMPES).indexOf('tested')], 1e-12); assert.ok(v.every((x) => x > 0.01 && x < 0.6), v.join());
   near(H.reachKm(7, v[0], 15, 28, 84), H.distKm(28, 84, 27.7, 85.3), 1);
 });
 

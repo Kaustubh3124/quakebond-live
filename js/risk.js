@@ -227,13 +227,12 @@ export function features(v) {
   const s = v.rec.filter((x) => x === x), n = s.length, m = n ? s.reduce((a, x) => a + x, 0) / n : Math.log(Math.max(v.point, 1e-4)), hi = n ? Math.max(...s) : m;
   return [1, m, m * m, hi - m, v.M, Math.log(v.dr + 10), v.depth > H.SHALLOW_KM ? 1 : 0];
 }
-export const relevant = (v) => v.station > 0.01 || v.point > 0.01;
 // Regression index: least squares of log loss on those features. scripts/ml_triggers.py fits tree ensembles and a
-// neural network to the same data.
+// neural network to the same data. All events count, also the weak ones: in a quiet city they make up half of the 2% layer.
 export function fitMlIndex(evs) {
-  const tr = evs.filter(relevant); if (tr.length < 50) return () => 0;
-  const w = ols(tr.map(features), tr.map((v) => Math.log(1e-4 + v.loss)), 1e-3);
-  return (v) => (relevant(v) ? Math.max(0, Math.exp(features(v).reduce((a, x, i) => a + x * w[i], 0)) - 1e-4) : 0);
+  if (evs.length < 50) return () => 0;
+  const w = ols(evs.map(features), evs.map((v) => Math.log(1e-4 + v.loss)), 1e-3);
+  return (v) => Math.max(0, Math.exp(features(v).reduce((a, x, i) => a + x * w[i], 0)) - 1e-4);
 }
 // Annual loss-layer and payout fractions, each capped at 1.
 const annual = (evs, fr, years) => { const a = new Float64Array(years); evs.forEach((v, i) => { if (fr[i] > 0) a[v.year] = Math.min(1, a[v.year] + fr[i]); }); return a; };

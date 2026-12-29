@@ -1,8 +1,8 @@
 // Which trigger design hedges a city's building losses best, and what happens when the bond is designed with a wrong
 // ground-motion model? Every trigger is designed on 20,000 simulated years and scored on 20,000 others, for nine cities
 // and several random seeds. Machine-learning triggers are trained by scripts/ml_triggers.py on the same design years, with
-// the right model and with the wrong ones. Output: data/basis_study.json. Run: node scripts/basis_study.mjs [seeds]
-// (about 9 minutes on 4 cores)
+// the right model and with the wrong ones. Output: data/basis_study.json. Run: node scripts/basis_study.mjs [seeds] [cases]
+// (about 12 minutes on 4 cores; with a list like n1,n2 only these cases are run and written into the file)
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -18,6 +18,8 @@ const CASES = {
   base: ['Right model, 4 stations', {}, {}],
   wrong: ['Trigger and loss layer from the published Indian model', { truth: 'india', contract: 'india' }, { truth: 'tested', contract: 'india' }],
   wrongtrig: ['Trigger only from the published Indian model', { truth: 'india', contract: 'india' }, { truth: 'tested', contract: 'india' }, { trueLayer: true }],
+  careful: ['Trigger and loss layer, Indian model within its range only', { truth: 'careful', contract: 'careful' }, { truth: 'tested', contract: 'careful' }],
+  carefultrig: ['Trigger only, Indian model within its range only', { truth: 'careful', contract: 'careful' }, { truth: 'tested', contract: 'careful' }, { trueLayer: true }],
   slight: ['Trigger and loss layer from the second model set', { truth: 'alt', contract: 'alt' }, { truth: 'tested', contract: 'alt' }],
   n1: ['1 station', { stations: 1 }, { stations: 1 }], n2: ['2 stations', { stations: 2 }, { stations: 2 }], n8: ['8 stations', { stations: 8 }, { stations: 8 }], n16: ['16 stations', { stations: 16 }, { stations: 16 }],
   outage: ['4 stations, each fails 1 time in 4', { outage: 0.25 }, { outage: 0.25 }],
@@ -26,8 +28,8 @@ const CASES = {
   struct: ['Structure 70% of building value', {}, {}, { split: 0.7 }], nonstruct: ['Structure 30% of building value', {}, {}, { split: 0.3 }],
   remote: ['Layer: 1-in-100 to 1-in-500 years', {}, {}, { pa: 0.01, pe: 0.002 }],
 };
-const FULL = ['base', 'wrong', 'wrongtrig', 'slight']; // run with every seed and with the ML triggers; the others with two seeds
-const DATA = { base: 'base', wrong: 'wrong', wrongtrig: 'wrong', slight: 'slight' }; // "wrongtrig" is the same simulation as "wrong"
+const FULL = ['base', 'wrong', 'wrongtrig', 'slight', 'careful', 'carefultrig']; // run with every seed and with the ML triggers; the others with two seeds
+const DATA = { base: 'base', wrong: 'wrong', wrongtrig: 'wrong', careful: 'careful', carefultrig: 'careful', slight: 'slight' }; // "…trig" is the same simulation as the case without "trig"; only the loss layer differs
 
 if (!isMainThread) {
   const eng = new Engine(catalogue()).build(); let split = null;
@@ -37,15 +39,15 @@ if (!isMainThread) {
     const D = sim(d, 1), S = sim(t, 3), s = R.basisStudy(D, S, YEARS, x.pa ?? bond.pa, x.pe ?? bond.pe, { trueLayer: x.trueLayer });
     if (dir) { // data for the machine-learning models
       const line = (v, w) => [w, v.year, v.loss.toPrecision(6), Math.min(1, Math.max(0, (v.loss - s.La) / (s.Le - s.La))).toFixed(5), Math.log(v.point).toFixed(4), ...v.rec.map((r) => r.toFixed(4)), v.M.toFixed(3), Math.log(v.dr + 10).toFixed(4), v.depth.toFixed(1)].join(',');
-      const keep = (a) => a.filter(R.relevant); fs.writeFileSync(path.join(dir, `${tune ? 'TUNE_' : ''}${name}_${id}_${seed}.csv`), ['set,year,loss,layer,point,r1,r2,r3,r4,M,lnd,depth', ...keep(D).map((v) => line(v, 0)), ...keep(S).map((v) => line(v, 1))].join('\n'));
+      fs.writeFileSync(path.join(dir, `${tune ? 'TUNE_' : ''}${name}_${id}_${seed}.csv`), ['set,year,loss,layer,point,r1,r2,r3,r4,M,lnd,depth', ...D.map((v) => line(v, 0)), ...S.map((v) => line(v, 1))].join('\n'));
     }
     for (const r of Object.values(s.res)) delete r.pts;
     parentPort.postMessage({ id, name, seed, s, tune });
   });
 } else {
-  const N = +(process.argv[2] || 5), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'basis-')), t0 = Date.now(), jobs = [], all = [];
-  for (const name of Object.keys(CASES)) for (const { id } of BOOK) for (let seed = 1; seed <= (FULL.includes(name) ? N : Math.min(2, N)); seed++) jobs.push({ id, name, seed, dir: DATA[name] === name ? dir : null });
-  jobs.push({ id: 'GAU', name: 'base', seed: 99, dir, tune: true }); // for choosing ML hyper-parameters only
+  const N = +(process.argv[2] || 5), only = process.argv[3]?.split(','), names = Object.keys(CASES).filter((k) => !only || only.includes(k)), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'basis-')), t0 = Date.now(), jobs = [], all = [];
+  for (const name of names) for (const { id } of BOOK) for (let seed = 1; seed <= (FULL.includes(name) ? N : Math.min(2, N)); seed++) jobs.push({ id, name, seed, dir: DATA[name] === name ? dir : null });
+  if (!only) jobs.push({ id: 'GAU', name: 'base', seed: 99, dir, tune: true }); // for choosing ML hyper-parameters only
   const busy = { IMF: 3, GAU: 2, GTK: 2, SXR: 1, DDN: 1 }; jobs.sort((a, b) => (busy[b.id] || 0) - (busy[a.id] || 0)); // long jobs first
   await Promise.all(Array.from({ length: Math.min(os.cpus().length, 8) }, () => new Promise((done, fail) => {
     const w = new Worker(new URL(import.meta.url)), next = () => { const j = jobs.shift(); if (j) w.postMessage(j); else { w.terminate(); done(); } };
@@ -54,20 +56,23 @@ if (!isMainThread) {
   all.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id) || a.seed - b.seed); // not the order in which the workers finished
   console.log(`${all.length} simulations in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   // tree ensembles and a neural network, trained on the design years only
-  execFileSync('python3', [new URL('ml_triggers.py', import.meta.url).pathname, dir], { stdio: 'inherit' });
-  const info = JSON.parse(fs.readFileSync(path.join(dir, 'info.json')));
+  if (only?.some((k) => DATA[k])) throw new Error('cases with machine learning need the full run');
+  if (!only) execFileSync('python3', [new URL('ml_triggers.py', import.meta.url).pathname, dir], { stdio: 'inherit' });
+  const old = only ? JSON.parse(fs.readFileSync(new URL('../data/basis_study.json', import.meta.url))) : null, info = old ? old.ml : JSON.parse(fs.readFileSync(path.join(dir, 'info.json')));
   for (const m of all.filter((q) => DATA[q.name])) {
     const [head, ...rows] = fs.readFileSync(path.join(dir, `${DATA[m.name]}_${m.id}_${m.seed}.out.csv`), 'utf8').trim().split('\n').map((l) => l.split(',')), ev = rows.map((r) => Object.fromEntries(head.map((h, i) => [h, +r[i]]))), b = BOOK.find((q) => q.id === m.id);
-    const D = ev.filter((v) => !v.set), S = ev.filter((v) => v.set), d = R.designTriggers(D, YEARS, b.pa, b.pe, { keys: ['gbm', 'rf', 'nn'] }); if (m.name === 'wrongtrig') d.layer = R.calibrate(S.map((v) => v.loss), YEARS, b.pa, b.pe);
+    const D = ev.filter((v) => !v.set), S = ev.filter((v) => v.set), d = R.designTriggers(D, YEARS, b.pa, b.pe, { keys: ['gbm', 'rf', 'nn'] }); d.layer = { A: m.s.La, E: m.s.Le }; // the layer of the other triggers
     for (const k of ['best_all', 'best_src']) d.trig[k] = { A: 0, E: 1, fn: (v) => v[k] }; // these predict the payout itself
-    const s = R.scoreTriggers(S, YEARS, d);
+    const s = R.scoreTriggers(S, YEARS, d); if (Math.abs(s.lossP - m.s.lossP) * YEARS > 2 || Math.abs(s.lossEL / m.s.lossEL - 1) > 1e-4) throw new Error(`${m.name} ${m.id} ${m.seed}: the learned triggers face other losses than the rest`);
     for (const r of Object.values(s.res)) delete r.pts; Object.assign(m.s.res, s.res);
   }
   fs.rmSync(dir, { recursive: true });
 
   // mean over seeds, spread between seeds, and the mean over cities with its Monte Carlo standard error
   const F = ['he', 'corr', 'pfl', 'el', 'missShare', 'falseShare', 'es'], out = { years: YEARS, seeds: N, ml: info, cases: {} };
+  if (old && (old.seeds !== N || old.years !== YEARS)) throw new Error('other seeds or years than in the file');
   for (const [name, [label]] of Object.entries(CASES)) {
+    if (!names.includes(name)) { if (old.cases[name]) out.cases[name] = old.cases[name]; continue; }
     const rs = all.filter((m) => m.name === name), keys = Object.keys(rs[0].s.res), seeds = [...new Set(rs.map((m) => m.seed))], cities = {};
     for (const { id, city } of BOOK) {
       const c = rs.filter((m) => m.id === id), sd = (v) => { const m = mean(v); return v.length > 1 ? Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / (v.length - 1)) : 0; };

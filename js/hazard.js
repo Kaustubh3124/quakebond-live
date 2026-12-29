@@ -59,8 +59,13 @@ export const GMPES = {
   tested: { name: 'Best-tested set: Abrahamson et al. (2014), Parker et al. (2022), Atkinson & Adams (2013)', short: 'best-tested set' },
   alt: { name: 'Second set: Boore et al. (2014), BC Hydro (2016), Somerville et al. (2009)', short: 'second set' },
   india: { name: 'Sharma et al. (2009), Gupta (2010), Raghukanth & Iyengar (2007)', short: 'published Indian models' },
+  careful: { name: 'Sharma et al. (2009) for M5–7 within 100 km, Abrahamson et al. (2014) elsewhere, Gupta (2010), Raghukanth & Iyengar (2007)', short: 'published Indian models, within their range' },
   generic: { name: 'Generic placeholder', short: 'Generic' },
 };
+// The range for which the data of Sharma et al. (2009) are adequate, according to Douglas (2024). The set `india` uses it for all shallow earthquakes, as
+// software does that gives a value for any distance; the set `careful` keeps to the range and takes the tested model elsewhere.
+export const SHARMA_RANGE = { mmax: 7, rjb: 100 };
+const inRange = (M, repi) => M <= SHARMA_RANGE.mmax && rjbApprox(repi, M) <= SHARMA_RANGE.rjb;
 let ACTIVE = 'tested';
 export const setGMPE = (k) => { if (GMPES[k]) ACTIVE = k; return ACTIVE; };
 export const getGMPE = () => ACTIVE;
@@ -90,6 +95,7 @@ export const topOfRupture = (M, depth) => Math.max(0, depth - halfWidth(M));
 // im: 0 PGA, 1-3 SA at 0.3 / 0.6 / 1.0 s. Models that only give PGA borrow the spectral shape of the tested set.
 export function gm(M, repi, depth, lat, lon, model = ACTIVE, im = 0) {
   const reg = tectonicRegion(lat, lon);
+  if (model === 'careful') model = reg === 'active' && depth <= SHALLOW_KM && !inRange(M, repi) ? 'tested' : 'india';
   if (im && (model === 'generic' || (model === 'india' && reg === 'active'))) return gm(M, repi, depth, lat, lon, model) + gm(M, repi, depth, lat, lon, 'tested', im) - gm(M, repi, depth, lat, lon, 'tested');
   if (model === 'generic') return lnPGA(M, hypo(repi, depth));
   if (reg !== 'active') return model === 'india' ? G.peninsula(M, hypo(repi, depth), reg, im) : model === 'alt' ? G.somerville(M, rjbApprox(repi, M), { im }) : G.atkinsonAdams(M, repi, { im });
@@ -107,6 +113,7 @@ const splitSigma = (sigma) => ({ tau: 0.54 * sigma, phi: 0.84 * sigma, sigma });
 export function gmSigma(M, repi, depth, lat, lon, model = ACTIVE, im = 0) {
   if (model === 'generic') return splitSigma(GMPE.sigma);
   const reg = tectonicRegion(lat, lon), deep = depth > SHALLOW_KM;
+  if (model === 'careful') model = reg === 'active' && !deep && !inRange(M, repi) ? 'tested' : 'india';
   if (reg !== 'active') return splitSigma(model === 'india' ? G.peninsulaSigma(reg) : model === 'alt' ? G.somervilleSigma(im) : G.atkinsonAdamsSigma(im));
   if (model === 'india') return splitSigma((deep ? G.GUPTA10 : G.SHARMA09).sigma * Math.LN10);
   if (model === 'alt') return deep ? G.SLAB_SIGMA : G.bssaSigma(M, rjbApprox(repi, M), im);

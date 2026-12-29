@@ -78,3 +78,36 @@ test('the limit of M5.5 does not favour the main result, and the decision log qu
   assert.ok(C('five').own.nine.india < C('base').own.nine.india); assert.ok(FR.rows.every((r) => r.own.five.india <= r.own.base.india * 1.02), 'in every single city');
   for (const v of [pc(C('five').chance.tested.any, 1), pc(C('five').own.nine.india, 2), pc(C('base').own.nine.india, 2)]) assert.ok(log.includes(v), `decision log, row 57: ${v}`);
 });
+
+test('the relations between acceleration and felt intensity give the values worked out by hand', () => {
+  // 0.1 g = 98.0665 cm/s2, log10 = 1.99152; 0.02 g = 19.6133 cm/s2, log10 = 1.29255
+  const at = (g, k) => G.pgaToMmi(Math.log(g), k);
+  for (const [k, strong, weak] of [['global', 6.2506, 4.3988], ['california', 5.7686, 3.7835], ['himalaya', 6.5806, 4.3208], ['china', 6.3414, 4.3101], ['iran', 6.3306, 3.9051]]) { near(at(0.1, k), strong, 1e-3, k); near(at(0.02, k), weak, 1e-3, k); }
+  near(at(0.1), at(0.1, 'global'), 1e-12, 'the relation used everywhere is the global one'); assert.ok(at(1e-9) === 1 && at(50) === 10, 'the scale ends at 1 and 10');
+});
+
+test('the Himalayan model within its range: the model itself inside, the best-tested one outside', () => {
+  const both = (m, d, z, la, lo, s) => [H.gm(m, d, z, la, lo, s), H.gmSigma(m, d, z, la, lo, s).sigma], same = (a, b, msg) => a.forEach((x, i) => near(x, b[i], 1e-12, msg));
+  for (const m of [5.5, 6, 6.5, 7]) for (const d of [10, 60, 95]) { assert.ok(H.rjbApprox(d, m) <= 100); same(both(m, d, 15, 30, 80, 'careful'), both(m, d, 15, 30, 80, 'india'), `M${m} at ${d} km`); }
+  for (const [m, d] of [[5.5, 130], [6.5, 140], [7, 160], [7.5, 20], [8, 250]]) same(both(m, d, 15, 30, 80, 'careful'), both(m, d, 15, 30, 80, 'tested'), `M${m} at ${d} km`);
+  same(both(6.5, 200, 90, 24.8, 93.9, 'careful'), both(6.5, 200, 90, 24.8, 93.9, 'india'), 'deep earthquakes keep the model of Gupta (2010)'); same(both(6, 200, 15, 20, 77, 'careful'), both(6, 200, 15, 20, 77, 'india'), 'and the peninsula its own');
+});
+
+test('bonds set with it: one city worked out again, and the decision log quotes the right numbers', () => {
+  const gc = json('data/gmpe_compare.json'), S = site('DDN'), src = (m) => H.siteSources(E.grid, S.lat, S.lon, B.b, { model: m, full: true }), rate = -Math.log(0.98), chance = (m) => 1 - Math.exp(-H.exceedRate(src('tested'), H.levelForRate(src(m), rate)));
+  for (const m of ['india', 'careful']) near(chance(m), gc.rows.find((r) => r.id === 'DDN').recorded[m].pReal, 2e-4, m);
+  assert.ok(gc.rows.every((r) => r.recorded.careful.pReal >= r.recorded.india.pReal - 3e-4), 'the range never makes the model look worse');
+  const log = fs.readFileSync(new URL('../docs/decision-log.md', import.meta.url), 'utf8').split('\n'), line = (n) => log.find((l) => l.startsWith(`| ${n} |`)), pc = (x, d) => (100 * x).toFixed(d) + '%';
+  for (const [n, v] of [[60, pc(gc.summary.india.pReal, 1)], [60, pc(gc.summary.careful.pReal, 1)], [61, pc(gc.mixedFaulting.pReal, 2)], [22, pc(gc.mixedFaulting.pReal, 1)], [22, pc(gc.carefulMixed.pReal, 1)], [33, pc(json('data/basis_study.json').cases.wrongtrig.avg.point.he, 0)], [33, pc(json('data/basis_study.json').cases.carefultrig.avg.point.he, 0)]]) assert.ok(line(n).includes(v), `decision log, row ${n}: ${v}`);
+});
+
+test('every learned trigger finished learning', () => {
+  const ml = json('data/basis_study.json').ml; assert.ok(ml.longest, 'data/basis_study.json is out of date');
+  for (const [k, n] of Object.entries(ml.longest)) assert.ok(n < ml.chosen[k].params.max_iter, `${k}: ${n} rounds`);
+});
+
+test('near and distant records are scored on the same earthquakes as the reference', () => {
+  const F = json('data/gmpe_test.json').family; assert.equal(F.list.length, 13);
+  assert.ok(F.nCentral <= F.n && F.nFar < F.n); // records of M5 and more: all within 300 km, those of M5-7 within 100 km, those beyond 100 km
+  for (const q of F.list) { near(q.near.score - F.referenceNear, q.near.minusTested.mean, 2e-3, q.name); near(q.far.score - F.referenceFar, q.far.minusTested.mean, 2e-3, q.name); near(q.felt.score - F.referenceFelt, q.felt.minusTested.mean, 2e-3, q.name); }
+});

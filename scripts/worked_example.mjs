@@ -55,7 +55,7 @@ const sharma = Math.exp(G.sharma(M, rhypo)); // on rock, reverse faulting; made 
 if (Math.abs(lnParker - Math.log(median.tested)) > 1e-3) throw new Error('the worked formula and the code disagree');
 // what people in Imphal reported, next to what each set predicts on the same ground
 const cell = readJson('data/macroseismic.json').records.filter((r) => r.ev === quake.id && H.distKm(r.slat, r.slon, bond.lat, bond.lon) < 10)[0];
-const felt = { reported: cell.mmi, responses: cell.n, vs30: cell.vs30, predicted: Object.fromEntries(Object.keys(median).map((g) => { const ln = H.gm(M, cell.repi, quake.depth, quake.lat, quake.lon, g); return [g, rnd(G.pgaToMmi(ln + H.siteAmp(cell.vs30, Math.exp(ln)), M, cell.rrup), 1)]; })) };
+const felt = { reported: cell.mmi, responses: cell.n, vs30: cell.vs30, predicted: Object.fromEntries(Object.keys(median).map((g) => { const ln = H.gm(M, cell.repi, quake.depth, quake.lat, quake.lon, g); return [g, rnd(G.pgaToMmi(ln + H.siteAmp(cell.vs30, Math.exp(ln))), 1)]; })) };
 
 // ---------- the bond through the earthquake: issued a week before from what was known then ----------
 const start = Date.parse(REPLAYS.find((r) => r.id === 'manipur').start);

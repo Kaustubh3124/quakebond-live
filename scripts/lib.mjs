@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { Worker } from 'node:worker_threads';
 import * as H from '../js/hazard.js';
+import * as G from '../js/gmm.js';
 import * as R from '../js/risk.js';
 const at = (p) => new URL('../' + p, import.meta.url);
 export const readJson = (p) => JSON.parse(fs.readFileSync(at(p)));
@@ -62,6 +63,14 @@ export function gridModel({ mags, depths, dist, models }, name) {
   const { ln, sigma } = models[name], nd = dist.length, nz = depths.length, LD = dist.map((d) => Math.log(d + 8)), at = (v, x) => { let i = 0; while (i < v.length - 2 && v[i + 1] <= x) i++; return [i, Math.min(1, Math.max(0, (x - v[i]) / (v[i + 1] - v[i])))]; };
   return (m, d, z) => { const a = Math.round((m - mags[0]) * 10), [j, u] = at(depths, z), [k, w] = at(LD, Math.log(d + 8)), g = (t, q) => { const o = (a * nz + q) * nd + k; return t[o] + (t[o + 1] - t[o]) * w; }; return [ln, sigma].map((t) => g(t, j) * (1 - u) + g(t, j + 1) * u); };
 }
+// Sharma et al. (2009) for a region with mixed faulting: half of their term for faulting other than reverse, as in gmm.js for
+// unknown faulting. A `swap` for shallow earthquakes in active crust; deep ones follow Gupta (2010), which has no such term.
+// `set`: 'india', or 'careful', which uses the model only in the range that its data support.
+const MIXED = 0.5 * G.SHARMA09.b6 * Math.LN10, inside = (m, d) => m <= H.SHARMA_RANGE.mmax && H.rjbApprox(d, m) <= H.SHARMA_RANGE.rjb;
+export const mixedSwap = (set) => (m, d, z) => [H.gm(m, d, z, 30, 80, set) + (set === 'india' || inside(m, d) ? MIXED : 0), H.gmSigma(m, d, z, 30, 80, set).sigma];
+// Sources of a site histogram with the shallow earthquakes of active crust moved by a + s (M - 6). The line is held constant
+// beyond M6.9, the largest of the records it was fitted to.
+export const shifted = (h, b, [a, s]) => Object.entries(h.classes).flatMap(([c, byMag]) => byMag.flatMap((g, q) => (!g ? [] : H.sourcesFrom({ full: h.full, classes: { [c]: byMag.map((v, i) => (i === q ? v : null)) } }, b).map((src) => (c === 'active' ? { ...src, mu: src.mu.map((v) => v + a + s * (Math.min(6.9, H.MMIN + (q + 0.5) * 0.1) - 6)) } : src)))));
 // Run jobs on all cores: `file` is a script that answers each message it receives as a worker with one result.
 export const pool = (file, jobs, onResult = () => {}) => { const out = new Array(jobs.length); let given = 0, back = 0; return Promise.all(Array.from({ length: Math.min(os.cpus().length, 8, jobs.length) }, () => new Promise((done, fail) => {
   const w = new Worker(new URL(file)); let i; const next = () => { i = given++; if (i < jobs.length) w.postMessage(jobs[i]); else { w.terminate(); done(); } };

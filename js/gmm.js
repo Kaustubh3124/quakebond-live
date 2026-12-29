@@ -156,12 +156,19 @@ export function gupta(M, rrup, depth) {
   return (c.c1 + c.c2 * m + c.c3 * Math.min(depth, 100) + c.c4 * R - 10 ** (.301 - .01 * m) * Math.log10(R)) * Math.LN10 - Math.log(980.665);
 }
 
-// ---------- PGA to felt intensity: Worden, Gerstenberger, Rhoades & Wald (2012, BSSA 102:204) ----------
-export function pgaToMmi(lnPga, M, R) {
-  const y = Math.log10(Math.exp(lnPga) * 980.665), b = y <= .14 ? 1.71 + 2.08 * y : y <= 1.57 ? 1.78 + 1.55 * y : -1.6 + 3.7 * y;
-  const adj = M == null ? 0 : -.91 + 1.02 * Math.log10(Math.min(300, Math.max(10, R))) - .17 * Math.min(7.3, Math.max(3, M));
-  return Math.min(10, Math.max(1, b + adj));
-}
+// ---------- PGA to felt intensity ----------
+// Published conversions from y = log10(PGA in cm/s2) to intensity. The global one is used. On pairs of an Indian record and a
+// felt report it is right on average, while the Californian one, used until 29 December 2026, is 0.6 units too low (`pairs` in
+// scripts/gmpe_test.mjs).
+const bend = (a1, b1, at, a2, b2) => (y) => (y <= at ? a1 + b1 * y : a2 + b2 * y);
+export const GMICE = {
+  global: { name: 'Caprio et al. 2015', region: 'global', f: bend(2.27, 1.647, 1.6, -1.361, 3.822) }, // BSSA 105:1476
+  california: { name: 'Worden et al. 2012', region: 'California', f: (y) => (y <= .14 ? 1.71 + 2.08 * y : bend(1.78, 1.55, 1.57, -1.6, 3.7)(y)) }, // BSSA 102:204
+  himalaya: { name: 'Panjamani et al. 2016', region: 'Himalaya', f: (y) => .142 + 3.233 * y }, // BSSA 106:1672
+  china: { name: 'Tian et al. 2021', region: 'China', f: (y) => .554 + 2.906 * y }, // Shock and Vibration 2021:5530862
+  iran: { name: 'Ahmadzadeh et al. 2020', region: 'Iran', f: (y) => -.58 + 3.47 * y }, // Pure Appl. Geophys. 177:5435
+};
+export const pgaToMmi = (lnPga, relation = 'global') => Math.min(10, Math.max(1, GMICE[relation].f(Math.log10(Math.exp(lnPga) * 980.665))));
 
 // ---------- correlation of residuals ----------
 // Between periods: Baker & Jayaram (2008, Earthquake Spectra 24:299); PGA is taken as T = 0.01 s.

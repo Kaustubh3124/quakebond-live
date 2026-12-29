@@ -19,7 +19,7 @@ test('settings switch the ground-motion and aftershock models', async () => {
   const { p, errs } = await app(), use = async (g, c) => { await p.evaluate(() => { document.querySelector('.settings').open = true; }); await p.selectOption('#stGmpe', g); await p.selectOption('#stClust', c); await p.click('#stApply'); await p.waitForTimeout(300); await ready(p); return text(p, '#statTab'); };
   const spread = async () => p.$$eval('#bookTab tbody tr', (r) => r.map((x) => x.innerText).join('\n')), before = await spread();
   assert.match(await use('india', 'rj'), /Sharma[\s\S]*Reasenberg/); assert.notEqual(await spread(), before);
-  assert.match(await use('alt', 'etas'), /Boore/); await p.evaluate(() => localStorage.clear()); assert.deepEqual(errs, []); await p.close();
+  assert.match(await use('careful', 'etas'), /Sharma[^\n]*within 100 km/); assert.match(await use('alt', 'etas'), /Boore/); await p.evaluate(() => localStorage.clear()); assert.deepEqual(errs, []); await p.close();
 });
 
 test('replay: the 2011 Sikkim earthquake writes the Gangtok bond down', async () => {

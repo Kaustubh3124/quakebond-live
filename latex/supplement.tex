@@ -125,7 +125,84 @@ The file gives two peaks for each record, the one reported by the network and on
 496 records of 146 earthquakes remain. When we prepared the new set we found two mistakes in our own treatment of the first one. Stations outside the area of a ShakeMap carry a default $V_{S30}$ of 760 m/s in the station lists, which concerned 154 records, all beyond 100 km; they now have the value of the USGS grid, and so have the felt reports. And 14 earthquakes had been used with their body-wave magnitude unconverted. Table~\ref{tab:sens2} shows that neither changes the results.
 
 \subsection{Felt reports}
-The same lists hold felt intensities. We use those of $M \geq 5$ earthquakes: 3,354 values from 128 earthquakes. Intensities assigned by experts and those from the online questionnaire ``Did You Feel It?'' are also shown separately; for online values we then require at least three responses. A model's PGA is moved from rock to the ground at the site as above and converted to intensity with \citet{worden2012}. Every earthquake counts equally in the averages, because a few earthquakes have hundreds of reports.
+The same lists hold felt intensities. We use those of $M \geq 5$ earthquakes: 3,354 values from 128 earthquakes. Intensities assigned by experts and those from the online questionnaire ``Did You Feel It?'' are also shown separately; for online values we then require at least three responses. A model's PGA is moved from rock to the ground at the site as above and converted to intensity with \citet{caprio2015}. Every earthquake counts equally in the averages, because a few earthquakes have hundreds of reports.
+
+\paragraph{Which conversion?} Published relations between PGA and intensity differ a lot, on average by 1.4 units for weak and 0.6 units for strong shaking in our data. We tested five of them without any ground-motion model. At 61 places a felt report lies at most 5 km from a station that recorded the same earthquake; Table~\ref{tab:pairs} and Figure~\ref{fig:pairs} compare the report with the intensity that each relation gives for the recorded peak. The global relation of \citet{caprio2015} is right on average, 0.05 [$-$0.25, 0.34] units, and at every level of shaking. The Californian relation of \citet{worden2012} is about 0.6 units too low at every level. The relation of \citet{panjamani2016}, made for the Himalaya, fits strong shaking but not weak shaking, and those for China \citep{tian2021} and Iran \citep{ahmadzadeh2020} are too low on average. Three limits remain. The average is known only to about 0.3 units. Stations and people who respond are not a random sample, since weak shaking is often neither recorded nor reported. And only two of the pairs belong to earthquakes deeper than 50 km. Their intensities are 0.7 units lower than the relation gives, so felt reports say little about the level of the models for deep earthquakes.
+
+\begin{table}[htbp]\centering
+\caption{Which conversion from PGA to intensity holds in and around India?}\label{tab:pairs}
+{\scriptsize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{40mm}rrrrr@{}}
+\toprule
+Felt report minus converted record & \multicolumn{1}{r}{\shortstack[r]{Caprio et al. \\ 2015, global}} & \multicolumn{1}{r}{\shortstack[r]{Worden et al. \\ 2012, \\ California}} & \multicolumn{1}{r}{\shortstack[r]{Panjamani et \\ al. 2016, \\ Himalaya}} & \multicolumn{1}{r}{\shortstack[r]{Tian et al. \\ 2021, China}} & \multicolumn{1}{r}{\shortstack[r]{Ahmadzadeh et \\ al. 2020, \\ Iran}} \\
+\midrule
+\textbf{All pairs} & \begin{tabular}[t]{@{}r@{}}\textbf{+0.05} \\ {}\textbf{[$-$0.25, 0.34]}\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{+0.60} \\ {}\textbf{[0.30, 0.88]}\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{+0.48} \\ {}\textbf{[0.06, 0.92]}\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{+0.47} \\ {}\textbf{[0.09, 0.86]}\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{+0.82} \\ {}\textbf{[0.43, 1.24]}\end{tabular} \\
+\addlinespace[3pt]
+\addlinespace
+\multicolumn{6}{l}{\emph{By recorded peak}} \\
+\addlinespace[3pt]
+$<$ 0.01 g & \begin{tabular}[t]{@{}r@{}}+0.12 \\ {}[$-$0.37, 0.64]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.68 \\ {}[0.19, 1.19]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+1.14 \\ {}[0.54, 1.78]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.97 \\ {}[0.39, 1.60]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+1.53 \\ {}[0.99, 2.10]\end{tabular} \\
+\addlinespace[3pt]
+0.01--0.03 g & \begin{tabular}[t]{@{}r@{}}+0.17 \\ {}[$-$0.33, 0.72]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.78 \\ {}[0.29, 1.33]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.32 \\ {}[$-$0.27, 0.89]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.32 \\ {}[$-$0.26, 0.88]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.75 \\ {}[0.13, 1.32]\end{tabular} \\
+\addlinespace[3pt]
+0.03--0.10 g & \begin{tabular}[t]{@{}r@{}}+0.15 \\ {}[$-$0.33, 0.63]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.66 \\ {}[0.20, 1.12]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.27 \\ {}[$-$0.73, 0.19]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.12 \\ {}[$-$0.59, 0.35]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.05 \\ {}[$-$0.41, 0.51]\end{tabular} \\
+\addlinespace[3pt]
+$\geq$ 0.10 g & \begin{tabular}[t]{@{}r@{}}$-$0.02 \\ {}[$-$0.33, 0.22]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.51 \\ {}[0.21, 0.75]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.11 \\ {}[$-$0.37, 0.15]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.27 \\ {}[0.02, 0.55]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.04 \\ {}[$-$0.25, 0.29]\end{tabular} \\
+\addlinespace[3pt]
+\addlinespace
+\multicolumn{6}{l}{\emph{Other choices}} \\
+\addlinespace[3pt]
+Every pair counts once & \begin{tabular}[t]{@{}r@{}}+0.20 \\ {}[$-$0.04, 0.38]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.74 \\ {}[0.52, 0.91]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.39 \\ {}[0.19, 0.64]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.45 \\ {}[0.26, 0.65]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.74 \\ {}[0.53, 1.01]\end{tabular} \\
+\addlinespace[3pt]
+Intensity assigned by experts & \begin{tabular}[t]{@{}r@{}}+0.04 \\ {}[$-$0.34, 0.39]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.58 \\ {}[0.20, 0.91]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.11 \\ {}[$-$0.58, 0.27]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.05 \\ {}[$-$0.41, 0.45]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.19 \\ {}[$-$0.27, 0.58]\end{tabular} \\
+\addlinespace[3pt]
+Intensity reported online & \begin{tabular}[t]{@{}r@{}}+0.07 \\ {}[$-$0.28, 0.48]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.63 \\ {}[0.28, 1.02]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.73 \\ {}[0.24, 1.31]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.65 \\ {}[0.20, 1.19]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+1.09 \\ {}[0.63, 1.61]\end{tabular} \\
+\addlinespace[3pt]
+M $<$ 5.8 & \begin{tabular}[t]{@{}r@{}}+0.01 \\ {}[$-$0.51, 0.62]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.57 \\ {}[0.06, 1.16]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+1.00 \\ {}[0.33, 1.83]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.85 \\ {}[0.22, 1.63]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+1.36 \\ {}[0.76, 2.08]\end{tabular} \\
+\addlinespace[3pt]
+M $\geq$ 5.8 & \begin{tabular}[t]{@{}r@{}}+0.08 \\ {}[$-$0.20, 0.34]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.62 \\ {}[0.36, 0.87]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.03 \\ {}[$-$0.33, 0.34]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.15 \\ {}[$-$0.20, 0.45]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.37 \\ {}[0.01, 0.69]\end{tabular} \\
+\addlinespace[3pt]
+Place of the report not the station itself & \begin{tabular}[t]{@{}r@{}}+0.03 \\ {}[$-$0.27, 0.34]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.58 \\ {}[0.29, 0.88]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.49 \\ {}[0.07, 0.96]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.47 \\ {}[0.09, 0.91]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.84 \\ {}[0.44, 1.28]\end{tabular} \\
+\addlinespace[3pt]
+Up to 10 km apart & \begin{tabular}[t]{@{}r@{}}0.00 \\ {}[$-$0.36, 0.32]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.55 \\ {}[0.18, 0.88]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.41 \\ {}[$-$0.08, 0.88]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.41 \\ {}[$-$0.04, 0.85]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.74 \\ {}[0.27, 1.19]\end{tabular} \\
+\addlinespace[3pt]
+Record moved to the ground of the place & \begin{tabular}[t]{@{}r@{}}+0.02 \\ {}[$-$0.27, 0.31]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.57 \\ {}[0.28, 0.86]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.41 \\ {}[0.02, 0.84]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.42 \\ {}[0.05, 0.81]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.78 \\ {}[0.38, 1.20]\end{tabular} \\
+\addlinespace[3pt]
+Larger horizontal component & \begin{tabular}[t]{@{}r@{}}$-$0.10 \\ {}[$-$0.41, 0.21]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.44 \\ {}[0.13, 0.74]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.25 \\ {}[$-$0.20, 0.70]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.25 \\ {}[$-$0.16, 0.66]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.62 \\ {}[0.19, 1.06]\end{tabular} \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Average difference in intensity units, zero if the conversion is right. 61 pairs from 24 earthquakes: a station and the nearest place, at most 5 km away, with a felt report of the same earthquake (73 pairs from 26 up to 10 km). No ground-motion model is involved. Recorded peaks are geometric means of the two horizontal components. Every earthquake counts once unless noted; brackets are 95\% ranges from resampling whole earthquakes. Only two pairs belong to earthquakes deeper than 50 km (average $-$0.7 for the global relation), so none of the relations is tested for them. The coefficients were read from the public code of the GEM Foundation (github.com/gem/geid), not from the original papers.\end{minipage}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.92\textwidth]{figures/pairs.pdf}
+\caption{Felt intensity against the peak recorded within 5 km in the same earthquake (61 pairs, 24 earthquakes), with three published relations.}\label{fig:pairs}
+\end{figure}
+
+\paragraph{A change made after the results were known.} Until 29 December 2026 we used \citet{worden2012}, taken over from the USGS ShakeMap practice without a test. With it the good models seemed right for small earthquakes on felt reports and wrong on instruments. This contradiction made us test the relation itself. Table~\ref{tab:feltother} gives the main averages with three relations. The published Indian models predict too much near shallow earthquakes under all of them, and \citet{sharma2009} stays last among the shallow models. The average of the best-tested set does depend on the relation: with the Californian one it is 0.11 [$-$0.17, 0.38] units near shallow earthquakes of $M$5--7, and with the global one $-$0.44 [$-$0.71, $-$0.16].
+
+\begin{table}[htbp]\centering
+\caption{How the felt reports depend on the conversion.}\label{tab:feltother}
+{\scriptsize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{31mm}rrrrrr@{}}
+\toprule
+Where & \multicolumn{1}{r}{\shortstack[r]{Published \\ Indian: \\ global}} & California & Himalaya & \multicolumn{1}{r}{\shortstack[r]{Best-tested \\ set: global}} & California & Himalaya \\
+\midrule
+Shallow, M5--7, $\leq$ 100 km & \begin{tabular}[t]{@{}r@{}}$-$1.32 \\ {}[$-$1.63, $-$1.00]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.83 \\ {}[$-$1.14, $-$0.52]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$1.62 \\ {}[$-$1.93, $-$1.31]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.44 \\ {}[$-$0.71, $-$0.16]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.11 \\ {}[$-$0.17, 0.38]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.60 \\ {}[$-$0.88, $-$0.33]\end{tabular} \\
+\addlinespace[3pt]
+\hspace*{1em}M5--5.7 & \begin{tabular}[t]{@{}r@{}}$-$1.76 \\ {}[$-$2.05, $-$1.47]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$1.28 \\ {}[$-$1.56, $-$0.99]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$2.08 \\ {}[$-$2.37, $-$1.79]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.59 \\ {}[$-$0.89, $-$0.32]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.04 \\ {}[$-$0.34, 0.24]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.72 \\ {}[$-$1.03, $-$0.42]\end{tabular} \\
+\addlinespace[3pt]
+\hspace*{1em}M5.8--7 & \begin{tabular}[t]{@{}r@{}}$-$0.54 \\ {}[$-$1.21, 0.04]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.04 \\ {}[$-$0.71, 0.53]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.81 \\ {}[$-$1.45, $-$0.25]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.16 \\ {}[$-$0.81, 0.41]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.36 \\ {}[$-$0.28, 0.92]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.40 \\ {}[$-$1.03, 0.15]\end{tabular} \\
+\addlinespace[3pt]
+Shallow, 100--400 km & \begin{tabular}[t]{@{}r@{}}$-$1.00 \\ {}[$-$1.18, $-$0.83]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.43 \\ {}[$-$0.61, $-$0.25]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$1.21 \\ {}[$-$1.39, $-$1.03]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.25 \\ {}[0.07, 0.42]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.80 \\ {}[0.63, 0.97]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+1.04 \\ {}[0.80, 1.28]\end{tabular} \\
+\addlinespace[3pt]
+Deeper than 50 km & \begin{tabular}[t]{@{}r@{}}$-$0.49 \\ {}[$-$0.78, $-$0.23]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.08 \\ {}[$-$0.22, 0.34]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.15 \\ {}[$-$0.55, 0.20]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.35 \\ {}[0.10, 0.57]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.91 \\ {}[0.66, 1.12]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+1.20 \\ {}[0.81, 1.53]\end{tabular} \\
+\addlinespace[3pt]
+Peninsula, $\leq$ 100 km & \begin{tabular}[t]{@{}r@{}}$-$1.79 \\ {}[$-$2.45, $-$1.11]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$1.29 \\ {}[$-$1.94, $-$0.62]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$1.94 \\ {}[$-$2.56, $-$1.31]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.60 \\ {}[$-$1.17, $-$0.03]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.08 \\ {}[$-$0.65, 0.51]\end{tabular} & \begin{tabular}[t]{@{}r@{}}$-$0.79 \\ {}[$-$1.37, $-$0.19]\end{tabular} \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Average of observed minus predicted intensity, with the relations of Caprio et al. (2015, global, used in the paper), Worden et al. (2012, California, used until 29 December 2026) and Panjamani et al. (2016, Himalaya). Negative means that the models predict more shaking than was felt. Every earthquake counts equally; brackets are 95\% ranges from resampling whole earthquakes.\end{minipage}
+\end{table}
 
 \subsection{Buildings}
 Table~\ref{tab:buildings} lists the building classes, taken from the Global Earthquake Model (GEM) exposure model for India \citep{yepes2026,yepes2023} and paired with GEM's vulnerability curves \citep{nafeh2025,aljawhari2026}. The curves give the mean damage to the structure, to the non-structural parts and to the contents, and the share of occupants killed, at 50 steps of shaking between 0.05 and 10 g. Below 0.05 g we let them fall linearly to zero. The loss of a building is
@@ -237,35 +314,62 @@ with one random term $\eta_e$ for each earthquake \citep{abrahamson1992}. Interv
 \subsection{Shallow earthquakes}
 Table~\ref{tab:crustal} ranks the models for shallow crust on both sets of records together, and Table~\ref{tab:ranks} repeats the ranking for other definitions of the score. \citet{ask2014} comes first whether the spread is learned or published and also when each model uses its own soil term in place of the common correction to rock. \citet{kanno2006} comes first when every earthquake counts once, and for $M$5--7 within 100 km. To see how much the first place owes to luck, we chose the best model on all earthquakes but one and scored it on the one left out. This gives 2.134, against 2.035 for the winner; the choice fell on \citet{ask2014} in 63 of 64 cases. When the earthquakes are resampled, \citet{ask2014} comes first in 58\% of the samples, \citet{kanno2006} in 23\% and \citet{chiou2014} in 18\%. The model of \citet{sharma2009} is last in every column.
 
+Table~\ref{tab:bothkinds} splits the evidence within 100 km by size. On instruments eleven of the thirteen models overstate earthquakes of $M$5.0--5.7 by more than chance, and on felt reports the same eleven do. The two exceptions, \citet{kanno2006} and \citet{cauzzi2015}, are the same as well. For larger earthquakes twelve models are within chance on instruments and all on felt reports. The relation between the two kinds of evidence was chosen without any of these models, so this agreement supports both. It also shows where the models fail: at small earthquakes.
+
 Table~\ref{tab:central} lists the earthquakes behind the central comparison, $M$5--7 within 100 km. The published Indian model predicts too much shaking on average in 31 of the 33, the best-tested model in 25. Leaving out any one earthquake keeps the mean residual of the first between $-$1.50 and $-$1.22 and that of the second between $-$0.62 and $-$0.47. Without the records that ShakeMap flags the two are $-$1.42 and $-$0.57 (115 records). Many earthquakes have few records: 24 have three or fewer, and 12 of these a single one, which may say as much about the station as about the model. Without them, records average 33\% [18, 61] of the Indian predictions instead of 25\%, and 69\% [50, 98] of the best-tested ones instead of 57\%. The ranking of the sets stays, and the size of the gap is uncertain by about this much.
 
 The gap depends on magnitude (Table~\ref{tab:second}). The predictions of \citet{sharma2009} grow by a factor of only 1.27 for each unit of magnitude, so that small earthquakes shake too strongly. With its term for the style of faulting the model is compatible with the records of the larger earthquakes, but not with those of the smaller ones. The best-tested model has the same tendency to a lesser degree. For the 7 earthquakes from $M$5.8 up the version with the faulting term is not refuted; the case against the model rests on the more numerous smaller ones.
 
-Table~\ref{tab:bins} splits the residuals by distance, magnitude and depth. The model of \citet{sharma2009} has no term for anelastic attenuation, the loss of energy with distance that adds to geometric spreading, and is far too high beyond 100 km. This is outside the range its authors recommend. The paper therefore judges it on $M$5--7 within 100 km. Figure~\ref{fig:atten} shows the shallow-crust models of the three sets side by side.
+Table~\ref{tab:bins} splits the residuals by distance, magnitude and depth. The model of \citet{sharma2009} has no term for anelastic attenuation, the loss of energy with distance that adds to geometric spreading, and is far too high beyond 100 km. This is outside the range for which its data are adequate, $M$5--7 up to 100 km according to \citet{douglas2024}. The paper therefore judges it inside this range. Figure~\ref{fig:atten} shows the shallow-crust models of the three sets side by side.
 
 \begin{table}[htbp]\centering
 \caption{Published models against shallow earthquakes.}\label{tab:crustal}
 {\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{33mm}rrrrr@{}}
 \toprule
-Model & \multicolumn{1}{r}{\shortstack[r]{Held-out \\ score}} & \multicolumn{1}{r}{\shortstack[r]{Minus \\ Abrahamson \\ 2014}} & \multicolumn{1}{r}{\shortstack[r]{Bias, M5--7 $\leq$ \\ 100 km}} & \multicolumn{1}{r}{\shortstack[r]{Felt reports: \\ score}} & \multicolumn{1}{r}{\shortstack[r]{Felt reports: \\ bias}} \\
+Model & \multicolumn{1}{r}{\shortstack[r]{Held-out \\ score}} & \multicolumn{1}{r}{\shortstack[r]{Minus \\ Abrahamson \\ 2014}} & \multicolumn{1}{r}{\shortstack[r]{Bias, M5--7 \\ $\leq$~100~km}} & \multicolumn{1}{r}{\shortstack[r]{Felt reports: \\ score}} & \multicolumn{1}{r}{\shortstack[r]{Felt reports: \\ bias}} \\
 \midrule
-Abrahamson et al. 2014 & 2.04 & reference & $-$0.56 [$-$0.81, $-$0.33] & 2.10 & +0.11 [$-$0.17, 0.38] \\
-Chiou \& Youngs 2014 & 2.09 & +0.05 [$-$0.07, 0.19] & $-$0.60 [$-$0.84, $-$0.39] & 2.28 & +0.08 [$-$0.21, 0.36] \\
-Boore et al. 2014 & 2.12 & +0.09 [$-$0.05, 0.22] & $-$0.34 [$-$0.64, $-$0.04] & 2.27 & +0.15 [$-$0.17, 0.46] \\
-Kanno et al. 2006 (Japan) & 2.13 & +0.09 [$-$0.16, 0.35] & +0.05 [$-$0.28, 0.40] & 2.37 & +0.71 [0.43, 0.99] \\
-Boore \& Atkinson 2008 & 2.15 & +0.12 [0.01, 0.21] & $-$0.50 [$-$0.80, $-$0.21] & 2.12 & +0.18 [$-$0.13, 0.47] \\
-Campbell \& Bozorgnia 2014 & 2.15 & +0.12 [0.04, 0.20] & $-$0.66 [$-$0.90, $-$0.44] & 2.26 & $-$0.06 [$-$0.35, 0.24] \\
-Zhao et al. 2006 (Japan) & 2.16 & +0.12 [0.03, 0.20] & $-$0.47 [$-$0.79, $-$0.16] & 2.01 & +0.29 [0.02, 0.56] \\
-Cauzzi et al. 2015 (global) & 2.17 & +0.13 [$-$0.06, 0.32] & $-$0.22 [$-$0.57, 0.15] & 2.16 & +0.47 [0.18, 0.76] \\
-Boore et al. 2014, China/Turkey & 2.20 & +0.16 [0.06, 0.27] & $-$0.49 [$-$0.78, $-$0.20] & 2.21 & +0.01 [$-$0.30, 0.31] \\
-Akkar \& Bommer 2010 (Europe, Middle East) & 2.23 & +0.19 [0.08, 0.30] & $-$0.47 [$-$0.77, $-$0.17] & 2.22 & +0.12 [$-$0.19, 0.43] \\
-Nath et al. 2012 (Shillong) & 2.25 & +0.21 [0.13, 0.29] & $-$0.73 [$-$1.03, $-$0.46] & 2.04 & 0.00 [$-$0.27, 0.26] \\
-Campbell \& Bozorgnia 2008 & 2.48 & +0.45 [0.32, 0.58] & $-$0.66 [$-$1.04, $-$0.29] & 2.03 & +0.11 [$-$0.18, 0.41] \\
-Sharma et al. 2009 (Himalaya, Zagros) & 2.93 & +0.90 [0.76, 1.04] & $-$1.27 [$-$1.75, $-$0.80] & 2.41 & $-$0.39 [$-$0.74, $-$0.02] \\
+Abrahamson et al. 2014 & 2.04 & reference & $-$0.56 [$-$0.81, $-$0.33] & 2.22 & $-$0.44 [$-$0.71, $-$0.16] \\
+Chiou \& Youngs 2014 & 2.09 & +0.05 [$-$0.07, 0.19] & $-$0.60 [$-$0.84, $-$0.39] & 2.44 & $-$0.46 [$-$0.74, $-$0.18] \\
+Boore et al. 2014 & 2.12 & +0.09 [$-$0.05, 0.22] & $-$0.34 [$-$0.64, $-$0.04] & 2.31 & $-$0.40 [$-$0.73, $-$0.10] \\
+Kanno et al. 2006 (Japan) & 2.13 & +0.09 [$-$0.16, 0.35] & +0.05 [$-$0.28, 0.40] & 2.02 & +0.16 [$-$0.13, 0.43] \\
+Boore \& Atkinson 2008 & 2.15 & +0.12 [0.01, 0.21] & $-$0.50 [$-$0.80, $-$0.21] & 2.14 & $-$0.36 [$-$0.68, $-$0.07] \\
+Campbell \& Bozorgnia 2014 & 2.15 & +0.12 [0.04, 0.20] & $-$0.66 [$-$0.90, $-$0.44] & 2.47 & $-$0.59 [$-$0.89, $-$0.29] \\
+Zhao et al. 2006 (Japan) & 2.16 & +0.12 [0.03, 0.20] & $-$0.47 [$-$0.79, $-$0.16] & 1.98 & $-$0.25 [$-$0.53, 0.01] \\
+Cauzzi et al. 2015 (global) & 2.17 & +0.13 [$-$0.06, 0.32] & $-$0.22 [$-$0.57, 0.15] & 1.98 & $-$0.08 [$-$0.37, 0.21] \\
+Boore et al. 2014, China/Turkey & 2.20 & +0.16 [0.06, 0.27] & $-$0.49 [$-$0.78, $-$0.20] & 2.34 & $-$0.53 [$-$0.84, $-$0.22] \\
+Akkar \& Bommer 2010 (Europe, Middle East) & 2.23 & +0.19 [0.08, 0.30] & $-$0.47 [$-$0.77, $-$0.17] & 2.33 & $-$0.43 [$-$0.74, $-$0.12] \\
+Nath et al. 2012 (Shillong) & 2.25 & +0.21 [0.13, 0.29] & $-$0.73 [$-$1.03, $-$0.46] & 2.21 & $-$0.54 [$-$0.81, $-$0.27] \\
+Campbell \& Bozorgnia 2008 & 2.48 & +0.45 [0.32, 0.58] & $-$0.66 [$-$1.04, $-$0.29] & 2.11 & $-$0.42 [$-$0.71, $-$0.12] \\
+Sharma et al. 2009 (Himalaya, Zagros) & 2.93 & +0.90 [0.76, 1.04] & $-$1.27 [$-$1.75, $-$0.80] & 2.68 & $-$0.89 [$-$1.25, $-$0.53] \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Scores are the average surprise per observation in bits, lower is better; each earthquake is predicted with a spread learned on the others. Instruments: 230 records of 64 earthquakes of M $\geq$ 5 within 300 km; bias: 117 records of 33 earthquakes, in natural-log units, negative when the model predicts too much shaking. Every model is given the style of faulting of the earthquake, and reverse faulting where it is not known. For Sharma et al. (2009) the bias is then $-$1.27. With reverse faulting throughout, as in the paper, it is $-$1.40, and with half of its faulting term where the style is not known $-$1.13. The version of Abrahamson et al. (2014) for China gives the same PGA as the global one and is not listed twice. Felt reports: 725 places, 58 earthquakes; bias in intensity units. Brackets are 95\% ranges from resampling whole earthquakes.\end{minipage}
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Small and large earthquakes: instruments and felt reports agree.}\label{tab:bothkinds}
+{\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{36mm}rrrr@{}}
+\toprule
+Model & \multicolumn{1}{r}{\shortstack[r]{Records, \\ M5.0--5.7}} & \multicolumn{1}{r}{\shortstack[r]{Records, \\ M5.8--6.9}} & \multicolumn{1}{r}{\shortstack[r]{Felt, \\ M5.0--5.7}} & \multicolumn{1}{r}{\shortstack[r]{Felt, \\ M5.8--7.0}} \\
+\midrule
+Abrahamson et al. 2014 & $-$0.71 [$-$1.00, $-$0.39] & \textbf{$-$0.23 [$-$0.50, 0.07]} & $-$0.59 [$-$0.89, $-$0.32] & \textbf{$-$0.16 [$-$0.81, 0.41]} \\
+Chiou \& Youngs 2014 & $-$0.76 [$-$1.07, $-$0.49] & $-$0.23 [$-$0.45, $-$0.02] & $-$0.69 [$-$0.99, $-$0.37] & \textbf{$-$0.04 [$-$0.66, 0.46]} \\
+Boore et al. 2014 & $-$0.54 [$-$0.84, $-$0.13] & \textbf{+0.13 [$-$0.20, 0.50]} & $-$0.65 [$-$0.95, $-$0.37] & \textbf{+0.04 [$-$0.76, 0.68]} \\
+Kanno et al. 2006 (Japan) & \textbf{$-$0.04 [$-$0.47, 0.41]} & \textbf{+0.26 [$-$0.30, 0.91]} & \textbf{+0.01 [$-$0.27, 0.28]} & \textbf{+0.42 [$-$0.28, 1.02]} \\
+Boore \& Atkinson 2008 & $-$0.69 [$-$1.03, $-$0.31] & \textbf{$-$0.04 [$-$0.41, 0.39]} & $-$0.53 [$-$0.80, $-$0.25] & \textbf{$-$0.08 [$-$0.89, 0.56]} \\
+Campbell \& Bozorgnia 2014 & $-$0.84 [$-$1.14, $-$0.56] & \textbf{$-$0.23 [$-$0.47, 0.01]} & $-$0.87 [$-$1.17, $-$0.58] & \textbf{$-$0.09 [$-$0.77, 0.48]} \\
+Zhao et al. 2006 (Japan) & $-$0.63 [$-$1.00, $-$0.24] & \textbf{$-$0.10 [$-$0.63, 0.50]} & $-$0.41 [$-$0.69, $-$0.14] & \textbf{+0.03 [$-$0.63, 0.60]} \\
+Cauzzi et al. 2015 (global) & \textbf{$-$0.37 [$-$0.78, 0.08]} & \textbf{+0.14 [$-$0.48, 0.91]} & \textbf{$-$0.28 [$-$0.58, 0.01]} & \textbf{+0.28 [$-$0.41, 0.89]} \\
+Boore et al. 2014, China/Turkey & $-$0.69 [$-$1.00, $-$0.29] & \textbf{$-$0.02 [$-$0.33, 0.33]} & $-$0.77 [$-$1.07, $-$0.49] & \textbf{$-$0.10 [$-$0.90, 0.54]} \\
+Akkar \& Bommer 2010 (Europe, Middle East) & $-$0.69 [$-$0.99, $-$0.31] & \textbf{+0.02 [$-$0.42, 0.57]} & $-$0.63 [$-$0.92, $-$0.33] & \textbf{$-$0.07 [$-$0.85, 0.59]} \\
+Nath et al. 2012 (Shillong) & $-$0.94 [$-$1.26, $-$0.59] & \textbf{$-$0.27 [$-$0.58, 0.02]} & $-$0.75 [$-$1.01, $-$0.47] & \textbf{$-$0.16 [$-$0.82, 0.35]} \\
+Campbell \& Bozorgnia 2008 & $-$0.91 [$-$1.33, $-$0.47] & \textbf{$-$0.06 [$-$0.55, 0.54]} & $-$0.72 [$-$1.02, $-$0.45] & \textbf{+0.12 [$-$0.54, 0.74]} \\
+Sharma et al. 2009 (Himalaya, Zagros) & $-$1.77 [$-$2.16, $-$1.36] & \textbf{$-$0.10 [$-$0.55, 0.43]} & $-$1.40 [$-$1.75, $-$1.06] & \textbf{0.00 [$-$0.67, 0.64]} \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Average residual within 100 km, in natural-log units for the records and in intensity units for the felt reports; negative when the model predicts too much. Bold: not more than chance allows. Records: 82 of 26 smaller and 35 of 7 larger earthquakes. Felt reports: 368 places in 37 and 357 in 21 earthquakes; every earthquake counts equally. The style of faulting is that of each earthquake, so Sharma et al. (2009) stands better than in the comparison with reverse faulting throughout.\end{minipage}
 \end{table}
 
 \begin{table}[htbp]\centering
@@ -276,30 +380,30 @@ Sharma et al. 2009 (Himalaya, Zagros) & 2.93 & +0.90 [0.76, 1.04] & $-$1.27 [$-$
 Model & Main score & \multicolumn{1}{r}{\shortstack[r]{Published \\ spread}} & \multicolumn{1}{r}{\shortstack[r]{Each quake \\ once}} & \multicolumn{1}{r}{\shortstack[r]{Near records \\ only}} & \multicolumn{1}{r}{\shortstack[r]{Own soil term}} & \multicolumn{1}{r}{\shortstack[r]{Felt, each \\ quake once}} \\
 \midrule
 \multicolumn{7}{l}{\emph{Shallow active crust}} \\
-Abrahamson et al. 2014 & \textbf{2.04} & \textbf{2.15} & 2.26 & 2.12 & \textbf{2.01} & 2.50 \\
-Chiou \& Youngs 2014 & 2.09 & 2.27 & 2.36 & 2.17 & 2.07 & \textbf{2.45} \\
-Boore et al. 2014 & 2.12 & 2.58 & 2.30 & 2.06 & 2.12 & 2.68 \\
-Kanno et al. 2006 (Japan) & 2.13 & 2.19 & \textbf{2.20} & \textbf{2.01} & 2.13 & 2.67 \\
-Boore \& Atkinson 2008 & 2.15 & 3.07 & 2.34 & 2.14 & 2.14 & 2.69 \\
-Campbell \& Bozorgnia 2014 & 2.15 & 2.76 & 2.37 & 2.22 & 2.08 & 2.53 \\
-Zhao et al. 2006 (Japan) & 2.16 & 2.57 & 2.37 & 2.14 & 2.10 & 2.55 \\
-Cauzzi et al. 2015 (global) & 2.17 & 2.34 & 2.31 & 2.11 & 2.15 & 2.69 \\
-Boore et al. 2014, China/Turkey & 2.20 & 2.76 & 2.50 & 2.13 & 2.19 & 2.66 \\
-Akkar \& Bommer 2010 (Europe, Middle East) & 2.23 & 2.86 & 2.52 & 2.13 & 2.15 & 2.68 \\
-Nath et al. 2012 (Shillong) & 2.25 & 2.54 & 2.49 & 2.31 & 2.15 & 2.47 \\
-Campbell \& Bozorgnia 2008 & 2.48 & 5.05 & 2.82 & 2.37 & 2.39 & 2.69 \\
-Sharma et al. 2009 (Himalaya, Zagros) & 2.93 & 5.23 & 3.21 & 2.89 & 2.83 & 2.86 \\
+Abrahamson et al. 2014 & \textbf{2.04} & \textbf{2.15} & 2.26 & 2.12 & \textbf{2.01} & 2.56 \\
+Chiou \& Youngs 2014 & 2.09 & 2.27 & 2.36 & 2.17 & 2.07 & \textbf{2.52} \\
+Boore et al. 2014 & 2.12 & 2.58 & 2.30 & 2.06 & 2.12 & 2.74 \\
+Kanno et al. 2006 (Japan) & 2.13 & 2.19 & \textbf{2.20} & \textbf{2.01} & 2.13 & 2.60 \\
+Boore \& Atkinson 2008 & 2.15 & 3.07 & 2.34 & 2.14 & 2.14 & 2.75 \\
+Campbell \& Bozorgnia 2014 & 2.15 & 2.76 & 2.37 & 2.22 & 2.08 & 2.64 \\
+Zhao et al. 2006 (Japan) & 2.16 & 2.57 & 2.37 & 2.14 & 2.10 & 2.57 \\
+Cauzzi et al. 2015 (global) & 2.17 & 2.34 & 2.31 & 2.11 & 2.15 & 2.70 \\
+Boore et al. 2014, China/Turkey & 2.20 & 2.76 & 2.50 & 2.13 & 2.19 & 2.74 \\
+Akkar \& Bommer 2010 (Europe, Middle East) & 2.23 & 2.86 & 2.52 & 2.13 & 2.15 & 2.71 \\
+Nath et al. 2012 (Shillong) & 2.25 & 2.54 & 2.49 & 2.31 & 2.15 & 2.56 \\
+Campbell \& Bozorgnia 2008 & 2.48 & 5.05 & 2.82 & 2.37 & 2.39 & 2.74 \\
+Sharma et al. 2009 (Himalaya, Zagros) & 2.93 & 5.23 & 3.21 & 2.89 & 2.83 & 2.97 \\
 \addlinespace
 \multicolumn{7}{l}{\emph{Deeper than 50 km}} \\
-Parker et al. 2022 & \textbf{1.74} & \textbf{1.73} & \textbf{1.79} & \textbf{1.80} & \textbf{1.80} & 2.16 \\
-Atkinson \& Boore 2003 & 1.88 & 2.11 & 1.94 & 1.99 & 1.89 & 2.28 \\
+Parker et al. 2022 & \textbf{1.74} & \textbf{1.73} & \textbf{1.79} & \textbf{1.80} & \textbf{1.80} & 1.94 \\
+Atkinson \& Boore 2003 & 1.88 & 2.11 & 1.94 & 1.99 & 1.89 & 1.96 \\
 Abrahamson \& Gülerce 2020 & 2.02 & 2.11 & 2.22 & 2.04 & 2.02 & 1.98 \\
-Abrahamson et al. 2016 (BC Hydro) & 2.22 & 2.43 & 2.59 & 2.12 & 2.16 & \textbf{1.87} \\
-Zhao et al. 2006 (Japan) & 2.32 & 2.93 & 2.59 & 2.37 & 2.32 & 2.01 \\
-Gupta 2010 (Indo-Burma) & 2.39 & 2.66 & 2.73 & 2.39 & 2.47 & 2.37 \\
-Lin \& Lee 2008 (Taiwan) & 2.56 & 5.42 & 2.84 & 2.37 & 2.56 & 1.96 \\
-Kanno et al. 2006 (Japan) & 2.76 & 2.78 & 2.26 & 2.62 & 2.74 & 2.39 \\
-Sharma et al. 2009 (Himalaya, Zagros) & 3.02 & 5.61 & 3.27 & 2.85 & 2.97 & 2.40 \\
+Abrahamson et al. 2016 (BC Hydro) & 2.22 & 2.43 & 2.59 & 2.12 & 2.16 & 2.00 \\
+Zhao et al. 2006 (Japan) & 2.32 & 2.93 & 2.59 & 2.37 & 2.32 & \textbf{1.92} \\
+Gupta 2010 (Indo-Burma) & 2.39 & 2.66 & 2.73 & 2.39 & 2.47 & 2.66 \\
+Lin \& Lee 2008 (Taiwan) & 2.56 & 5.42 & 2.84 & 2.37 & 2.56 & 2.09 \\
+Kanno et al. 2006 (Japan) & 2.76 & 2.78 & 2.26 & 2.62 & 2.74 & 1.99 \\
+Sharma et al. 2009 (Himalaya, Zagros) & 3.02 & 5.61 & 3.27 & 2.85 & 2.97 & 2.20 \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Bits, lower is better; the best model of each column is bold. Published spread: the model's own $\sigma$ in place of one learned on the other earthquakes. Each quake once: average over earthquakes, not records. Near records: M5--7 within 100 km for shallow earthquakes, within 200 km for deep ones. Own soil term: records left on their soil and compared with the model's own prediction for that soil.\end{minipage}
@@ -389,31 +493,75 @@ Bin & Records & Quakes & \multicolumn{1}{r}{\shortstack[r]{Published \\ Indian}}
 \end{figure}
 
 \subsection{Local equations}\label{sec:family}
-Table~\ref{tab:family} tests the twelve equations of the compendium and \citet{sharma2009} on the 230 shallow records of $M \geq 5$ within 300 km. Every one predicts them worse than \citet{ask2014}, by more than chance. At the same record the highest of the thirteen predictions is typically 4.7 times the lowest. Equations with an average near 100\% are not necessarily good: that of \citet{ansary2014} predicts too much for small earthquakes and too little for large ones. The score depends on the ground that is assumed: we took the better of rock and the ground as it is, which favours the local equations. Section~\ref{sec:designs} shows what a bond designed with each of them would deliver.
+Table~\ref{tab:family} and Figure~\ref{fig:family} test the twelve equations of the compendium and \citet{sharma2009} on the 230 shallow records of $M \geq 5$ within 300 km, on the same felt reports as the other models, and separately on near and distant records. On all records every one of them predicts worse than \citet{ask2014} by more than chance. This is decided at a distance: beyond 100 km the thirteen score 0.4 to 1.2 bits worse. Within 100 km six of them are not worse by more than chance. (An earlier version of this work gave only the result for all records.) On felt reports within 100 km three are worse by more than chance and one is better, that of \citet{iyengar2004}; which ones these are depends on the conversion.
+
+At the same record the highest of the thirteen predictions is typically 4.7 times the lowest. Equations with an average near 100\% are not necessarily good (Table~\ref{tab:familybonds}): that of \citet{ansary2014} predicts too much for small earthquakes and too little for large ones. The same is true of the others that hold their own within 100 km, except that of \citet{kumar2017}. The score depends on the ground that is assumed: we took the better of rock and the ground as it is, which favours the local equations. Section~\ref{sec:designs} explains the last columns of Table~\ref{tab:familybonds}, the bonds that each equation would give and the bonds of others if it is right.
 
 \begin{table}[htbp]\centering
-\caption{Thirteen equations fitted to Himalayan and north-eastern records, tested on shallow earthquakes.}\label{tab:family}
-{\scriptsize\setlength{\tabcolsep}{1.8pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{24mm}>{\raggedright\arraybackslash}p{18mm}rrrrrrr@{}}
+\caption{Thirteen equations fitted to Himalayan and north-eastern records: scores against those of Abrahamson et al.\ (2014).}\label{tab:family}
+{\scriptsize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{30mm}>{\raggedright\arraybackslash}p{28mm}rrrrr@{}}
 \toprule
-Equation & Region of the data & \multicolumn{1}{r}{\shortstack[r]{Records \\ (quakes)}} & \multicolumn{1}{r}{\shortstack[r]{Score minus \\ Abrahamson \\ 2014}} & \multicolumn{1}{r}{\shortstack[r]{Recorded / \\ predicted \\ (\%): rock}} & as recorded & \multicolumn{1}{r}{\shortstack[r]{M5.0--5.7, \\ rock}} & \multicolumn{1}{r}{\shortstack[r]{M5.8--6.9, \\ rock}} & \multicolumn{1}{r}{\shortstack[r]{Bond set with \\ it: real \\ chance a year}} \\
+Equation & Region of the data & \multicolumn{1}{r}{\shortstack[r]{Records \\ (quakes)}} & \multicolumn{1}{r}{\shortstack[r]{All records \\ $\leq$~300~km}} & \multicolumn{1}{r}{\shortstack[r]{Records \\ $\leq$~100~km}} & \multicolumn{1}{r}{\shortstack[r]{Records \\ 100--300~km}} & \multicolumn{1}{r}{\shortstack[r]{Felt reports \\ $\leq$~100~km}} \\
 \midrule
-Ramkrishnan et al. 2021 & north and central Himalaya & 278 (33) & +0.20 [0.02, 0.40] & 75 & 92 & 59 & 127 & 1.1\% \\
-Gogoi et al. 2023 & north-east India & 113 (24) & +0.32 [0.14, 0.52] & 70 & 86 & 47 & 174 & 1.8\% \\
-Jain et al. 2000 & central Himalaya & 149 (3) & +0.34 [0.18, 0.53] & 58 & 72 & 40 & 138 & 2.2\% \\
-Ansary 2014 & Himalaya, rock & 160 & +0.37 [0.15, 0.60] & 101 & 125 & 72 & 223 & 2.1\% \\
-Kumar et al. 2017 & Garhwal and Kumaon & 216 (24) & +0.37 [0.23, 0.54] & 48 & 59 & 36 & 89 & 1.9\% \\
-Bajaj \& Anbazhagan 2018 * & Himalaya & 512 (66) & +0.47 [0.27, 0.69] & 79 & 98 & 50 & 230 & 3.3\% \\
-Iyengar \& Ghosh 2004 & north India, rock & 61 (5) & +0.60 [0.44, 0.79] & 39 & 48 & 29 & 78 & 1.2\% \\
-Sharma 1998 & Himalaya & 66 (5) & +0.70 [0.54, 0.88] & 33 & 40 & 23 & 72 & 1.4\% \\
-Kumar et al. 2021 & Uttarakhand & 116 (9) & +0.75 [0.59, 0.93] & 28 & 34 & 20 & 58 & 0.9\% \\
-Sharma et al. 2009 & Himalaya and Zagros & 201 (16) & +0.79 [0.65, 0.97] & 25 & 31 & 16 & 68 & 1.1\% \\
-Ramkrishnan et al. 2022 & north-east India & 204 (24) & +0.83 [0.65, 1.03] & 26 & 32 & 23 & 33 & 0.2\% \\
-Aman et al. 1995 & Himalaya & 84 (5) & +0.92 [0.74, 1.13] & 31 & 38 & 22 & 65 & 0.8\% \\
-Singh et al. 1996 & Himalaya & 86 (5) & +0.94 [0.77, 1.14] & 27 & 33 & 20 & 56 & 0.6\% \\
+Ramkrishnan et al. 2021 & north and central Himalaya & 278 (33) & \begin{tabular}[t]{@{}r@{}}+0.20 \\ {}[0.02, 0.40]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{$-$0.10} \\ {}\textbf{[$-$0.34, 0.14]}\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.42 \\ {}[0.23, 0.61]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{$-$0.20} \\ {}\textbf{[$-$0.42, 0.13]}\end{tabular} \\
+\addlinespace[3pt]
+Gogoi et al. 2023 & north-east India & 113 (24) & \begin{tabular}[t]{@{}r@{}}+0.32 \\ {}[0.14, 0.52]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{$-$0.04} \\ {}\textbf{[$-$0.26, 0.17]}\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.56 \\ {}[0.35, 0.78]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{+0.07} \\ {}\textbf{[$-$0.26, 0.42]}\end{tabular} \\
+\addlinespace[3pt]
+Jain et al. 2000 & central Himalaya & 149 (3) & \begin{tabular}[t]{@{}r@{}}+0.34 \\ {}[0.18, 0.53]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{0.00} \\ {}\textbf{[$-$0.15, 0.15]}\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.58 \\ {}[0.37, 0.81]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{$-$0.06} \\ {}\textbf{[$-$0.31, 0.27]}\end{tabular} \\
+\addlinespace[3pt]
+Ansary 2014 & Himalaya, rock & 160 & \begin{tabular}[t]{@{}r@{}}+0.37 \\ {}[0.15, 0.60]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{+0.07} \\ {}\textbf{[$-$0.34, 0.44]}\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.59 \\ {}[0.38, 0.82]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.45 \\ {}[0.08, 0.80]\end{tabular} \\
+\addlinespace[3pt]
+Kumar et al. 2017 & Garhwal and Kumaon & 216 (24) & \begin{tabular}[t]{@{}r@{}}+0.37 \\ {}[0.23, 0.54]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{+0.11} \\ {}\textbf{[$-$0.03, 0.26]}\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.57 \\ {}[0.35, 0.82]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{$-$0.22} \\ {}\textbf{[$-$0.40, 0.02]}\end{tabular} \\
+\addlinespace[3pt]
+Bajaj \& Anbazhagan 2018 * & Himalaya & 512 (66) & \begin{tabular}[t]{@{}r@{}}+0.47 \\ {}[0.27, 0.69]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{+0.23} \\ {}\textbf{[0.00, 0.40]}\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.60 \\ {}[0.39, 0.83]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{+0.25} \\ {}\textbf{[$-$0.08, 0.58]}\end{tabular} \\
+\addlinespace[3pt]
+Iyengar \& Ghosh 2004 & north India, rock & 61 (5) & \begin{tabular}[t]{@{}r@{}}+0.60 \\ {}[0.44, 0.79]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.27 \\ {}[0.11, 0.41]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.85 \\ {}[0.60, 1.13]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{$-$0.28} \\ {}\textbf{[$-$0.46, $-$0.01]}\end{tabular} \\
+\addlinespace[3pt]
+Sharma 1998 & Himalaya & 66 (5) & \begin{tabular}[t]{@{}r@{}}+0.70 \\ {}[0.54, 0.88]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.42 \\ {}[0.24, 0.58]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.93 \\ {}[0.67, 1.20]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{$-$0.21} \\ {}\textbf{[$-$0.39, 0.04]}\end{tabular} \\
+\addlinespace[3pt]
+Kumar et al. 2021 & Uttarakhand & 116 (9) & \begin{tabular}[t]{@{}r@{}}+0.75 \\ {}[0.59, 0.93]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.51 \\ {}[0.31, 0.68]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.95 \\ {}[0.69, 1.23]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{+0.11} \\ {}\textbf{[$-$0.01, 0.25]}\end{tabular} \\
+\addlinespace[3pt]
+Sharma et al. 2009 & Himalaya and Zagros & 201 (16) & \begin{tabular}[t]{@{}r@{}}+0.79 \\ {}[0.65, 0.97]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.62 \\ {}[0.42, 0.80]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.96 \\ {}[0.70, 1.24]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.18 \\ {}[0.06, 0.31]\end{tabular} \\
+\addlinespace[3pt]
+Ramkrishnan et al. 2022 & north-east India & 204 (24) & \begin{tabular}[t]{@{}r@{}}+0.83 \\ {}[0.65, 1.03]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.52 \\ {}[0.29, 0.71]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+1.08 \\ {}[0.81, 1.35]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.53 \\ {}[0.21, 0.83]\end{tabular} \\
+\addlinespace[3pt]
+Aman et al. 1995 & Himalaya & 84 (5) & \begin{tabular}[t]{@{}r@{}}+0.92 \\ {}[0.74, 1.13]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.43 \\ {}[0.25, 0.60]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+1.25 \\ {}[0.97, 1.53]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{$-$0.13} \\ {}\textbf{[$-$0.31, 0.12]}\end{tabular} \\
+\addlinespace[3pt]
+Singh et al. 1996 & Himalaya & 86 (5) & \begin{tabular}[t]{@{}r@{}}+0.94 \\ {}[0.77, 1.14]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+0.54 \\ {}[0.34, 0.71]\end{tabular} & \begin{tabular}[t]{@{}r@{}}+1.23 \\ {}[0.96, 1.50]\end{tabular} & \begin{tabular}[t]{@{}r@{}}\textbf{$-$0.07} \\ {}\textbf{[$-$0.23, 0.13]}\end{tabular} \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Test on 230 records of 64 shallow earthquakes of M $\geq$ 5 within 300 km. Score in bits per record; a positive value means that Abrahamson et al. (2014) predicts better. The next four columns are for M5--7 within 100 km (117 records, 33 earthquakes). Most equations do not say for which ground they hold. They are therefore compared with the records corrected to rock and with the records as they are, and the score is the better of the two. Last column: average of the six cities of the active belt. Twelve equations are taken from the compendium of Douglas (2024), not from the original papers; the star marks one that is misprinted there and used in our own reading. Several were fitted to some of the same records, which favours them.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Score minus that of Abrahamson et al. (2014), in bits per observation. A positive value means that the latter predicts better; bold means that the equation is not worse by more than chance. Records: 230 of 64 shallow earthquakes of M $\geq$ 5 within 300 km, 117 of 33 with M5--7 within 100 km, 111 of 50 with M $\geq$ 5 at 100--300 km. Felt reports: 725 places, 58 earthquakes, M5--7 within 100 km. Most equations do not say for which ground they hold. They are therefore compared with the records corrected to rock and with the records as they are, and every column uses the choice that gives the better score on all records. The third column counts the data behind each equation. Twelve equations are taken from the compendium of Douglas (2024), not from the original papers; the star marks one that is misprinted there and used in our own reading. Several were fitted to some of the same records, which favours them.\end{minipage}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/family.pdf}
+\caption{The thirteen local equations against the model of Abrahamson et al.\ (2014): near records, distant records and felt reports. Further right is worse.}\label{fig:family}
+\end{figure}
+
+\begin{table}[htbp]\centering
+\caption{The same equations: level of shaking, and what they mean for a bond.}\label{tab:familybonds}
+{\scriptsize\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{24mm}rrrrrrrrrr@{}}
+\toprule
+Equation & \multicolumn{1}{r}{\shortstack[r]{Recorded, \\ \% of \\ predicted: \\ rock}} & \multicolumn{1}{r}{\shortstack[r]{as \\ recorded}} & \multicolumn{1}{r}{\shortstack[r]{M5.0--5.7, \\ rock}} & \multicolumn{1}{r}{\shortstack[r]{M5.8--6.9, \\ rock}} & \multicolumn{1}{r}{\shortstack[r]{Bond set \\ with it: \\ real \\ chance}} & \multicolumn{1}{r}{\shortstack[r]{the same, \\ used only \\ $\leq$~100~km}} & \multicolumn{1}{r}{\shortstack[r]{If it is \\ right, \\ bond set \\ with: \\ best-tested}} & \multicolumn{1}{r}{\shortstack[r]{national \\ logic \\ tree}} & \multicolumn{1}{r}{\shortstack[r]{published \\ Indian}} & \multicolumn{1}{r}{\shortstack[r]{the same, \\ within \\ its range}} \\
+\midrule
+\textbf{Ramkrishnan et al. 2021} & 75 & 92 & 59 & 127 & 1.1\% & 2.1\% & 2.4\% & 1.7\% & 0.9\% & 1.8\% \\
+\textbf{Gogoi et al. 2023} & 70 & 86 & 47 & 174 & 1.8\% & 2.4\% & 2.2\% & 1.5\% & 0.8\% & 1.7\% \\
+\textbf{Jain et al. 2000} & 58 & 72 & 40 & 138 & 2.2\% & 2.4\% & 2.5\% & 1.7\% & 0.9\% & 1.9\% \\
+\textbf{Ansary 2014} & 101 & 125 & 72 & 223 & 2.1\% & 2.7\% & 2.2\% & 1.5\% & 0.7\% & 1.7\% \\
+\textbf{Kumar et al. 2017} & 48 & 59 & 36 & 89 & 1.9\% & 2.1\% & 3.0\% & 2.3\% & 1.2\% & 2.3\% \\
+\textbf{Bajaj \& Anbazhagan 2018} & 79 & 98 & 50 & 230 & 3.3\% & 2.7\% & 1.3\% & 0.9\% & 0.6\% & 1.0\% \\
+Iyengar \& Ghosh 2004 & 39 & 48 & 29 & 78 & 1.2\% & 1.8\% & 4.1\% & 3.4\% & 1.7\% & 3.0\% \\
+Sharma 1998 & 33 & 40 & 23 & 72 & 1.4\% & 1.7\% & 4.5\% & 3.9\% & 2.0\% & 3.3\% \\
+Kumar et al. 2021 & 28 & 34 & 20 & 58 & 0.9\% & 1.5\% & 4.7\% & 4.0\% & 2.1\% & 3.5\% \\
+Sharma et al. 2009 & 25 & 31 & 16 & 68 & 1.1\% & 1.6\% & 3.9\% & 3.3\% & 1.6\% & 2.9\% \\
+Ramkrishnan et al. 2022 & 26 & 32 & 23 & 33 & 0.2\% & 1.2\% & 6.2\% & 5.7\% & 3.4\% & 4.7\% \\
+Aman et al. 1995 & 31 & 38 & 22 & 65 & 0.8\% & 1.6\% & 6.6\% & 6.1\% & 3.4\% & 4.8\% \\
+Singh et al. 1996 & 27 & 33 & 20 & 56 & 0.6\% & 1.4\% & 6.7\% & 6.2\% & 3.5\% & 4.9\% \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Bold: the equations that predict the records within 100 km as well as Abrahamson et al. (2014), or worse by no more than chance. Columns 2--5: M5--7 within 100 km (117 records, 33 earthquakes), geometric means; 100\% means no bias. Columns 6 and 7: a bond on recorded shaking is set for 2\% a year with the equation in place of the shallow model of the best-tested set, at all distances or only within 100 km, and the best-tested set is right; average of the six cities of the active belt. Last four columns: the equation is the truth for shallow earthquakes, with the scatter of Abrahamson et al. (2014), and the bond was set for 2\% with the models named; average of nine cities.\end{minipage}
 \end{table}
 
 \subsection{The second test}\label{sec:second}
@@ -570,7 +718,7 @@ Period (s) & \multicolumn{1}{r}{\shortstack[r]{New set: \\ records \\ (quakes)}}
 \end{table}
 
 \subsection{Deep earthquakes}
-Instruments put \citet{parker2022} first (Table~\ref{tab:slab}), and it was chosen every time in the test with one earthquake left out. The result is not firm, for three reasons. Its lead over \citet{atkinsonboore2003} is within chance. The new set holds few deep records (9 of 4 earthquakes), but they average 2.0 times its predictions and fit \citet{abrahamson2016} better. And felt reports favour models with stronger shaking, above all the same model. The second model set therefore uses that model for deep earthquakes. The models of \citet{gupta2010}, written for the Indo-Burma subduction zone, and of \citet{sharma2009}, which is often applied to the whole region, are in the lower half of the list. Records average 48\% [33, 62] of the predictions of \citet{gupta2010}.
+Instruments put \citet{parker2022} first (Table~\ref{tab:slab}), and it was chosen every time in the test with one earthquake left out. Its lead over \citet{atkinsonboore2003} is small but beyond chance, 0.14 [0.05, 0.29] bits. The result is still not firm, for two reasons. The new set holds few deep records (9 of 4 earthquakes), but they average 2.0 times its predictions and fit \citet{abrahamson2016} better by more than chance. And felt reports do not decide. With our relation only \citet{gupta2010} scores worse than it by more than chance and none better; with the relation of \citet{panjamani2016} four models would score better, among them \citet{abrahamson2016}. The second model set therefore uses that model for deep earthquakes. The models of \citet{gupta2010}, written for the Indo-Burma subduction zone, and of \citet{sharma2009}, which is often applied to the whole region, are in the lower half of the list. Records average 48\% [33, 62] of the predictions of \citet{gupta2010}.
 
 \begin{table}[htbp]\centering
 \caption{Published models against earthquakes deeper than 50 km.}\label{tab:slab}
@@ -579,45 +727,45 @@ Instruments put \citet{parker2022} first (Table~\ref{tab:slab}), and it was chos
 \toprule
 Model & \multicolumn{1}{r}{\shortstack[r]{Held-out \\ score}} & \multicolumn{1}{r}{\shortstack[r]{Minus Parker \\ 2022}} & \multicolumn{1}{r}{\shortstack[r]{Bias, all \\ records}} & \multicolumn{1}{r}{\shortstack[r]{Felt reports: \\ score}} & \multicolumn{1}{r}{\shortstack[r]{Felt reports: \\ bias}} \\
 \midrule
-Parker et al. 2022 & 1.74 & reference & +0.17 [$-$0.24, 0.38] & 2.20 & +0.55 [0.27, 0.83] \\
-Atkinson \& Boore 2003 & 1.88 & +0.14 [0.05, 0.29] & +0.29 [$-$0.12, 0.49] & 2.61 & +0.64 [0.36, 0.93] \\
-Abrahamson \& Gülerce 2020 & 2.02 & +0.28 [0.16, 0.47] & $-$0.03 [$-$0.70, 0.37] & 2.18 & +0.24 [$-$0.01, 0.50] \\
-Abrahamson et al. 2016 (BC Hydro) & 2.22 & +0.48 [0.25, 0.95] & $-$0.39 [$-$1.09, 0.04] & 2.08 & +0.13 [$-$0.13, 0.41] \\
-Zhao et al. 2006 (Japan) & 2.32 & +0.58 [0.40, 0.91] & $-$0.23 [$-$1.10, 0.34] & 2.38 & +0.27 [0.03, 0.54] \\
-Gupta 2010 (Indo-Burma) & 2.39 & +0.65 [0.42, 1.11] & $-$0.88 [$-$1.29, $-$0.68] & 2.34 & $-$0.39 [$-$0.78, $-$0.02] \\
-Lin \& Lee 2008 (Taiwan) & 2.56 & +0.82 [0.61, 1.19] & $-$0.42 [$-$1.44, 0.29] & 2.61 & +0.02 [$-$0.25, 0.31] \\
-Kanno et al. 2006 (Japan) & 2.76 & +1.02 [0.31, 1.58] & +0.42 [$-$0.59, 1.11] & 2.57 & +0.86 [0.58, 1.14] \\
-Sharma et al. 2009 (Himalaya, Zagros) & 3.02 & +1.28 [1.04, 1.75] & $-$0.74 [$-$2.17, 0.27] & 3.87 & +0.09 [$-$0.20, 0.44] \\
+Parker et al. 2022 & 1.74 & reference & +0.17 [$-$0.24, 0.38] & 1.97 & $-$0.01 [$-$0.28, 0.27] \\
+Atkinson \& Boore 2003 & 1.88 & +0.14 [0.05, 0.29] & +0.29 [$-$0.12, 0.49] & 2.12 & +0.08 [$-$0.20, 0.38] \\
+Abrahamson \& Gülerce 2020 & 2.02 & +0.28 [0.16, 0.47] & $-$0.03 [$-$0.70, 0.37] & 1.98 & $-$0.33 [$-$0.57, $-$0.07] \\
+Abrahamson et al. 2016 (BC Hydro) & 2.22 & +0.48 [0.25, 0.95] & $-$0.39 [$-$1.09, 0.04] & 1.85 & $-$0.45 [$-$0.70, $-$0.17] \\
+Zhao et al. 2006 (Japan) & 2.32 & +0.58 [0.40, 0.91] & $-$0.23 [$-$1.10, 0.34] & 1.98 & $-$0.30 [$-$0.54, $-$0.04] \\
+Gupta 2010 (Indo-Burma) & 2.39 & +0.65 [0.42, 1.11] & $-$0.88 [$-$1.29, $-$0.68] & 2.58 & $-$0.95 [$-$1.33, $-$0.59] \\
+Lin \& Lee 2008 (Taiwan) & 2.56 & +0.82 [0.61, 1.19] & $-$0.42 [$-$1.44, 0.29] & 1.93 & $-$0.57 [$-$0.84, $-$0.27] \\
+Kanno et al. 2006 (Japan) & 2.76 & +1.02 [0.31, 1.58] & +0.42 [$-$0.59, 1.11] & 2.10 & +0.30 [0.03, 0.58] \\
+Sharma et al. 2009 (Himalaya, Zagros) & 3.02 & +1.28 [1.04, 1.75] & $-$0.74 [$-$2.17, 0.27] & 2.64 & $-$0.51 [$-$0.80, $-$0.15] \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Instruments: 62 records of 24 earthquakes of M $\geq$ 5 within 300 km. Felt reports: 233 places, 23 earthquakes. Units as in the table for shallow earthquakes. The two kinds of evidence disagree: instruments favour Parker et al. (2022), felt reports favour models that predict more shaking.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Instruments: 62 records of 24 earthquakes of M $\geq$ 5 within 300 km. Felt reports: 233 places, 23 earthquakes. Units as in the table for shallow earthquakes. On felt reports no model does better than Parker et al. (2022) by more than chance, and only Gupta (2010) does worse by more than chance.\end{minipage}
 \end{table}
 
 \subsection{The peninsula}
-The 2001 Bhuj earthquake is the only peninsular earthquake with instrumental records in the data. One earthquake cannot rank models, so the ranking in Table~\ref{tab:stable} uses felt reports within 100 km, and a model that misses the Bhuj records by a wide margin is not chosen. The model of Somerville et al.\ (2001) scores best on felt reports but predicts more than twice the shaking recorded at Bhuj. The next, \citet{atkinsonadams2013}, is unbiased on both and was chosen. Most of the models, the chosen one included, predict too little felt shaking beyond 100 km, which matters little for the bonds.
+The 2001 Bhuj earthquake is the only peninsular earthquake with instrumental records in the data. One earthquake cannot rank models, so the ranking in Table~\ref{tab:stable} uses felt reports within 100 km, with the Bhuj records as a check. We chose \citet{atkinsonadams2013} when the felt reports were still converted with the Californian relation. It was then right on average on both. With the global relation it still matches Bhuj and the felt reports beyond 100 km, but within 100 km it predicts intensities that are 0.6 units too high. The model of \citet{somerville2009} for the non-cratonic part of Australia, which was already in our second set, now scores best on felt reports, by $-$0.16 [$-$0.26, $-$0.09] bits, but the Bhuj records average 1.4 times its predictions. We kept our choice, because one is better on the only recorded earthquake and the other on the felt reports of small ones, and because the second set shows what the other would change. The next model of the list, \citet{ask2014}, is made for active crust and predicts less than half of the shaking recorded at Bhuj.
 
 \begin{table}[htbp]\centering
 \caption{Published models against earthquakes of the peninsula.}\label{tab:stable}
 {\scriptsize\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{40mm}rrrrr@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{38mm}rrrrr@{}}
 \toprule
-Model & \multicolumn{1}{r}{\shortstack[r]{Bhuj 2001: \\ bias}} & \multicolumn{1}{r}{\shortstack[r]{Felt $\leq$ 100 \\ km: score}} & \multicolumn{1}{r}{\shortstack[r]{Minus \\ Raghukanth \& \\ Iyengar}} & \multicolumn{1}{r}{\shortstack[r]{Felt $\leq$ 100 \\ km: bias}} & \multicolumn{1}{r}{\shortstack[r]{Felt $>$ 100 \\ km: bias}} \\
+Model & \multicolumn{1}{r}{\shortstack[r]{Bhuj 2001: \\ bias}} & \multicolumn{1}{r}{\shortstack[r]{Felt \\ $\leq$~100~km: \\ score}} & \multicolumn{1}{r}{\shortstack[r]{Minus \\ Atkinson \& \\ Adams}} & \multicolumn{1}{r}{\shortstack[r]{Felt \\ $\leq$~100~km: \\ bias}} & \multicolumn{1}{r}{\shortstack[r]{Felt \\ $>$~100~km: \\ bias}} \\
 \midrule
-Somerville et al. 2001 (eastern North America) & $-$0.86 & 1.93 & $-$0.96 [$-$1.73, $-$0.28] & $-$0.23 [$-$0.78, 0.35] & +0.16 [$-$0.08, 0.42] \\
-Atkinson \& Adams 2013 (eastern Canada) & +0.04 & 2.08 & $-$0.81 [$-$1.58, $-$0.20] & $-$0.07 [$-$0.64, 0.52] & +0.63 [0.36, 0.91] \\
-Somerville et al. 2009, non-cratonic (Australia) & +0.36 & 2.13 & $-$0.76 [$-$1.64, $-$0.08] & +0.19 [$-$0.36, 0.75] & +0.96 [0.69, 1.24] \\
-Atkinson 2008, updated 2011 (eastern North America) & +0.07 & 2.31 & $-$0.58 [$-$1.02, $-$0.01] & $-$0.74 [$-$1.40, $-$0.07] & +0.80 [0.56, 1.06] \\
-Toro et al. 1997 (eastern North America) & +0.01 & 2.38 & $-$0.51 [$-$1.02, 0.05] & $-$0.99 [$-$1.61, $-$0.35] & +0.26 [$-$0.05, 0.59] \\
-Silva et al. 2002 (eastern North America) & $-$0.38 & 2.38 & $-$0.51 [$-$0.95, 0.00] & $-$0.84 [$-$1.47, $-$0.19] & +0.52 [0.28, 0.78] \\
-Frankel et al. 1996 (eastern North America) & $-$0.46 & 2.46 & $-$0.43 [$-$0.79, $-$0.02] & $-$0.80 [$-$1.49, $-$0.11] & +0.08 [$-$0.17, 0.33] \\
-Abrahamson et al. 2014 (active crust) & +0.83 & 2.55 & $-$0.34 [$-$1.39, 0.51] & +0.49 [$-$0.04, 1.00] & +1.42 [1.18, 1.66] \\
-Somerville et al. 2009, cratonic (Australia) & $-$0.41 & 2.59 & $-$0.30 [$-$0.79, 0.17] & $-$0.97 [$-$1.63, $-$0.28] & +0.76 [0.52, 1.02] \\
-Allen 2012 (Australia) & +0.21 & 2.68 & $-$0.21 [$-$1.17, 0.78] & +0.40 [$-$0.25, 1.04] & +1.03 [0.78, 1.29] \\
-Pezeshk et al. 2011 (eastern North America) & +0.51 & 2.79 & $-$0.10 [$-$1.09, 0.67] & +0.15 [$-$0.56, 0.85] & +0.59 [0.27, 0.92] \\
-Campbell 2003 (eastern North America) & $-$0.46 & 2.84 & $-$0.05 [$-$0.08, 0.04] & $-$1.14 [$-$1.86, $-$0.42] & $-$0.10 [$-$0.36, 0.16] \\
-Raghukanth \& Iyengar 2007 (peninsular India) & $-$0.13 & 2.89 & reference & $-$1.29 [$-$1.94, $-$0.62] & +0.27 [$-$0.06, 0.58] \\
-Atkinson \& Boore 2006 (eastern North America) & +0.35 & 2.91 & +0.02 [$-$1.07, 1.01] & +0.64 [0.02, 1.26] & +0.71 [0.43, 1.00] \\
-Tavakoli \& Pezeshk 2005 (eastern North America) & $-$0.60 & 2.96 & +0.07 [0.00, 0.13] & $-$1.06 [$-$1.83, $-$0.28] & +0.04 [$-$0.20, 0.29] \\
+Somerville et al. 2009, non-cratonic (Australia) & +0.36 & 1.97 & $-$0.16 [$-$0.26, $-$0.09] & $-$0.34 [$-$0.88, 0.20] & +0.40 [0.14, 0.68] \\
+Atkinson \& Adams 2013 (eastern Canada) & +0.04 & 2.14 & reference & $-$0.59 [$-$1.16, $-$0.02] & +0.07 [$-$0.20, 0.35] \\
+Abrahamson et al. 2014 (active crust) & +0.83 & 2.15 & +0.01 [$-$0.56, 0.39] & $-$0.04 [$-$0.54, 0.46] & +0.87 [0.64, 1.12] \\
+Somerville et al. 2001 (eastern North America) & $-$0.86 & 2.26 & +0.13 [$-$0.10, 0.36] & $-$0.75 [$-$1.29, $-$0.19] & $-$0.42 [$-$0.66, $-$0.15] \\
+Allen 2012 (Australia) & +0.21 & 2.46 & +0.32 [$-$0.24, 0.59] & $-$0.13 [$-$0.75, 0.50] & +0.47 [0.21, 0.73] \\
+Pezeshk et al. 2011 (eastern North America) & +0.51 & 2.61 & +0.47 [$-$0.13, 0.63] & $-$0.38 [$-$1.08, 0.31] & +0.02 [$-$0.29, 0.36] \\
+Atkinson \& Boore 2006 (eastern North America) & +0.35 & 2.66 & +0.52 [$-$0.28, 0.90] & +0.12 [$-$0.48, 0.73] & +0.15 [$-$0.13, 0.45] \\
+Atkinson 2008, updated 2011 (eastern North America) & +0.07 & 2.68 & +0.54 [0.33, 0.74] & $-$1.26 [$-$1.92, $-$0.58] & +0.25 [$-$0.01, 0.51] \\
+Silva et al. 2002 (eastern North America) & $-$0.38 & 2.72 & +0.58 [0.38, 0.72] & $-$1.36 [$-$1.99, $-$0.70] & $-$0.04 [$-$0.28, 0.22] \\
+Toro et al. 1997 (eastern North America) & +0.01 & 2.74 & +0.60 [0.44, 0.72] & $-$1.51 [$-$2.14, $-$0.85] & $-$0.31 [$-$0.63, 0.02] \\
+Frankel et al. 1996 (eastern North America) & $-$0.46 & 2.81 & +0.67 [0.29, 1.15] & $-$1.32 [$-$2.02, $-$0.61] & $-$0.50 [$-$0.75, $-$0.24] \\
+Somerville et al. 2009, cratonic (Australia) & $-$0.41 & 2.84 & +0.70 [0.49, 0.77] & $-$1.48 [$-$2.15, $-$0.79] & +0.20 [$-$0.04, 0.46] \\
+Campbell 2003 (eastern North America) & $-$0.46 & 3.02 & +0.89 [0.43, 1.40] & $-$1.65 [$-$2.38, $-$0.92] & $-$0.68 [$-$0.95, $-$0.41] \\
+Raghukanth \& Iyengar 2007 (peninsular India) & $-$0.13 & 3.05 & +0.91 [0.48, 1.32] & $-$1.79 [$-$2.45, $-$1.11] & $-$0.31 [$-$0.63, 0.01] \\
+Tavakoli \& Pezeshk 2005 (eastern North America) & $-$0.60 & 3.08 & +0.95 [0.47, 1.47] & $-$1.58 [$-$2.34, $-$0.79] & $-$0.54 [$-$0.78, $-$0.28] \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Bhuj 2001 is the only peninsular earthquake with instrumental records here (13 records), so the models are ranked on felt reports within 100 km (481 places, 13 earthquakes) and the Bhuj residual (natural-log units) serves as a check. Beyond 100 km, 341 places.\end{minipage}
@@ -716,7 +864,7 @@ $\geq$ 8.0 & 1900 & 3 & 0.024 & 0.043 \\
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
-Smallest magnitude & Mainshocks & b-value & \multicolumn{1}{r}{\shortstack[r]{M $\geq$ 7 per \\ year implied}} \\
+Smallest magnitude & Mainshocks & b-value & \multicolumn{1}{r}{\shortstack[r]{M $\geq$~7 per \\ year implied}} \\
 \midrule
 5.0 & 2,362 & 1.05 $\pm$ 0.02 & 0.327 \\
 5.2 & 1,456 & 1.03 $\pm$ 0.02 & 0.345 \\
@@ -737,7 +885,7 @@ We chose this recipe with a forecasting test (Table~\ref{tab:maps}). From the ea
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
-Map & \multicolumn{1}{r}{\shortstack[r]{Score, M $\geq$ \\ 5.5}} & Score, M $\geq$ 6 & \multicolumn{1}{r}{\shortstack[r]{Quakes near \\ cities: seen \\ / expected}} \\
+Map & \multicolumn{1}{r}{\shortstack[r]{Score, M \\ $\geq$~5.5}} & Score, M $\geq$ 6 & \multicolumn{1}{r}{\shortstack[r]{Quakes near \\ cities: seen \\ / expected}} \\
 \midrule
 M$\geq$5, fixed 30 km & $-$9.581 & $-$9.630 & 177 / 214 \\
 M$\geq$5, fixed 50 km & $-$9.321 & $-$9.411 & 177 / 212 \\
@@ -765,7 +913,7 @@ Each cell then acts at three equally likely depths, the average and 8.5 km above
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-City & \multicolumn{1}{r}{\shortstack[r]{Typical depth \\ of shallow \\ quakes (km)}} & \multicolumn{1}{r}{\shortstack[r]{Share of \\ quakes deeper \\ than 50 km}} & \multicolumn{1}{r}{\shortstack[r]{M $\geq$ 7 since \\ 1900: \\ expected}} & seen \\
+City & \multicolumn{1}{r}{\shortstack[r]{Typical depth \\ of shallow \\ quakes (km)}} & \multicolumn{1}{r}{\shortstack[r]{Share of \\ quakes deeper \\ than 50~km}} & \multicolumn{1}{r}{\shortstack[r]{M $\geq$~7 since \\ 1900: \\ expected}} & seen \\
 \midrule
 Delhi & 15 & 0\% & 0.3 & 0 \\
 Guwahati & 27 & 12\% & 2.1 & 2 \\
@@ -831,7 +979,7 @@ The fault was added after all other studies had been finished. The results of th
 {\scriptsize\setlength{\tabcolsep}{2pt}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{27mm}rrrrrrrr@{}}
 \toprule
-Case & \multicolumn{1}{r}{\shortstack[r]{M $\geq$ 7.5 above \\ the fault: a \\ year}} & \multicolumn{1}{r}{\shortstack[r]{one in \ldots{} \\ years}} & \multicolumn{1}{r}{\shortstack[r]{Expected \\ since 1900 \\ (seen: 3)}} & \multicolumn{1}{r}{\shortstack[r]{2\% level $\div$ \\ map}} & \multicolumn{1}{r}{\shortstack[r]{0.5\% level $\div$ \\ map}} & \multicolumn{1}{r}{\shortstack[r]{Bond set \\ without the \\ fault: any \\ payout}} & full payout & \multicolumn{1}{r}{\shortstack[r]{Published \\ Indian \\ design: any \\ payout}} \\
+Case & \multicolumn{1}{r}{\shortstack[r]{M $\geq$~7.5 above \\ the fault: a \\ year}} & \multicolumn{1}{r}{\shortstack[r]{one in \ldots{} \\ years}} & \multicolumn{1}{r}{\shortstack[r]{Expected \\ since 1900 \\ (seen: 3)}} & \multicolumn{1}{r}{\shortstack[r]{2\% level $\div$ \\ map}} & \multicolumn{1}{r}{\shortstack[r]{0.5\% level $\div$ \\ map}} & \multicolumn{1}{r}{\shortstack[r]{Bond set \\ without the \\ fault: any \\ payout}} & full payout & \multicolumn{1}{r}{\shortstack[r]{Published \\ Indian \\ design: any \\ payout}} \\
 \midrule
 Map of past earthquakes, as in the paper & 0.0052 & 190 & 0.7 & 1.00 & 1.00 & 2.00\% & 0.50\% & 0.79\% \\
 Two thirds of the strain, up to M9.0 & 0.046 & 22 & 5.7 & 1.43 & 1.49 & 2.65\% & 0.83\% & 1.17\% \\
@@ -958,57 +1106,95 @@ where $w$ is the principal already lost and $\Lambda(t,u)$ the expected payout b
 \subsection{What a wrong ground-motion model delivers}
 Table~\ref{tab:delivered} gives the levels and real attachment probabilities behind Figure~4 of the paper. These bonds pay on the shaking recorded at the city centre, on rock, and have no 0.05 g floor, so that all cities can be compared. Table~\ref{tab:bands} shows which earthquakes reach the 2\% level in each design. With the published Indian models 47\% of the yearly rate comes from $M$5.5--6 instead of 34\%, because the model of \citet{sharma2009} predicts strong shaking from small earthquakes. In Imphal, where deep earthquakes dominate, the shares are alike.
 
-The model of \citet{sharma2009} is applied here for reverse faulting, the mechanism of the great Himalayan earthquakes. It predicts 49\% of that shaking for other faulting. Reverse faulting is the most common type among the earthquakes with strong-motion records, but not the only one. With half of the faulting term for all earthquakes, the trigger levels are 1.6 instead of 2.1 times those of the best-tested set, and the bonds attach in 1.3\% of years on average (0.6\%--2.0\% in single cities) instead of 1.0\%.
+\paragraph{The range of the Himalayan model.} The main cases use the model of \citet{sharma2009} for every shallow earthquake up to 300 km away, although its data are adequate only for $M$5--7 up to 100 km. Until 29 December 2026 our texts did not say so. Table~\ref{tab:reach} shows why it matters. In the quiet cities of the plains and the peninsula the 2\% level is weak shaking, which distant earthquakes reach easily: in Patna and Mumbai only 7\% of the yearly rate comes from within 100 km. In the second version of this set, called ``within its range'', the best-tested model takes over beyond a distance of 100 km from the rupture and above $M7$. The bonds then attach in 1.48\% of years instead of 0.98\%. The magnitude limit has little to do with this (without it the figure would be 1.50\%). At the edge of the range the predicted shaking falls at once, by a factor of 3.7 for $M5.5$, 2.3 for $M6$ and 1.1 for $M7$. This version is therefore a way to set a level, not a model of the ground.
 
-Table~\ref{tab:truths} drops the assumption that the best-tested model is right. Shallow earthquakes follow each of the other tested models in turn, in the version for reverse faulting, and deep and peninsular earthquakes follow the best-tested set as before. The predictions come from OpenQuake on a grid of 31 magnitudes, 6 depths and 25 distances. The last row uses \citet{ask2014} corrected with a line in magnitude that was fitted to its residuals for $M$5--7 within 100 km by mixed-effects regression, $-$0.53 + 0.25\,$(M-6)$. Above $M6.9$, the largest earthquake among these records, the correction keeps its value. The table was made after the second test and is not part of the protocol. When each of the tested models for deep earthquakes takes the role of the truth instead, the bonds set with the published Indian models attach in 0.9\%--1.2\% of years.
+\paragraph{Faulting.} The model of \citet{sharma2009} is applied here for reverse faulting, the mechanism of the great Himalayan earthquakes. It predicts 49\% of that shaking for other faulting. Reverse faulting is the most common type among the earthquakes with strong-motion records, but not the only one. With half of the faulting term for all shallow earthquakes, the trigger levels are 1.7 instead of 2.1 times those of the best-tested set, and the bonds attach in 1.3\% of years on average (0.6\%--2.0\% in single cities) instead of 1.0\%. If the model is also kept within its range they attach in 1.7\%. (An earlier version of this calculation applied the term to deep earthquakes as well, whose model has no such term. It gave 1.3\% too.)
+
+Table~\ref{tab:truths} drops the assumption that the best-tested model is right. Shallow earthquakes follow each of the other tested models in turn, in the version for reverse faulting, and deep and peninsular earthquakes follow the best-tested set as before. The predictions come from OpenQuake on a grid of 31 magnitudes, 6 depths and 25 distances. The last row uses \citet{ask2014} corrected with a line in magnitude that was fitted to its residuals for $M$5--7 within 100 km by mixed-effects regression, $-$0.53 + 0.25\,$(M-6)$. Above $M6.9$, the largest earthquake among these records, the correction keeps its value. The table was made after the second test and is not part of the protocol. When each of the tested models for deep earthquakes takes the role of the truth instead, the bonds set with the published Indian models attach in 0.9--1.2\% of years, or in 1.4--1.7\% with the Himalayan model within its range.
 
 \begin{table}[htbp]\centering
 \caption{Real chance of a payout, promised at 2\% a year, when the ground follows another model.}\label{tab:truths}
-{\scriptsize\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{34mm}rrrrr@{}}
+{\scriptsize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{34mm}rrrrrrr@{}}
 \toprule
-Shallow earthquakes follow & \multicolumn{1}{r}{\shortstack[r]{2\% level $\div$ \\ that of the \\ best-tested \\ set}} & \multicolumn{1}{r}{\shortstack[r]{Bond set \\ with: \\ best-tested}} & second set & \multicolumn{1}{r}{\shortstack[r]{published \\ Indian}} & \multicolumn{1}{r}{\shortstack[r]{published \\ Indian, mixed \\ faulting}} \\
+Shallow earthquakes follow & \multicolumn{1}{r}{\shortstack[r]{2\% level $\div$ \\ that of \\ the \\ best-tested \\ set}} & \multicolumn{1}{r}{\shortstack[r]{Bond set \\ with: \\ best-tested}} & \multicolumn{1}{r}{\shortstack[r]{second set}} & \multicolumn{1}{r}{\shortstack[r]{published \\ Indian}} & \multicolumn{1}{r}{\shortstack[r]{the same, \\ mixed \\ faulting}} & \multicolumn{1}{r}{\shortstack[r]{the same, \\ within its \\ range}} & \multicolumn{1}{r}{\shortstack[r]{the same, \\ both}} \\
 \midrule
-Boore et al. 2014 & 0.77 & 1.50\% & 1.79\% & 0.74\% & 0.96\% \\
-Boore \& Atkinson 2008 & 0.80 & 1.56\% & 1.87\% & 0.75\% & 1.00\% \\
-Kanno et al. 2006 (Japan) & 0.75 & 1.51\% & 1.80\% & 0.77\% & 0.99\% \\
-Boore et al. 2014, China/Turkey & 0.99 & 1.95\% & 2.23\% & 0.83\% & 1.13\% \\
-Nath et al. 2012 (Shillong) & 0.95 & 1.87\% & 2.19\% & 0.88\% & 1.18\% \\
-Cauzzi et al. 2015 (global) & 0.99 & 1.95\% & 2.25\% & 0.89\% & 1.20\% \\
-Zhao et al. 2006 (Japan) & 0.99 & 1.95\% & 2.27\% & 0.90\% & 1.22\% \\
-Akkar \& Bommer 2010 (Europe, Middle East) & 1.08 & 2.18\% & 2.46\% & 0.90\% & 1.24\% \\
-Chiou \& Youngs 2014 & 0.95 & 1.89\% & 2.28\% & 0.90\% & 1.23\% \\
-Campbell \& Bozorgnia 2008 & 1.23 & 2.63\% & 2.99\% & 0.91\% & 1.37\% \\
-Campbell \& Bozorgnia 2014 & 1.01 & 1.99\% & 2.36\% & 0.92\% & 1.27\% \\
-Abrahamson et al. 2014 & 0.99 & 1.98\% & 2.36\% & 0.97\% & 1.31\% \\
-Sharma et al. 2009 (Himalaya, Zagros) & 1.84 & 4.07\% & 4.88\% & 1.72\% & 2.65\% \\
+Boore et al. 2014 & 0.77 & 1.50\% & 1.79\% & 0.74\% & 0.91\% & 1.11\% & 1.22\% \\
+\addlinespace[3pt]
+Boore \& Atkinson 2008 & 0.80 & 1.56\% & 1.87\% & 0.75\% & 0.95\% & 1.14\% & 1.26\% \\
+\addlinespace[3pt]
+Kanno et al. 2006 (Japan) & 0.75 & 1.51\% & 1.80\% & 0.77\% & 0.94\% & 1.13\% & 1.23\% \\
+\addlinespace[3pt]
+Boore et al. 2014, China/Turkey & 0.99 & 1.95\% & 2.23\% & 0.83\% & 1.07\% & 1.47\% & 1.62\% \\
+\addlinespace[3pt]
+Nath et al. 2012 (Shillong) & 0.95 & 1.87\% & 2.19\% & 0.88\% & 1.12\% & 1.39\% & 1.54\% \\
+\addlinespace[3pt]
+Cauzzi et al. 2015 (global) & 0.99 & 1.95\% & 2.25\% & 0.89\% & 1.14\% & 1.48\% & 1.62\% \\
+\addlinespace[3pt]
+Zhao et al. 2006 (Japan) & 0.99 & 1.95\% & 2.27\% & 0.90\% & 1.16\% & 1.46\% & 1.61\% \\
+\addlinespace[3pt]
+Akkar \& Bommer 2010 (Europe, Middle East) & 1.08 & 2.18\% & 2.46\% & 0.90\% & 1.18\% & 1.67\% & 1.84\% \\
+\addlinespace[3pt]
+Chiou \& Youngs 2014 & 0.95 & 1.89\% & 2.28\% & 0.90\% & 1.17\% & 1.39\% & 1.55\% \\
+\addlinespace[3pt]
+Campbell \& Bozorgnia 2008 & 1.23 & 2.63\% & 2.99\% & 0.91\% & 1.31\% & 2.02\% & 2.24\% \\
+\addlinespace[3pt]
+Campbell \& Bozorgnia 2014 & 1.01 & 1.99\% & 2.36\% & 0.92\% & 1.20\% & 1.47\% & 1.65\% \\
+\addlinespace[3pt]
+Abrahamson et al. 2014 & 0.99 & 1.98\% & 2.36\% & 0.97\% & 1.24\% & 1.46\% & 1.63\% \\
+\addlinespace[3pt]
+Sharma et al. 2009 (Himalaya, Zagros) & 1.84 & 4.07\% & 4.88\% & 1.72\% & 2.55\% & 3.00\% & 3.48\% \\
+\addlinespace[3pt]
 \addlinespace
-\multicolumn{6}{l}{\emph{The model we use, corrected for its own error}} \\
-Abrahamson et al. 2014, corrected & -- & 1.48\% [1.24, 1.82] & 1.81\% [1.54, 2.19] & 0.75\% [0.65, 0.94] & 0.98\% [0.82, 1.25] \\
+\multicolumn{8}{l}{\emph{The model we use, corrected for its own error}} \\
+\addlinespace[3pt]
+Abrahamson et al. 2014, corrected & -- & \begin{tabular}[t]{@{}r@{}}1.48\% \\ {}[1.24, 1.82]\end{tabular} & \begin{tabular}[t]{@{}r@{}}1.81\% \\ {}[1.54, 2.19]\end{tabular} & \begin{tabular}[t]{@{}r@{}}0.75\% \\ {}[0.65, 0.94]\end{tabular} & \begin{tabular}[t]{@{}r@{}}0.93\% \\ {}[0.78, 1.18]\end{tabular} & \begin{tabular}[t]{@{}r@{}}1.09\% \\ {}[0.91, 1.35]\end{tabular} & \begin{tabular}[t]{@{}r@{}}1.20\% \\ {}[0.99, 1.50]\end{tabular} \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Chance a year that a bond on recorded shaking attaches, average of nine cities. Every bond was set for 2\% with the models named in the head of its column. Deep and peninsular earthquakes follow the best-tested set in every row. This table was made after the second test. The correction in the last row is a line in magnitude fitted to the residuals of shallow earthquakes of M5--7 within 100 km; its brackets are 95\% ranges from resampling whole earthquakes.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Chance a year that a bond on recorded shaking attaches, average of nine cities. Every bond was set for 2\% with the models named in the head of its column. Within its range: Sharma et al. (2009) only for M5--7 up to 100 km, the best-tested model elsewhere. Deep and peninsular earthquakes follow the best-tested set in every row. This table was made after the second test. The correction in the last row is a line in magnitude fitted to the residuals of shallow earthquakes of M5--7 within 100 km; its brackets are 95\% ranges from resampling whole earthquakes.\end{minipage}
 \end{table}
 
 \begin{table}[htbp]\centering
 \caption{What a bond promised at 2\% a year delivers if the best-tested models are right.}\label{tab:delivered}
-{\scriptsize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrrrr@{}}
+{\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
 \toprule
-City & \multicolumn{1}{r}{\shortstack[r]{Level, \\ best-tested \\ (g)}} & \multicolumn{1}{r}{\shortstack[r]{Level, Indian \\ (g)}} & \multicolumn{1}{r}{\shortstack[r]{Real chance a \\ year}} & \multicolumn{1}{r}{\shortstack[r]{Level, second \\ set (g)}} & \multicolumn{1}{r}{\shortstack[r]{Real chance a \\ year}} & \multicolumn{1}{r}{\shortstack[r]{Price paid / \\ expected \\ loss, Indian}} \\
+City & \multicolumn{1}{r}{\shortstack[r]{Level, \\ best-tested \\ (g)}} & \multicolumn{1}{r}{\shortstack[r]{Level, \\ Indian \\ (g)}} & \multicolumn{1}{r}{\shortstack[r]{Real \\ chance a \\ year}} & \multicolumn{1}{r}{\shortstack[r]{Price \\ paid / \\ expected \\ loss}} & \multicolumn{1}{r}{\shortstack[r]{Indian, \\ within \\ its \\ range: \\ level (g)}} & \multicolumn{1}{r}{\shortstack[r]{Real \\ chance a \\ year}} & \multicolumn{1}{r}{\shortstack[r]{Price \\ paid / \\ expected \\ loss}} & \multicolumn{1}{r}{\shortstack[r]{Second \\ set: \\ level (g)}} & \multicolumn{1}{r}{\shortstack[r]{Real \\ chance a \\ year}} \\
 \midrule
-Delhi & 0.004 & 0.023 & \textbf{0.46\%} & 0.006 & 1.44\% & 11.1$\times$ \\
-Guwahati & 0.064 & 0.095 & \textbf{1.16\%} & 0.044 & 3.12\% & 4.6$\times$ \\
-Imphal & 0.145 & 0.308 & \textbf{0.64\%} & 0.118 & 2.64\% & 11.6$\times$ \\
-Gangtok & 0.051 & 0.089 & \textbf{1.10\%} & 0.044 & 2.33\% & 5.2$\times$ \\
-Dehradun & 0.028 & 0.066 & \textbf{0.72\%} & 0.028 & 1.99\% & 7.3$\times$ \\
-Srinagar & 0.048 & 0.085 & \textbf{0.92\%} & 0.038 & 2.62\% & 5.7$\times$ \\
-Patna & 0.005 & 0.022 & \textbf{0.40\%} & 0.006 & 1.56\% & 13.8$\times$ \\
-Ahmedabad & 0.011 & 0.015 & \textbf{1.36\%} & 0.007 & 3.03\% & 4.8$\times$ \\
-Mumbai & 0.006 & 0.006 & \textbf{2.03\%} & 0.004 & 2.72\% & 3.5$\times$ \\
+Delhi & 0.004 & 0.023 & \textbf{0.46\%} & 11.1$\times$ & 0.004 & \textbf{1.99\%} & 3.3$\times$ & 0.006 & 1.44\% \\
+Guwahati & 0.064 & 0.095 & \textbf{1.16\%} & 4.6$\times$ & 0.082 & \textbf{1.43\%} & 4.3$\times$ & 0.044 & 3.12\% \\
+Imphal & 0.145 & 0.308 & \textbf{0.64\%} & 11.6$\times$ & 0.315 & \textbf{0.62\%} & 11.9$\times$ & 0.118 & 2.64\% \\
+Gangtok & 0.051 & 0.089 & \textbf{1.10\%} & 5.2$\times$ & 0.078 & \textbf{1.30\%} & 4.9$\times$ & 0.044 & 2.33\% \\
+Dehradun & 0.028 & 0.066 & \textbf{0.72\%} & 7.3$\times$ & 0.040 & \textbf{1.36\%} & 4.9$\times$ & 0.028 & 1.99\% \\
+Srinagar & 0.048 & 0.085 & \textbf{0.92\%} & 5.7$\times$ & 0.063 & \textbf{1.39\%} & 4.5$\times$ & 0.038 & 2.62\% \\
+Patna & 0.005 & 0.022 & \textbf{0.40\%} & 13.8$\times$ & 0.005 & \textbf{1.84\%} & 3.5$\times$ & 0.006 & 1.56\% \\
+Ahmedabad & 0.011 & 0.015 & \textbf{1.36\%} & 4.8$\times$ & 0.015 & \textbf{1.36\%} & 4.8$\times$ & 0.007 & 3.03\% \\
+Mumbai & 0.006 & 0.006 & \textbf{2.03\%} & 3.5$\times$ & 0.006 & \textbf{2.03\%} & 3.5$\times$ & 0.004 & 2.72\% \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Trigger on recorded shaking at the city centre, on rock, without the 0.05 g floor, set to attach with a 2\% chance a year according to each model set. Three times the expected loss is the intended price.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Trigger on recorded shaking at the city centre, on rock, without the 0.05 g floor, set to attach with a 2\% chance a year according to each model set. Within its range: Sharma et al. (2009) only for M5--7 up to 100 km, the best-tested model elsewhere. Three times the expected loss is the intended price.\end{minipage}
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{How far away are the earthquakes that reach the trigger?}\label{tab:reach}
+{\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+City & \multicolumn{1}{r}{\shortstack[r]{Best-tested, \\ 2\% level: \\ $\leq$~50~km}} & $\leq$ 100 km & $\leq$ 200 km & \multicolumn{1}{r}{\shortstack[r]{0.5\% level: \\ $\leq$~50~km}} & $\leq$ 100 km & $\leq$ 200 km & \multicolumn{1}{r}{\shortstack[r]{Published \\ Indian, 2\% \\ level: \\ $\leq$~50~km}} & $\leq$ 100 km & $\leq$ 200 km \\
+\midrule
+Delhi & 6\% & 20\% & 55\% & 22\% & 54\% & 85\% & 6\% & 18\% & 45\% \\
+Guwahati & 23\% & 61\% & 93\% & 37\% & 71\% & 96\% & 22\% & 56\% & 91\% \\
+Imphal & 27\% & 67\% & 97\% & 30\% & 74\% & 99\% & 19\% & 56\% & 95\% \\
+Gangtok & 40\% & 78\% & 96\% & 60\% & 88\% & 99\% & 37\% & 71\% & 93\% \\
+Dehradun & 21\% & 54\% & 92\% & 44\% & 75\% & 97\% & 18\% & 46\% & 86\% \\
+Srinagar & 20\% & 54\% & 94\% & 38\% & 69\% & 97\% & 17\% & 46\% & 91\% \\
+Patna & 2\% & 7\% & 40\% & 7\% & 22\% & 64\% & 2\% & 7\% & 29\% \\
+Ahmedabad & 3\% & 13\% & 65\% & 11\% & 32\% & 81\% & 3\% & 14\% & 72\% \\
+Mumbai & 2\% & 7\% & 47\% & 7\% & 22\% & 69\% & 2\% & 7\% & 51\% \\
+\textbf{Average} & \textbf{16\%} & \textbf{40\%} & \textbf{75\%} & \textbf{28\%} & \textbf{56\%} & \textbf{87\%} & \textbf{14\%} & \textbf{36\%} & \textbf{73\%} \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Share of the yearly rate at which recorded shaking passes the level that comes from epicentres within the distance. Each level is set and evaluated with the same model set. Sources up to 300 km count.\end{minipage}
 \end{table}
 
 \begin{table}[htbp]\centering
@@ -1034,7 +1220,9 @@ Mumbai & 51\% & 30\% & 13\% & 6\% & 55\% & 28\% & 12\% & 6\% \\
 \end{table}
 
 \subsection{Other designs}\label{sec:designs}
-The published Indian set is one possible local choice. Table~\ref{tab:designs} sets the same bonds with others: the logic tree of the national hazard map \citep{nath2012}, as \citet{ackerley2016} lists it, and the best-tested set with its shallow model replaced by one of the thirteen local equations, or its deep model by \citet{gupta2010}. Equations without a published spread receive that of \citet{ask2014}. The logic tree has five models for active crust, four for deep earthquakes west and east of 89\textdegree E, and four for the peninsula, with equal weights. The range in the table comes from 96 other pairs of a shallow and a deep model in the role of the truth. The model that the bond was set with is not removed from the list of truths, except that of \citet{sharma2009}, which the records refute.
+The published Indian set is one possible local choice. Table~\ref{tab:designs} sets the same bonds with others: the logic tree of the national hazard map \citep{nath2012}, as \citet{ackerley2016} lists it, and the best-tested set with its shallow model replaced by one of the thirteen local equations, or its deep model by \citet{gupta2010}. Equations without a published spread receive that of \citet{ask2014}. The published Indian set appears four times, with its Himalayan model at all distances or within its range, and with the full or half of the term for faulting. The local equations are used at all distances; Table~\ref{tab:familybonds} adds the result if they are used only within 100 km, with the best-tested model beyond. The logic tree has five models for active crust, four for deep earthquakes west and east of 89\textdegree E, and four for the peninsula, with equal weights. The range in the table comes from 96 other pairs of a shallow and a deep model in the role of the truth. The model that the bond was set with is not removed from the list of truths, except that of \citet{sharma2009}, which the records refute.
+
+Table~\ref{tab:familybonds} turns the question round. There each local equation is the truth for shallow earthquakes in all nine cities, with the spread of \citet{ask2014}. Under the six equations that hold their own within 100 km, bonds set with the published Indian models attach in 0.6--1.2\% of years (1.0--2.3\% with the Himalayan model within its range), with the best-tested models in 1.3--3.0\%, and with the logic tree of the national map in 0.9--2.3\%. Under the other seven, which the records refute, the best-tested models would set levels that are far too low (3.9--6.7\%). Only records can settle which of the two is the case.
 
 \begin{table}[htbp]\centering
 \caption{Bonds set for 2\% a year with other models: how often would they attach?}\label{tab:designs}
@@ -1048,6 +1236,9 @@ Best-tested set & 1.0 & 2.00 & 1.08--3.03 & 1.0 & 2.00 & 1.36--3.02 \\
 Second set & 0.9 & 2.36 & 1.24--3.54 & 0.9 & 2.39 & 1.61--3.46 \\
 Logic tree of the national map & 1.2 & 1.71 & 0.84--2.39 & 1.3 & 1.57 & 0.97--2.19 \\
 Published Indian set & 2.2 & 0.83 & 0.38--1.10 & 2.1 & 0.98 & 0.66--1.16 \\
+the same, mixed faulting & 1.7 & 1.22 & 0.60--1.51 & 1.7 & 1.26 & 0.82--1.52 \\
+the same, within its range & 1.4 & 1.35 & 0.75--1.98 & 1.3 & 1.48 & 1.05--2.22 \\
+the same, both & 1.2 & 1.61 & 0.90--2.34 & 1.2 & 1.65 & 1.16--2.46 \\
 \addlinespace
 \multicolumn{7}{l}{\emph{Best-tested set with one model replaced}} \\
 Sharma et al. 2009 & 2.0 & 1.06 & 0.44--1.55 & 1.8 & 1.20 & 0.77--1.53 \\
@@ -1066,7 +1257,7 @@ Ramkrishnan et al. 2022 & 5.4 & 0.23 & 0.08--0.41 & 3.9 & 0.61 & 0.51--0.74 \\
 Gogoi et al. 2023 & 1.2 & 1.83 & 0.89--2.52 & 1.3 & 1.75 & 1.10--2.34 \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Level ratio: 2\% level divided by that of the best-tested set, geometric mean of the cities. Real chance: if the best-tested set is right. Range: over 96 other pairs of models in the role of the truth, 12 for shallow and 8 for deep earthquakes. The logic tree of the national map gives equal weights to four or five models in each setting (Nath and Thingbaijam 2012); models for hard rock were moved to rock of 760 m/s. In the lower part one equation replaces the model for shallow earthquakes, and Gupta (2010) that for deep ones.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Level ratio: 2\% level divided by that of the best-tested set, geometric mean of the cities. Real chance: if the best-tested set is right. Range: over 96 other pairs of models in the role of the truth, 12 for shallow and 8 for deep earthquakes. The logic tree of the national map gives equal weights to four or five models in each setting (Nath and Thingbaijam 2012); models for hard rock were moved to rock of 760 m/s. Mixed faulting: half of the term of Sharma et al. (2009) for faulting other than reverse. Within its range: this model only for M5--7 up to 100 km, the best-tested model elsewhere. In the lower part one equation replaces the model for shallow earthquakes at all distances, and Gupta (2010) that for deep ones.\end{minipage}
 \end{table}
 
 \subsection{One assumption at a time}
@@ -1216,10 +1407,12 @@ Modelled PGA is a finer version of the circle, with a payout that changes smooth
 \subsection{Learned triggers}\label{sec:ml}
 Boosted trees, a random forest and a neural network (scikit-learn 1.10.0, \citealt{pedregosa2011}) predict $\ln(10^{-4} + \text{loss})$ from 11 inputs: the four log records, their mean, maximum and range, the reported magnitude, $\ln(\text{distance}+10)$, depth and the modelled PGA. Two further sets of boosted trees predict the layer loss itself, between 0 and 1. The mean of the layer loss given the inputs is the payout with the smallest error variance, so they estimate the best that any trigger can do with the same inputs. One of them sees only magnitude, distance and depth.
 
-The settings were chosen once, by five-fold cross-validation grouped by year, on a simulation of Guwahati that is used for nothing else: 12 combinations for boosted trees (chosen: learning rate 0.03, 7 leaves, at least 20 samples in a leaf), 6 for the forest (200 trees, at least 3 samples, 40\% of the inputs at each split), 4 for the network (layers of 32 and 16 units, penalty 0.1) and 12 for the learned payouts (learning rate 0.1, 4 leaves, at least 60 samples). All models are trained on the design history only, and in the cases with a wrong model on a history that follows the wrong model.
+The settings were chosen once, by five-fold cross-validation grouped by year, on a simulation of Guwahati that is used for nothing else: 12 combinations for boosted trees (chosen: learning rate 0.03, 7 leaves, at least 20 samples in a leaf), 6 for the forest (200 trees, at least 3 samples, 40\% of the inputs at each split), 4 for the network (layers of 32 and 16 units, penalty 0.1) and 12 for the learned payouts (learning rate 0.03, 4 leaves, at least 20 samples). All models are trained on the design history only, and in the cases with a wrong model on a history that follows the wrong model. They learn from all simulated earthquakes, also from those that shake a city weakly, because in the quiet cities these make up a large part of the 2\% layer. The boosted trees and the network hold back a tenth of the history and stop when it is no longer predicted better. The longest run took 657 rounds for the trees and 919 for the network.
+
+\paragraph{Corrected on 29 December 2026.} In earlier versions the learned triggers and the regression ignored earthquakes with less than 0.01\,g. For the learned triggers the losses of these earthquakes were also missing from the score. In Delhi, Patna and Mumbai between a quarter and a half of the loss years disappeared in this way, and the learned triggers looked better than they are: the random forest by 4 points in Delhi, 8 in Patna and 5 in Mumbai, and the ceiling for triggers without recordings by 9 to 15 points. We had therefore reported that machine learning beats the shaking map in these cities. The trees and the network had also been stopped after 400 rounds, too early in the quiet cities. Now every trigger faces the same earthquakes, layer and losses, and the program stops with an error if this is not so or if a model has not finished learning.
 
 \subsection{All cases}
-Table~\ref{tab:hedgeall} gives hedge effectiveness for every case, Table~\ref{tab:mlcity} by city, and Table~\ref{tab:mistakes} the missed and false payouts. In the first case with a wrong model the sponsor knows its own loss levels and only the trigger inherits the error; in the second the layer does too. The size of the bond is fixed at one unit of payout for one unit of layer loss. Table~\ref{tab:hindsight} shows what remains if the best size could be chosen afterwards. With a wrong model the triggers without recordings stay far behind even then.
+Table~\ref{tab:hedgeall} gives hedge effectiveness for every case, Table~\ref{tab:mlcity} by city, and Table~\ref{tab:mistakes} the missed and false payouts. In the first case with a wrong model the sponsor knows its own loss levels and only the trigger inherits the error; in the second the layer does too. Both cases are repeated with the Himalayan model within its range. The size of the bond is fixed at one unit of payout for one unit of layer loss. Table~\ref{tab:hindsight} shows what remains if the best size could be chosen afterwards. With a wrong model the triggers without recordings stay far behind even then, also if the Himalayan model is kept within its range.
 
 Hedge effectiveness treats good and bad years alike. A sponsor may care more about the worst years. The tail measure in the paper is
 \begin{equation}
@@ -1234,23 +1427,25 @@ where $L$ is the layer loss and $P$ the payout of a year, and the bar means the 
 \toprule
 Case & \multicolumn{1}{r}{\shortstack[r]{Magnitude in \\ a circle}} & Modelled PGA & \multicolumn{1}{r}{\shortstack[r]{Modelled loss}} & \multicolumn{1}{r}{\shortstack[r]{Station \\ average}} & \multicolumn{1}{r}{\shortstack[r]{Regression \\ index}} & \multicolumn{1}{r}{\shortstack[r]{Station + \\ model map}} \\
 \midrule
-Right model, 4 stations & 12\% & 53\% & 58\% & 79\% & 83\% & \textbf{86\%} \\
-Trigger and loss layer from the second model set & 14\% & 51\% & 53\% & 71\% & 73\% & \textbf{77\%} \\
+Right model, 4 stations & 12\% & 53\% & 58\% & 79\% & 85\% & \textbf{86\%} \\
+Trigger and loss layer from the second model set & 14\% & 51\% & 53\% & 71\% & \textbf{79\%} & 77\% \\
 Trigger only from the published Indian model & 10\% & 32\% & 45\% & 65\% & 67\% & \textbf{68\%} \\
-Trigger and loss layer from the published Indian model & $-$55\% & $-$101\% & $-$71\% & \textbf{71\%} & 69\% & 71\% \\
-1 station & 13\% & 52\% & 57\% & 73\% & 78\% & \textbf{81\%} \\
-2 stations & 12\% & 53\% & 59\% & 78\% & 82\% & \textbf{84\%} \\
-8 stations & 12\% & 53\% & 59\% & 82\% & 84\% & \textbf{88\%} \\
-16 stations & 13\% & 54\% & 60\% & 82\% & 85\% & \textbf{88\%} \\
-4 stations, each fails 1 time in 4 & 12\% & 53\% & 58\% & 78\% & 81\% & \textbf{85\%} \\
-Shaking correlated over 8.5 km, not 40.7 km & 16\% & 63\% & 68\% & 79\% & 83\% & \textbf{86\%} \\
-Same, but the map assumes 40.7 km & 16\% & 63\% & 68\% & 79\% & 83\% & \textbf{85\%} \\
-Structure 70\% of building value & 11\% & 52\% & 58\% & 79\% & 83\% & \textbf{86\%} \\
-Structure 30\% of building value & 12\% & 53\% & 59\% & 80\% & 83\% & \textbf{87\%} \\
+Trigger and loss layer from the published Indian model & $-$55\% & $-$101\% & $-$71\% & \textbf{71\%} & 70\% & 71\% \\
+Trigger only, Indian model within its range only & 11\% & 40\% & 51\% & 76\% & \textbf{78\%} & 78\% \\
+Trigger and loss layer, Indian model within its range only & $-$45\% & $-$26\% & $-$7\% & 75\% & 77\% & \textbf{77\%} \\
+1 station & 13\% & 52\% & 57\% & 73\% & 81\% & \textbf{81\%} \\
+2 stations & 12\% & 53\% & 59\% & 78\% & \textbf{84\%} & \textbf{84\%} \\
+8 stations & 12\% & 53\% & 59\% & 82\% & 87\% & \textbf{88\%} \\
+16 stations & 13\% & 54\% & 60\% & 82\% & 87\% & \textbf{88\%} \\
+4 stations, each fails 1 time in 4 & 12\% & 53\% & 58\% & 78\% & 84\% & \textbf{85\%} \\
+Shaking correlated over 8.5 km, not 40.7 km & 16\% & 63\% & 68\% & 79\% & \textbf{86\%} & 86\% \\
+Same, but the map assumes 40.7 km & 16\% & 63\% & 68\% & 79\% & \textbf{86\%} & 85\% \\
+Structure 70\% of building value & 11\% & 52\% & 58\% & 79\% & 85\% & \textbf{86\%} \\
+Structure 30\% of building value & 12\% & 53\% & 59\% & 80\% & 86\% & \textbf{87\%} \\
 Layer: 1-in-100 to 1-in-500 years & 3\% & 40\% & 47\% & 78\% & 84\% & \textbf{86\%} \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Share of the variance of the sponsor's annual layer loss that the payouts remove; below zero the bond adds risk. Triggers were designed on 20,000 simulated years and scored on 20,000 others. The first four rows average 5 random seeds, the others 2; standard errors are at most 5.6\% where the value is above $-$50\%.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Share of the variance of the sponsor's annual layer loss that the payouts remove; below zero the bond adds risk. Triggers were designed on 20,000 simulated years and scored on 20,000 others. Within its range: the model of Sharma et al. (2009) only for M5--7 up to 100 km, the best-tested model elsewhere. The first six rows average 5 random seeds, the others 2; standard errors are at most 5.6\% where the value is above $-$50\%.\end{minipage}
 \end{table}
 
 \begin{table}[htbp]\centering
@@ -1260,16 +1455,16 @@ Layer: 1-in-100 to 1-in-500 years & 3\% & 40\% & 47\% & 78\% & 84\% & \textbf{86
 \toprule
  & \multicolumn{1}{r}{\shortstack[r]{Modelled loss}} & \multicolumn{1}{r}{\shortstack[r]{Learned \\ payout, no \\ recordings}} & \multicolumn{1}{r}{\shortstack[r]{Station \\ average}} & \multicolumn{1}{r}{\shortstack[r]{Regression \\ index}} & \multicolumn{1}{r}{\shortstack[r]{Boosted trees}} & \multicolumn{1}{r}{\shortstack[r]{Random forest}} & \multicolumn{1}{r}{\shortstack[r]{Neural \\ network}} & \multicolumn{1}{r}{\shortstack[r]{Station + \\ model map}} & \multicolumn{1}{r}{\shortstack[r]{Learned \\ payout, all \\ information}} \\
 \midrule
-Delhi & 77\% & 87\% & 83\% & 82\% & 92\% & 93\% & 83\% & 85\% & \textbf{93\%} \\
-Guwahati & 40\% & 51\% & 77\% & 83\% & 83\% & 83\% & 82\% & 83\% & \textbf{84\%} \\
-Imphal & 36\% & 47\% & 85\% & 87\% & 88\% & 88\% & 87\% & 88\% & \textbf{89\%} \\
-Gangtok & 46\% & 55\% & 78\% & 84\% & 85\% & 85\% & 84\% & 86\% & \textbf{86\%} \\
-Dehradun & 57\% & 61\% & 75\% & 84\% & 84\% & 84\% & 82\% & \textbf{85\%} & 85\% \\
-Srinagar & 48\% & 54\% & 77\% & 83\% & 82\% & 82\% & 82\% & \textbf{83\%} & 83\% \\
-Patna & 73\% & 87\% & 76\% & 76\% & 92\% & \textbf{93\%} & 83\% & 86\% & 93\% \\
-Ahmedabad & 70\% & 72\% & 78\% & 86\% & 86\% & 86\% & 67\% & 86\% & \textbf{86\%} \\
-Mumbai & 76\% & 86\% & 83\% & 81\% & 92\% & \textbf{93\%} & 83\% & 89\% & 92\% \\
-\textbf{Average} & 58\% & 67\% & 79\% & 83\% & 87\% & 87\% & 82\% & 86\% & \textbf{88\%} \\
+Delhi & 77\% & 78\% & 83\% & 89\% & 89\% & 89\% & 83\% & 85\% & \textbf{90\%} \\
+Guwahati & 40\% & 51\% & 77\% & 82\% & 83\% & 83\% & 82\% & 83\% & \textbf{84\%} \\
+Imphal & 36\% & 48\% & 85\% & 87\% & 88\% & 88\% & 88\% & 88\% & \textbf{89\%} \\
+Gangtok & 46\% & 54\% & 78\% & 84\% & 85\% & 85\% & 84\% & 86\% & \textbf{86\%} \\
+Dehradun & 57\% & 61\% & 75\% & 84\% & 84\% & 84\% & 83\% & \textbf{85\%} & 85\% \\
+Srinagar & 48\% & 54\% & 77\% & 83\% & 82\% & 81\% & 82\% & \textbf{83\%} & 83\% \\
+Patna & 73\% & 72\% & 76\% & \textbf{86\%} & 84\% & 85\% & 80\% & 86\% & 86\% \\
+Ahmedabad & 70\% & 70\% & 78\% & 86\% & 84\% & 85\% & 79\% & \textbf{86\%} & 85\% \\
+Mumbai & 76\% & 77\% & 83\% & 89\% & 88\% & 88\% & 80\% & 89\% & \textbf{89\%} \\
+\textbf{Average} & 58\% & 63\% & 79\% & 85\% & 85\% & 85\% & 82\% & 86\% & \textbf{86\%} \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Hedge effectiveness, average of 5 random seeds. The learned triggers use the four records, magnitude, distance, depth and the modelled PGA, and were fitted only on the design years (scikit-learn 1.10.0; settings chosen once by cross-validation on a separate simulation). ``No recordings'' uses magnitude, distance and depth alone.\end{minipage}
@@ -1283,19 +1478,24 @@ Mumbai & 76\% & 86\% & 83\% & 81\% & 92\% & \textbf{93\%} & 83\% & 89\% & 92\% \
 Share of & \multicolumn{1}{r}{\shortstack[r]{Magnitude in \\ a circle}} & Modelled PGA & \multicolumn{1}{r}{\shortstack[r]{Modelled loss}} & \multicolumn{1}{r}{\shortstack[r]{Station \\ average}} & \multicolumn{1}{r}{\shortstack[r]{Regression \\ index}} & \multicolumn{1}{r}{\shortstack[r]{Station + \\ model map}} \\
 \midrule
 \multicolumn{7}{l}{\emph{Right model, 4 stations}} \\
-loss years with no payout & 75\% & 25\% & 23\% & 16\% & 23\% & 13\% \\
-payout years with no loss & 19\% & 26\% & 23\% & 17\% & 12\% & 14\% \\
-all years: with a payout & 0.7\% & 2.0\% & 2.0\% & 2.0\% & 1.8\% & 2.0\% \\
+loss years with no payout & 75\% & 25\% & 23\% & 16\% & 13\% & 13\% \\
+payout years with no loss & 19\% & 26\% & 23\% & 17\% & 14\% & 14\% \\
+all years: with a payout & 0.7\% & 2.0\% & 2.0\% & 2.0\% & 2.0\% & 2.0\% \\
 \addlinespace
 \multicolumn{7}{l}{\emph{Trigger only from the published Indian model}} \\
-loss years with no payout & 78\% & 32\% & 29\% & 50\% & 47\% & 45\% \\
-payout years with no loss & 19\% & 34\% & 28\% & 5\% & 4\% & 5\% \\
-all years: with a payout & 0.6\% & 2.1\% & 2.0\% & 1.1\% & 1.1\% & 1.2\% \\
+loss years with no payout & 78\% & 32\% & 29\% & 50\% & 45\% & 45\% \\
+payout years with no loss & 19\% & 34\% & 28\% & 5\% & 6\% & 5\% \\
+all years: with a payout & 0.6\% & 2.1\% & 2.0\% & 1.1\% & 1.2\% & 1.2\% \\
 \addlinespace
 \multicolumn{7}{l}{\emph{Trigger and loss layer from the published Indian model}} \\
-loss years with no payout & 68\% & 17\% & 13\% & 16\% & 13\% & 10\% \\
-payout years with no loss & 43\% & 62\% & 58\% & 24\% & 27\% & 27\% \\
-all years: with a payout & 0.6\% & 2.1\% & 2.0\% & 1.1\% & 1.1\% & 1.2\% \\
+loss years with no payout & 68\% & 17\% & 13\% & 16\% & 10\% & 10\% \\
+payout years with no loss & 43\% & 62\% & 58\% & 24\% & 28\% & 27\% \\
+all years: with a payout & 0.6\% & 2.1\% & 2.0\% & 1.1\% & 1.2\% & 1.2\% \\
+\addlinespace
+\multicolumn{7}{l}{\emph{Trigger and loss layer, Indian model within its range only}} \\
+loss years with no payout & 71\% & 19\% & 16\% & 14\% & 10\% & 11\% \\
+payout years with no loss & 31\% & 43\% & 40\% & 19\% & 21\% & 19\% \\
+all years: with a payout & 0.7\% & 2.1\% & 2.1\% & 1.6\% & 1.7\% & 1.6\% \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Average of nine cities. The loss layer is reached in 2.0\% of years.\end{minipage}
@@ -1304,21 +1504,21 @@ all years: with a payout & 0.6\% & 2.1\% & 2.0\% & 1.1\% & 1.1\% & 1.2\% \\
 \begin{table}[htbp]\centering
 \caption{Hedge effectiveness with the best hedge ratio known in hindsight.}\label{tab:hindsight}
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Trigger & Right model & Second set & \multicolumn{1}{r}{\shortstack[r]{Published \\ Indian, \\ trigger only}} & \multicolumn{1}{r}{\shortstack[r]{Published \\ Indian, \\ trigger and \\ layer}} \\
+Trigger & Right model & Second set & \multicolumn{1}{r}{\shortstack[r]{Indian, \\ trigger only}} & \multicolumn{1}{r}{\shortstack[r]{Indian, \\ trigger and \\ layer}} & \multicolumn{1}{r}{\shortstack[r]{the same, \\ within its \\ range}} \\
 \midrule
-Magnitude in a circle & 22\% & 20\% & 20\% & 17\% \\
-Modelled PGA & 61\% & 57\% & 47\% & 34\% \\
-Modelled loss & 64\% & 59\% & 54\% & 40\% \\
-Learned payout, no recordings & 67\% & 66\% & 57\% & 38\% \\
-Station average & 82\% & 78\% & 66\% & 78\% \\
-Regression index & 84\% & 80\% & 68\% & 79\% \\
-Boosted trees & 88\% & 85\% & 68\% & 80\% \\
-Random forest & 88\% & 86\% & 67\% & 81\% \\
-Neural network & 83\% & 81\% & 66\% & 75\% \\
-Station + model map & 87\% & 81\% & 69\% & 80\% \\
-Learned payout, all information & 88\% & 86\% & 73\% & 80\% \\
+Magnitude in a circle & 22\% & 20\% & 20\% & 17\% & 19\% \\
+Modelled PGA & 61\% & 57\% & 47\% & 34\% & 46\% \\
+Modelled loss & 64\% & 59\% & 54\% & 40\% & 52\% \\
+Learned payout, no recordings & 63\% & 60\% & 55\% & 38\% & 50\% \\
+Station average & 82\% & 78\% & 66\% & 78\% & 81\% \\
+Regression index & 86\% & 83\% & 68\% & 79\% & 84\% \\
+Boosted trees & 86\% & 82\% & 68\% & 80\% & 84\% \\
+Random forest & 86\% & 82\% & 67\% & 81\% & 84\% \\
+Neural network & 83\% & 79\% & 66\% & 76\% & 81\% \\
+Station + model map & 87\% & 81\% & 69\% & 80\% & 84\% \\
+Learned payout, all information & 86\% & 82\% & 72\% & 80\% & 84\% \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Squared correlation of annual payout and annual layer loss, average of nine cities. It is the share of the variance removed if the size of the bond could be chosen after the event, so it never falls below zero.\end{minipage}
@@ -1341,17 +1541,17 @@ No case changes the order of the triggers. When the designer does not know the f
 \toprule
 Case & \multicolumn{1}{r}{\shortstack[r]{Magnitude in \\ a circle}} & Modelled PGA & \multicolumn{1}{r}{\shortstack[r]{Modelled loss}} & \multicolumn{1}{r}{\shortstack[r]{Station \\ average}} & \multicolumn{1}{r}{\shortstack[r]{Regression \\ index}} & \multicolumn{1}{r}{\shortstack[r]{Station + \\ model map}} \\
 \midrule
-As in the trigger study & 12\% / 24\% & 53\% / 67\% & 58\% / 69\% & 80\% / 83\% & 83\% / 80\% & 87\% / 84\% \\
-The same shaking does 30\% more or less damage from one earthquake to the next & 10\% / 22\% & 49\% / 64\% & 54\% / 66\% & 75\% / 79\% & 78\% / 76\% & 81\% / 79\% \\
-The same, 60\% more or less & 8\% / 20\% & 42\% / 61\% & 48\% / 63\% & 66\% / 74\% & 68\% / 70\% & 72\% / 73\% \\
-The ground under each station changes its recordings by an unknown 35\% & 12\% / 24\% & 53\% / 67\% & 59\% / 69\% & 73\% / 83\% & 79\% / 80\% & 83\% / 85\% \\
-Insured houses spread over 50 km around the city, 4 stations & 16\% / 34\% & 58\% / 71\% & 65\% / 73\% & 77\% / 80\% & 80\% / 77\% & 84\% / 82\% \\
-The same, 16 stations & 19\% / 32\% & 60\% / 69\% & 67\% / 70\% & 84\% / 84\% & 84\% / 79\% & 89\% / 84\% \\
+As in the trigger study & 12\% / 24\% & 53\% / 67\% & 58\% / 69\% & 80\% / 83\% & 86\% / 83\% & 87\% / 84\% \\
+The same shaking does 30\% more or less damage from one earthquake to the next & 10\% / 22\% & 49\% / 64\% & 54\% / 66\% & 75\% / 79\% & 81\% / 78\% & 81\% / 79\% \\
+The same, 60\% more or less & 8\% / 20\% & 42\% / 61\% & 48\% / 63\% & 66\% / 74\% & 71\% / 72\% & 72\% / 73\% \\
+The ground under each station changes its recordings by an unknown 35\% & 12\% / 24\% & 53\% / 67\% & 59\% / 69\% & 73\% / 83\% & 82\% / 83\% & 83\% / 85\% \\
+Insured houses spread over 50 km around the city, 4 stations & 16\% / 34\% & 58\% / 71\% & 65\% / 73\% & 77\% / 80\% & 82\% / 79\% & 84\% / 82\% \\
+The same, 16 stations & 19\% / 32\% & 60\% / 69\% & 67\% / 70\% & 84\% / 84\% & 87\% / 81\% & 89\% / 84\% \\
 \addlinespace
 \multicolumn{7}{l}{\emph{The Himalayan front as a fault}} \\
-Six cities near the Himalayan front, as in the trigger study & 10\% / 17\% & 52\% / 68\% & 58\% / 71\% & 79\% / 82\% & 82\% / 78\% & 86\% / 85\% \\
-The same with the front as a fault & 11\% / 29\% & 55\% / 73\% & 61\% / 71\% & 78\% / 84\% & 86\% / 85\% & 88\% / 86\% \\
-The same, but the designer does not know the fault & 9\% / 6\% & 62\% / 66\% & 64\% / 72\% & 83\% / 77\% & 86\% / 79\% & 88\% / 85\% \\
+Six cities near the Himalayan front, as in the trigger study & 10\% / 17\% & 52\% / 68\% & 58\% / 71\% & 79\% / 82\% & 85\% / 83\% & 86\% / 85\% \\
+The same with the front as a fault & 11\% / 29\% & 55\% / 73\% & 61\% / 71\% & 78\% / 84\% & 87\% / 85\% & 88\% / 86\% \\
+The same, but the designer does not know the fault & 9\% / 6\% & 62\% / 66\% & 64\% / 72\% & 83\% / 77\% & 88\% / 83\% & 88\% / 85\% \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize First number: share of the variance of the sponsor's annual layer loss that the payouts remove. Second number: by how much they lower the average net loss of the worst 1\% of years. 20,000 design years, 20,000 other years for the score, 2 random seeds, average of nine cities (six near the Himalayan front in the lower part). Regression index, no other learned triggers.\end{minipage}
@@ -1517,19 +1717,19 @@ Table~\ref{tab:retro} gives the result by city and Table~\ref{tab:retrocells} th
 \begin{table}[htbp]\centering
 \caption{What strengthening concrete frames is worth.}\label{tab:retro}
 {\scriptsize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrrrr@{}}
+\begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
-City & \multicolumn{1}{r}{\shortstack[r]{Annual loss \\ (\textperthousand{})}} & \multicolumn{1}{r}{\shortstack[r]{Deaths per \\ million a \\ year}} & \multicolumn{1}{r}{\shortstack[r]{Break-even \\ cost, damage \\ only}} & with lives & \multicolumn{1}{r}{\shortstack[r]{Published \\ Indian: \\ damage only}} & with lives \\
+City & \multicolumn{1}{r}{\shortstack[r]{Annual loss \\ (\textperthousand{})}} & \multicolumn{1}{r}{\shortstack[r]{Deaths per \\ million a \\ year}} & \multicolumn{1}{r}{\shortstack[r]{Break-even \\ cost, damage \\ only}} & with lives & \multicolumn{1}{r}{\shortstack[r]{Published \\ Indian: \\ damage only}} & with lives & \multicolumn{1}{r}{\shortstack[r]{the same, \\ within its \\ range: with \\ lives}} \\
 \midrule
-Delhi & 0.047 & 0.07 & 0.05\% & 0.06\% & 0.13\% & 0.14\% \\
-Guwahati & 0.54 & 0.77 & 0.59\% & 0.73\% & 0.84\% & 0.98\% \\
-Imphal & 2.41 & 5.25 & 2.44\% & 3.43\% & 7.54\% & 11.96\% \\
-Gangtok & 0.53 & 0.94 & 0.56\% & 0.74\% & 1.05\% & 1.42\% \\
-Dehradun & 0.21 & 0.28 & 0.23\% & 0.28\% & 0.50\% & 0.57\% \\
-Srinagar & 0.37 & 0.50 & 0.41\% & 0.50\% & 0.73\% & 0.85\% \\
-Patna & 0.028 & 0.04 & 0.03\% & 0.04\% & 0.11\% & 0.13\% \\
-Ahmedabad & 0.023 & 0.02 & 0.03\% & 0.03\% & 0.07\% & 0.08\% \\
-Mumbai & 0.014 & 0.01 & 0.01\% & 0.02\% & 0.03\% & 0.04\% \\
+Delhi & 0.047 & 0.07 & 0.05\% & 0.06\% & 0.13\% & 0.14\% & 0.09\% \\
+Guwahati & 0.54 & 0.77 & 0.59\% & 0.73\% & 0.84\% & 0.98\% & 0.97\% \\
+Imphal & 2.41 & 5.25 & 2.44\% & 3.43\% & 7.54\% & 11.96\% & 11.90\% \\
+Gangtok & 0.53 & 0.94 & 0.56\% & 0.74\% & 1.05\% & 1.42\% & 1.32\% \\
+Dehradun & 0.21 & 0.28 & 0.23\% & 0.28\% & 0.50\% & 0.57\% & 0.39\% \\
+Srinagar & 0.37 & 0.50 & 0.41\% & 0.50\% & 0.73\% & 0.85\% & 0.70\% \\
+Patna & 0.028 & 0.04 & 0.03\% & 0.04\% & 0.11\% & 0.13\% & 0.07\% \\
+Ahmedabad & 0.023 & 0.02 & 0.03\% & 0.03\% & 0.07\% & 0.08\% & 0.08\% \\
+Mumbai & 0.014 & 0.01 & 0.01\% & 0.02\% & 0.03\% & 0.04\% & 0.04\% \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Break-even cost: the most a retrofit from low to high ductility can cost, as a share of the building's replacement value, and still pay for itself over 50 years at 8\%. Average over height classes and soils. Lives are valued at US\$420,000, with 65\% of residents at home.\end{minipage}

@@ -49,7 +49,7 @@ function rowsChart(W, rows, panels, { rh: rowHeight = 28, label = '', flat = fal
   return { svg: wrap(W, H, s, label), height: H };
 }
 // Result files each figure needs (keys of FILES in tables.js).
-export const NEEDS = { map: ['gt', 'land', 'himalayan_front'], designs: ['dm'], front: ['fr'], resid: ['gt'], second: ['gt'], ranking: ['gt'], attenuation: [], delivered: ['gc'], hedge: ['bs'], tree: ['lt'], drivers: ['lt'], attach: ['tc'], retro: ['rs'], tornado: ['se'], paths: ['bt'] };
+export const NEEDS = { map: ['gt', 'land', 'himalayan_front'], family: ['gt'], pairs: ['gt'], designs: ['dm'], front: ['fr'], resid: ['gt'], second: ['gt'], ranking: ['gt'], attenuation: [], delivered: ['gc'], hedge: ['bs'], tree: ['lt'], drivers: ['lt'], attach: ['tc'], retro: ['rs'], tornado: ['se'], paths: ['bt'] };
 const lines = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 
 export const FIGS = {
@@ -92,9 +92,23 @@ export const FIGS = {
   // Held-out score of every shallow model relative to Abrahamson et al. (2014).
   ranking({ gt }, W) {
     const L = gt.candidates.crustal.list.filter((q) => !/2014, China$/.test(q.name)), col = (n) => (/^Sharma/.test(n) ? C.india : /China\/Turkey/.test(n) ? C.alt : /^Abrahamson/.test(n) ? C.tested : C.grey);
-    const P = (title, get, hi) => ({ title, lo: -0.4, hi, ticks: lines(0, hi - 0.2, Math.round((hi - 0.2) / 0.4)), fmt: (v) => (v > 0 ? '+' : '') + num(v, 1), refs: [{ v: 0, solid: true }], axis: 'extra surprise (bits) →', items: (r) => { const d = get(r.q); return [d ? { v: d.mean, lo: d.lo, hi: d.hi, c: col(r.q.name), t: `${r.label}: ${num(d.mean)} [${num(d.lo)}, ${num(d.hi)}] bits` } : { v: 0, c: col(r.q.name), t: `${r.label}: the reference` }]; } });
+    const P = (title, get, hi) => ({ title, lo: -0.5, hi, ticks: lines(0, hi - 0.2, Math.round((hi - 0.2) / 0.4)), fmt: (v) => (v > 0 ? '+' : '') + num(v, 1), refs: [{ v: 0, solid: true }], axis: 'extra surprise (bits) →', items: (r) => { const d = get(r.q); return [d ? { v: d.mean, lo: d.lo, hi: d.hi, c: col(r.q.name), t: `${r.label}: ${num(d.mean)} [${num(d.lo)}, ${num(d.hi)}] bits` } : { v: 0, c: col(r.q.name), t: `${r.label}: the reference` }]; } });
     const r = rowsChart(W, L.map((q) => ({ label: q.name, q, bold: /^(Sharma|Abrahamson)/.test(q.name) })), [P('Instruments', (q) => q.minusTested, 1.4), P('Felt reports', (q) => q.felt.minusTested, 1.4)], { rh: 23, label: 'Score of thirteen ground-motion models relative to Abrahamson et al. 2014' });
     return { ...r, legend: legend([{ name: 'In the best-tested set', c: C.tested }, { name: 'In the second set', c: C.alt }, { name: 'In the published Indian set', c: C.india }, { name: 'Other candidates', c: C.grey }, { name: '95% range', c: C.grey, line: true }]) };
+  },
+  // The thirteen local equations against the same reference: near records, distant records, felt reports.
+  family({ gt }, W) {
+    const F = gt.family, P = (title, get) => ({ title, lo: -0.6, hi: 1.6, ticks: [-0.5, 0, 0.5, 1, 1.5], fmt: (v) => num(v, v % 1 ? 1 : 0), refs: [{ v: 0, solid: true }], axis: 'extra surprise (bits) →', items: ({ q }) => { const d = get(q), ok = d.lo <= 0; return [{ v: d.mean, lo: d.lo, hi: d.hi, c: ok ? C.ink : C.india, hollow: !ok, t: `${q.name}: ${num(d.mean)} [${num(d.lo)}, ${num(d.hi)}] bits` }]; } });
+    const r = rowsChart(W, F.list.map((q) => ({ label: q.name, q, bold: q.key === 'sharma09' })), [P('Records ≤ 100 km', (q) => q.near.minusTested), P('Records 100–300 km', (q) => q.far.minusTested), P('Felt ≤ 100 km', (q) => q.felt.minusTested)], { rh: 21, label: 'Score of thirteen local equations relative to Abrahamson et al. 2014' });
+    return { ...r, legend: legend([{ name: 'Not worse than Abrahamson et al. (2014) by more than chance', c: C.ink }, { name: 'Worse by more than chance', c: C.india, hollow: true }, { name: '95% range', c: C.grey, line: true }]) };
+  },
+  // Felt reports beside a station that recorded the same earthquake, and what three published conversions give.
+  pairs({ gt }, W0) {
+    const W = Math.min(W0, 560), x0 = 44, w = W - x0 - 14, h = 280, top = 14, lo = 1, hi = 10, a = Math.log10(0.001), b = Math.log10(1), X = (g) => x0 + ((Math.log10(g) - a) / (b - a)) * w, Y = (m) => top + h - ((m - lo) / (hi - lo)) * h, N = 60;
+    const K = [['himalaya', C.alt], ['california', C.india], ['global', C.tested]], curve = (k) => lines(a, b, N).map((v, i) => `${i ? 'L' : 'M'}${f1(X(10 ** v))},${f1(Y(G.pgaToMmi(v * Math.LN10, k)))}`).join('');
+    const s = [2, 4, 6, 8, 10].map((v) => `<line class="grid" x1="${x0}" x2="${f1(x0 + w)}" y1="${f1(Y(v))}" y2="${f1(Y(v))}"/>` + text(x0 - 7, Y(v) + 4, v, 'end')).join('') + [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1].map((v) => text(X(v), top + h + 16, v, 'middle')).join('') + text(x0 + w, top + h + 33, 'recorded peak acceleration (g)', 'end') + text(x0 + 4, top + 11, 'felt intensity', 'start', INK) +
+      K.map(([k, c]) => `<path fill="none" stroke="${c}" stroke-width="${k === 'global' ? 3 : 2}" d="${curve(k)}"/>`).join('') + gt.pairs.list.map(([date, mag, sta, g, mmi, kind, d]) => dot(X(g), Y(mmi), C.ink, { r: 4, hollow: kind === 'online', t: `${date}, M${num(mag, 1)}, ${sta}: ${g} g recorded, intensity ${mmi} ${kind === 'online' ? 'reported online' : 'assigned by experts'}, ${d} km away` })).join('');
+    return { svg: wrap(W, top + h + 42, s, 'Felt intensity against recorded peak acceleration at the same place'), height: top + h + 42, legend: legend([{ name: 'Intensity assigned by experts', c: C.ink }, { name: 'Intensity reported online', c: C.ink, hollow: true }, ...K.slice().reverse().map(([k, c]) => ({ name: `${G.GMICE[k].name}, ${G.GMICE[k].region}`, c, line: true }))]) };
   },
   // Shaking predicted for a strong and a great earthquake.
   attenuation(_, W) {
@@ -108,16 +122,16 @@ export const FIGS = {
   },
   // Real attachment probability of a trigger set for 2% a year with another model set.
   delivered({ gc }, W) {
-    const rows = gc.rows.map((r) => ({ label: r.city.replace(' NCR', ''), r: r.recorded })), av = (m) => gc.rows.reduce((a, r) => a + r.recorded[m].pReal, 0) / gc.rows.length; rows.push({ label: 'Average', bold: true, rule: true, r: { india: { pReal: av('india') }, alt: { pReal: av('alt') } } });
-    const r = rowsChart(W, rows, [{ lo: 0, hi: 0.04, ticks: [0, 0.01, 0.02, 0.03, 0.04], fmt: (v) => pct(v), refs: [{ v: 0.02, text: 'promised: 2% a year' }], axis: 'real chance that the bond attaches in a year', items: (q) => ['india', 'alt'].map((m) => ({ v: q.r[m].pReal, from: 0.02, c: C[m], t: `${q.label}, trigger set with the ${NAME[m].toLowerCase().replace('indian', 'Indian')}: ${pct(q.r[m].pReal, 2)} a year` })) }], { label: 'Real attachment probability by city' });
-    return { ...r, legend: legend([{ name: 'Trigger set with the published Indian models', c: C.india }, { name: 'Trigger set with the second set', c: C.alt }]) };
+    const rows = gc.rows.map((r) => ({ label: r.city.replace(' NCR', ''), r: r.recorded })), av = (m) => gc.rows.reduce((a, r) => a + r.recorded[m].pReal, 0) / gc.rows.length; rows.push({ label: 'Average', bold: true, rule: true, r: Object.fromEntries(['india', 'careful', 'alt'].map((m) => [m, { pReal: av(m) }])) });
+    const r = rowsChart(W, rows, [{ lo: 0, hi: 0.04, ticks: [0, 0.01, 0.02, 0.03, 0.04], fmt: (v) => pct(v), refs: [{ v: 0.02, text: 'promised: 2% a year' }], axis: 'real chance that the bond attaches in a year', items: (q) => [['india', C.india], ['careful', C.india, true], ['alt', C.alt]].map(([m, c, hollow]) => ({ v: q.r[m].pReal, from: 0.02, c, hollow, t: `${q.label}, trigger set with the ${m === 'careful' ? 'published Indian models, the Himalayan one within its range' : NAME[m].toLowerCase().replace('indian', 'Indian')}: ${pct(q.r[m].pReal, 2)} a year` })) }], { rh: 32, label: 'Real attachment probability by city' });
+    return { ...r, legend: legend([{ name: 'Trigger set with the published Indian models', c: C.india }, { name: 'the same, Himalayan model within its range', c: C.india, hollow: true }, { name: 'Trigger set with the second set', c: C.alt }]) };
   },
-  // The same by the model used in the design: four sets of models and thirteen single equations, average of the six cities of the belt.
+  // The same by the model used in the design: five sets of models and thirteen single equations, average of the six cities of the belt.
   designs({ dm }, W) {
-    const S = [['tested', C.tested, 'Best-tested set'], ['alt', C.alt, 'Second set'], ['national', C.ink, 'Logic tree of the national map'], ['india', C.india, 'Published Indian set']], L = local(dm).slice().sort((a, b) => b.active.real - a.active.real);
-    const rows = [...S.map(([k, c, label]) => ({ label, c, q: design(dm, k).active, bold: true })), ...L.map((q, i) => ({ label: q.name, c: C.india, hollow: true, q: q.active, rule: !i }))];
-    const r = rowsChart(W, rows, [{ lo: 0, hi: 0.052, ticks: [0, 0.01, 0.02, 0.03, 0.04, 0.05], fmt: (v) => pct(v), refs: [{ v: 0.02, text: 'promised: 2% a year' }], axis: 'real chance that the bond attaches in a year', items: ({ label, q, c, hollow }) => [{ v: q.real, lo: q.pairs[0], hi: q.pairs[1], wide: 8, c, hollow, t: `${label}: ${pct(q.real, 2)} a year if the best-tested set is right, ${pct(q.pairs[0], 2)} to ${pct(q.pairs[1], 2)} with other models` }] }], { rh: 21, label: 'Real attachment probability by the model used in the design' });
-    return { ...r, legend: legend([{ name: 'If the best-tested set is right', c: C.grey }, { name: `If one of ${dm.nShallow * dm.nDeep} other pairs of models is right`, c: C.grey, line: true, wide: 8 }, { name: 'Bond set with a single equation for the Himalaya or the north-east', c: C.india, hollow: true }]) };
+    const S = [['tested', C.tested, 'Best-tested set'], ['alt', C.alt, 'Second set'], ['national', C.ink, 'Logic tree of the national map'], ['india', C.india, 'Published Indian set'], ['careful', C.india, 'the same, within its range']], L = local(dm).slice().sort((a, b) => b.active.real - a.active.real);
+    const rows = [...S.map(([k, c, label]) => ({ label, c, q: design(dm, k).active, bold: true })), ...L.map((q, i) => ({ label: q.name, c: C.india, hollow: true, q: q.active, near: q.near, rule: !i }))];
+    const r = rowsChart(W, rows, [{ lo: 0, hi: 0.052, ticks: [0, 0.01, 0.02, 0.03, 0.04, 0.05], fmt: (v) => pct(v), refs: [{ v: 0.02, text: 'promised: 2% a year' }], axis: 'real chance that the bond attaches in a year', items: ({ label, q, c, hollow, near }) => [{ v: q.real, lo: q.pairs[0], hi: q.pairs[1], wide: 8, c, hollow, t: `${label}: ${pct(q.real, 2)} a year if the best-tested set is right, ${pct(q.pairs[0], 2)} to ${pct(q.pairs[1], 2)} with other models` }, near && { v: near.real, tick: true, c: C.ink, t: `${label}, used only within 100 km: ${pct(near.real, 2)} a year` }] }], { rh: 21, flat: true, label: 'Real attachment probability by the model used in the design' });
+    return { ...r, legend: legend([{ name: 'If the best-tested set is right', c: C.grey }, { name: `If one of ${dm.nShallow * dm.nDeep} other pairs of models is right`, c: C.grey, line: true, wide: 8 }, { name: 'Bond set with a single equation for the Himalaya or the north-east, at all distances', c: C.india, hollow: true }, { name: 'the same equation used only within 100 km', c: C.ink, tick: true }]) };
   },
   // What the Himalayan front as a fault does to bonds that were set without it.
   front({ fr }, W) {
@@ -127,9 +141,9 @@ export const FIGS = {
   },
   // Hedge effectiveness when the bond is designed with the right or a wrong model.
   hedge({ bs }, W) {
-    const K = ['box', 'point', 'model', 'best_src', 'station', 'ml', 'rf', 'shakemap', 'best_all'], S = [['base', C.tested, false, 'Right model'], ['slight', C.alt, false, 'Second set'], ['wrongtrig', C.india, true, 'Published Indian models, trigger only'], ['wrong', C.india, false, 'Published Indian models, trigger and loss layer']];
-    const r = rowsChart(W, K.map((k) => ({ label: TRIG[k], k, rule: k === 'station' })), [{ lo: -1, hi: 1, ticks: [-1, -0.5, 0, 0.5, 1], fmt: (v) => pct(v), refs: [{ v: 0, solid: true, text: 'no hedge' }], axis: 'share of loss variance removed', items: (q) => S.map(([c, col, hollow, n]) => { const a = bs.cases[c].avg[q.k]; return { v: a.he, c: col, hollow, t: `${q.label}, ${n[0].toLowerCase() + n.slice(1)}: ${pct(a.he)}` }; }) }], { rh: 40, label: 'Hedge effectiveness of nine triggers' });
-    return { ...r, legend: legend(S.map(([, c, hollow, name]) => ({ name: name === 'Right model' ? 'Designed with the right model' : name, c, hollow }))) };
+    const K = ['box', 'point', 'model', 'best_src', 'station', 'ml', 'rf', 'shakemap', 'best_all'], S = [['base', C.tested, false, 'Right model'], ['slight', C.alt, false, 'Second set'], ['wrongtrig', C.india, true, 'Published Indian models, trigger only'], ['wrong', C.india, false, 'Published Indian models, trigger and loss layer'], ['careful', C.india, false, 'The same, Himalayan model within its range', true]];
+    const r = rowsChart(W, K.map((k) => ({ label: TRIG[k], k, rule: k === 'station' })), [{ lo: -1, hi: 1, ticks: [-1, -0.5, 0, 0.5, 1], fmt: (v) => pct(v), refs: [{ v: 0, solid: true, text: 'no hedge' }], axis: 'share of loss variance removed', items: (q) => S.map(([c, col, hollow, n, tick]) => { const a = bs.cases[c].avg[q.k]; return a && { v: a.he, c: col, hollow, tick, t: `${q.label}, ${n[0].toLowerCase() + n.slice(1)}: ${pct(a.he)}` }; }) }], { rh: 47, label: 'Hedge effectiveness of nine triggers' });
+    return { ...r, legend: legend(S.map(([, c, hollow, name, tick]) => ({ name: name === 'Right model' ? 'Designed with the right model' : name, c, hollow, tick }))) };
   },
   // Range of fair spreads over the logic tree.
   tree({ lt }, W) {

@@ -1,5 +1,6 @@
 // Two things that the hazard model of this project leaves out, and what they would change for bonds on recorded shaking and for
 // strengthening houses: (1) the Himalayan front as a fault (scripts/front.mjs), (2) earthquakes of M5 to 5.5.
+// In the set `careful` the earthquakes of the front (M7.5 and more) follow the default model: they are above the range of Sharma et al.
 // Output: data/front_test.json. Run: node scripts/front_test.mjs
 import { isMainThread, parentPort } from 'node:worker_threads';
 import * as H from '../js/hazard.js';
@@ -8,7 +9,7 @@ import * as F from './front.mjs';
 import * as Pr from '../js/pricing.js';
 import { Engine } from '../js/engine.js';
 import { catalogue, loadBuildings, writeJson, rnd, mean, pool } from './lib.mjs';
-const RA = -Math.log(1 - 0.02), RE = -Math.log(1 - 0.005), MODELS = ['tested', 'alt', 'india'], U = [-Math.SQRT1_2, 0, Math.SQRT1_2];
+const RA = -Math.log(1 - 0.02), RE = -Math.log(1 - 0.005), MODELS = ['tested', 'alt', 'india', 'careful'], U = [-Math.SQRT1_2, 0, Math.SQRT1_2];
 // observed: independent earthquakes of M5 to 5.5 since 1975 for each one of M5.5 or more
 const lowShare = (eng) => { const q = eng.main.filter((e) => e.t >= Date.UTC(1975, 0, 1)); return q.filter((e) => e.mag >= 5 - 1e-9 && e.mag < 5.5 - 1e-9).length / q.filter((e) => e.mag >= 5.5 - 1e-9).length; };
 

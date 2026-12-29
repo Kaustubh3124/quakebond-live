@@ -7,7 +7,8 @@ For every file <case>_<city>_<seed>.csv in the given folder, train on the design
   best_src     the same from magnitude, distance and depth alone. The mean layer loss given the information is the payout
                with the smallest error variance, so this estimates the ceiling for every circle, box or modelled trigger.
 Hyper-parameters were chosen once, by 5-fold cross-validation grouped by simulated year, on one city and seed that the
-study does not use.
+study does not use. Every model stops by itself when a tenth of the training data no longer improves. Until 29 December 2026
+the limit was 400 rounds, too early for the network in the quiet cities; now a model that reaches its limit is an error.
 """
 import json, os, sys, time
 os.environ["OMP_NUM_THREADS"] = "1"  # one thread per process: the work is split over processes instead
@@ -23,11 +24,11 @@ from sklearn.preprocessing import StandardScaler
 
 FLOOR = 1e-4
 GRID = {
-    "gbm": [dict(learning_rate=lr, max_leaf_nodes=l, min_samples_leaf=m, max_iter=400) for lr in (0.03, 0.1) for l in (7, 15, 31) for m in (20, 60)],
+    "gbm": [dict(learning_rate=lr, max_leaf_nodes=l, min_samples_leaf=m, max_iter=5000) for lr in (0.03, 0.1) for l in (7, 15, 31) for m in (20, 60)],
     "rf": [dict(n_estimators=200, min_samples_leaf=m, max_features=f) for m in (3, 10, 25) for f in (0.4, 0.8)],
-    "nn": [dict(hidden_layer_sizes=h, alpha=a, max_iter=400, early_stopping=True) for h in ((16,), (32, 16)) for a in (1e-3, 1e-1)],
+    "nn": [dict(hidden_layer_sizes=h, alpha=a, max_iter=10000, early_stopping=True) for h in ((16,), (32, 16)) for a in (1e-3, 1e-1)],
 }
-BEST = [dict(learning_rate=lr, max_leaf_nodes=l, min_samples_leaf=m, max_iter=400) for lr in (0.03, 0.1) for l in (4, 7, 15) for m in (20, 60)]
+BEST = [dict(learning_rate=lr, max_leaf_nodes=l, min_samples_leaf=m, max_iter=5000) for lr in (0.03, 0.1) for l in (4, 7, 15) for m in (20, 60)]
 GRID["best_all"] = GRID["best_src"] = BEST
 SOURCE = [7, 8, 9]  # columns of magnitude, distance and depth
 
@@ -72,12 +73,18 @@ def run(job):
     path, best = job
     a, X0, y0 = load(path)
     d = a["set"] == 0
-    cols = [a["set"].astype(int), a["year"].astype(int), a["loss"]]
+    cols, rounds = [a["set"].astype(int), a["year"].astype(int), a["loss"]], {}
     for kind in GRID:
         X, y = task(kind, a, X0, y0)
-        q = make(kind, best[kind]["params"]).fit(X[d], y[d]).predict(X)
+        m = make(kind, best[kind]["params"]).fit(X[d], y[d])
+        q = m.predict(X)
+        if kind != "rf":  # a forest has a fixed number of trees
+            rounds[kind] = int(m[-1].n_iter_ if kind == "nn" else m.n_iter_)
+            if rounds[kind] >= best[kind]["params"]["max_iter"]:
+                raise RuntimeError(f"{kind} did not finish learning on {os.path.basename(path)}")
         cols.append(np.where(q < 0.02, 0, np.clip(q, 0, 1)) if kind.startswith("best") else np.maximum(0, np.exp(q) - FLOOR))
     np.savetxt(path[:-4] + ".out.csv", np.column_stack(cols), delimiter=",", header="set,year,loss," + ",".join(GRID), comments="", fmt=["%d", "%d"] + ["%.6g"] * (len(cols) - 2))
+    return rounds
 
 
 if __name__ == "__main__":
@@ -88,6 +95,7 @@ if __name__ == "__main__":
     # "spawn", not "fork": a forked child inherits the state of OpenMP and can wait for it for ever
     with ProcessPoolExecutor(os.cpu_count(), mp_context=mp.get_context("spawn")) as pool:
         best = tune(tuning[0] if tuning else files[0], pool)
-        list(pool.map(run, [(f, best) for f in files]))
-    json.dump(dict(sklearn=sklearn.__version__, chosen=best, features=11), open(os.path.join(folder, "info.json"), "w"))
+        rounds = list(pool.map(run, [(f, best) for f in files]))
+    longest = {k: max(r[k] for r in rounds) for k in rounds[0]}
+    json.dump(dict(sklearn=sklearn.__version__, chosen=best, features=11, longest=longest), open(os.path.join(folder, "info.json"), "w"))
     print("ML indices:", {k: v["params"] for k, v in best.items()}, f"{time.time() - t0:.0f} s")
