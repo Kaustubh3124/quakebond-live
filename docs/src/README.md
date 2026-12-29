@@ -41,10 +41,18 @@ Every result file in `data/` is written by one program in `scripts/`, and the do
 
 | Command | What it does | Needs |
 |---|---|---|
-| `npm run studies` | runs all studies from the stored input data, about 15 minutes on 4 cores | Python with scikit-learn 1.10 for the machine-learning triggers |
-| `npm run models` | evaluates the candidate ground-motion models and the reference values of the tests | Python with OpenQuake 3.23 |
+| `npm run studies` | runs all studies from the stored input data, about 15 minutes on 4 cores | Python for the machine-learning triggers |
+| `npm run models` | evaluates the candidate ground-motion models and the reference values of the tests | Python with OpenQuake, internet the first time |
 | `npm run data` | downloads the catalogue, station records, felt reports and building data again | internet |
 | `npm run docs` | draws the figures and builds the paper, supplement, guide and this file | pandoc, TeX Live, Playwright |
+
+The Python packages and their versions are listed in `scripts/requirements.txt` (Python 3.13):
+
+```bash
+python3 -m venv venv && . venv/bin/activate && pip install -r scripts/requirements.txt
+```
+
+On 29 December 2026 the programs of `npm run models` were run this way from a fresh copy of the repository. They wrote the same files as before, without any difference.
 
 The numbers in the paper come from the data files at commit [`cfe804e`](https://github.com/Kaustubh3124/quakebond-live/tree/cfe804e30f0eb115541fd93d69a8adc0df4df05a). An automatic job adds new earthquakes to `data/catalogue.csv` every week, so a later run of the studies can differ slightly.
 

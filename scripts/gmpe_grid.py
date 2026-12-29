@@ -3,7 +3,7 @@ scripts/compare_gmpe.mjs can let the ground follow any of them, or design a bond
 active crust, earthquakes deeper than 50 km, and the peninsula. The deep and peninsular blocks also hold the models that the
 logic tree of Nath & Thingbaijam (2012) needs, as listed by Ackerley (2016, github.com/nackerley/indian-subcontinent-psha).
 Reverse faulting, average rupture as in js/hazard.js.
-Needs `pip install openquake.engine` (not needed by the site itself). Run: python3 scripts/gmpe_grid.py
+Needs `pip install -r scripts/requirements.txt` (not needed by the site itself). Run: python3 scripts/gmpe_grid.py
 """
 import json, os
 import numpy as np

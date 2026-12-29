@@ -1,7 +1,7 @@
 """Reference ground-motion values computed by the OpenQuake engine, against which tests/gmm.test.mjs checks js/gmm.js.
 Also writes js/aa13.js, a look-up table of the Atkinson & Adams (2013) model for eastern Canada, which its authors publish
 as tables too: ln motion by magnitude and epicentral distance.
-Needs `pip install openquake.engine` (not needed by the site itself). Run: python3 scripts/gmm_reference.py
+Needs `pip install -r scripts/requirements.txt` (not needed by the site itself). Run: python3 scripts/gmm_reference.py
 """
 import json, os
 from importlib.metadata import version

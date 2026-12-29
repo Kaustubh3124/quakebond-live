@@ -25,6 +25,7 @@ def get(url, name=None):
     """Download once; later runs read the copy in the cache folder."""
     path = os.path.join(CACHE, name or hashlib.md5(url.encode()).hexdigest())
     if not os.path.exists(path):
+        os.makedirs(CACHE, exist_ok=True)
         for i in range(5):
             try:
                 with urllib.request.urlopen(url, timeout=120) as r:
@@ -149,7 +150,6 @@ def fault_distances(rings, slat, slon):
 
 
 def main():
-    os.makedirs(CACHE, exist_ok=True)
     rows, drop = read_flatfile(), defaultdict(list)
     total = len(rows)
 

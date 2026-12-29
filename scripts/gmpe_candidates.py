@@ -2,7 +2,7 @@
 data/indian_records.json (on 760 m/s rock, and with each model's own soil term), and at every felt report in
 data/macroseismic.json, computed with the reference code of the OpenQuake engine. scripts/gmpe_test.mjs scores these
 predictions against the observations.
-Needs `pip install openquake.engine` (not needed by the site itself). Run: python3 scripts/gmpe_candidates.py
+Needs `pip install -r scripts/requirements.txt` (not needed by the site itself). Run: python3 scripts/gmpe_candidates.py
 """
 import json, os
 import numpy as np
