@@ -70,6 +70,7 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 | 54 | Front: one plane, 10° dip, 100 km wide, M 7.5–9.0, two thirds of the strain measured by GPS | Stevens and Avouac (2015, 2016); the dip is our choice | Up to M 8.6 or with all of the strain: 3.1% and 3.0% instead of 2.65% (S3) | ☐ |
 | 55 | Damage uncertain by 30% or 60%, station ground by 35%, area of 50 km | Assumed, because no published value could be checked. They test results that looked too good | Every trigger loses 1–5 points at 30% and the order stays (S5) | ☐ |
 | 56 | The rules of a [third test](protocol-third-test.md) were published on 29 December, before its data open on 31 December | Iranian records are independent of everything used so far | — | ☐ |
+| 57 | A contract on recorded shaking must exclude earthquakes below M 5.5 | The hazard model starts there | If M 5.0–5.5 could trigger it too, a bond set without them would pay in 3.4% of years near the front. Counted on both sides, bonds set with the Indian models pay in 0.65% instead of 0.98% (S3) | ☐ |
 
 ## Bond and price
 
@@ -105,7 +106,7 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 |---|---|---|---|---|
 | 36 | 50 years, 8% interest | Usual for public projects; a judgement | 4% and 12% are in S7 | ☐ |
 | 37 | US$420,000 for a life saved, 65% of residents at home | Scaled from Viscusi and Masterman (2017); the share at home is assumed | Results are given with and without lives (S7) | ☐ |
-| 38 | Strengthened homes behave like new homes of a higher code level | The only published curves of that kind for the same building type | Real retrofits may do less | ☐ |
+| 38 | Strengthened homes behave like new homes of a higher code level | The only published curves of that kind for the same building type. They are the curves for Turkey, because the file for India holds only the lowest level | Real retrofits may do less | ☐ |
 
 ## Tests that failed or are unclear
 

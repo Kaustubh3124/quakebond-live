@@ -7,6 +7,7 @@ import * as G from '../js/gmm.js';
 import * as R from '../js/risk.js';
 import * as F from '../scripts/front.mjs';
 import { INDIAN, lnMean } from '../js/indian.js';
+import fs from 'node:fs';
 import { build, json, near } from './helpers.mjs';
 const E = build(), B = F.budget(E), FR = json('data/front_test.json'), site = (id) => E.book.find((x) => x.bond.id === id).bond;
 
@@ -68,4 +69,12 @@ test('our trigger levels agree with the OpenQuake engine', () => {
     near(r.tested.A / H.levelForRate(src, -Math.log(0.98)), 1, 0.02, `${r.city}: data/openquake_check.json is out of date`);
     for (const k of ['A', 'E']) near(r.tested_like[k] / r.tested[k], 1, 0.06, `${r.city} ${k}`);
   }
+});
+
+test('the limit of M5.5 does not favour the main result, and the decision log quotes the right numbers', () => {
+  const C = (k) => FR.cases.find((q) => q.key === k), pc = (x, d) => (100 * x).toFixed(d) + '%', log = fs.readFileSync(new URL('../docs/decision-log.md', import.meta.url), 'utf8').split('\n').find((l) => l.startsWith('| 57 |'));
+  for (const c of FR.cases) { near(c.own.near.tested, 0.02, 2e-5, c.key); near(c.own.nine.tested, 0.02, 2e-5, c.key); } // a bond set with the truth keeps its promise in every case
+  near(C('base').own.nine.india, json('data/gmpe_compare.json').summary.india.pReal, 1e-4, 'two programs, one number');
+  assert.ok(C('five').own.nine.india < C('base').own.nine.india); assert.ok(FR.rows.every((r) => r.own.five.india <= r.own.base.india * 1.02), 'in every single city');
+  for (const v of [pc(C('five').chance.tested.any, 1), pc(C('five').own.nine.india, 2), pc(C('base').own.nine.india, 2)]) assert.ok(log.includes(v), `decision log, row 57: ${v}`);
 });
