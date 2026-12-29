@@ -46,7 +46,7 @@ Every result file in `data/` is written by one program in `scripts/`, and the do
 | `npm run data` | downloads the catalogue, station records, felt reports and building data again | internet |
 | `npm run docs` | draws the figures and builds the paper, supplement, guide and this file | pandoc, TeX Live, Playwright |
 
-The numbers in the paper come from the data files at commit [`8e6a04c`](https://github.com/Kaustubh3124/quakebond-live/tree/8e6a04caabcad0bc83cd303e005a609a203edb66). An automatic job adds new earthquakes to `data/catalogue.csv` every week, so a later run of the studies can differ slightly.
+The numbers in the paper come from the data files at commit [`cfe804e`](https://github.com/Kaustubh3124/quakebond-live/tree/cfe804e30f0eb115541fd93d69a8adc0df4df05a). An automatic job adds new earthquakes to `data/catalogue.csv` every week, so a later run of the studies can differ slightly.
 
 ## Layout
 
