@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import * as H from '../js/hazard.js';
 import * as G from '../js/gmm.js';
 import { INDIAN, lnMean } from '../js/indian.js';
-import { readJson, writeJson, mean, rnd, groupBy, clusterMean, lme, quant, student, lnCut, fitCut } from './lib.mjs';
+import { readJson, writeJson, mean, rnd, groupBy, clusterMean, lme, quant, student, lnCut, lnTail, fitCut } from './lib.mjs';
 import { rng } from '../js/risk.js';
 
 // The model sets of js/hazard.js, applied to each record according to where the earthquake happened.
@@ -281,6 +281,47 @@ const trigger = (() => {
   return { thresholds: [0.002, THR, { G: 0.01, others: 0.002 }], lowest, groups, ranking };
 })();
 
+// ---------- added on 29 December 2026: strong shaking ----------
+// A bond pays when shaking passes a level. So a model must not only be right on average, it must also expect the right number of
+// strong records. Here the records of the central range that pass a level, on rock, are counted and compared with the sum of the
+// probabilities that the model gives with its published scatter, as in the calculation of a bond. A station that stayed silent is
+// not in the data. It did not see such shaking, so with the silent stations every model would expect even more records than are seen.
+const strong = (() => {
+  const LV = [0.05, 0.1, 0.2], [a, b] = local.coef, set = (k) => [(r) => r.p[k], (r) => r.sig[k]], fixed = [(r) => r.p.tested + a + b * (r.mag - 6), (r) => r.sig.tested];
+  const count = (rows, [p, s], ground = false) => LV.map((g) => {
+    const by = [...groupBy(rows, ev).values()].map((v) => [v.filter((r) => (ground ? r.obs : r.rock) >= Math.log(g)).length, v.reduce((q, r) => q + Math.exp(lnTail((Math.log(g) - p(r) - (ground ? r.amp : 0)) / s(r))), 0)]);
+    const of = (v) => v.reduce((q, x) => q + x[0], 0) / v.reduce((q, x) => q + x[1], 0), rand = rng(11), d = Array.from({ length: 2000 }, () => of(by.map(() => by[Math.floor(rand() * by.length)])));
+    return { expected: rnd(by.reduce((q, x) => q + x[1], 0), 1), mean: rnd(of(by)), lo: rnd(quant(d, 0.025)), hi: rnd(quant(d, 0.975)) };
+  });
+  const seen = (rows, ground = false) => LV.map((g) => { const q = rows.filter((r) => (ground ? r.obs : r.rock) >= Math.log(g)); return { n: q.length, events: nEv(q) }; });
+  const main = { india: set('india'), indiaMech: set('indiaMech'), alt: set('alt'), tested: set('tested'), corrected: fixed }, four = (rows, ground = false) => ({ n: rows.length, events: nEv(rows), seen: seen(rows, ground), models: Object.fromEntries(Object.entries(main).map(([k, m]) => [k, count(rows, m, ground)])) });
+  // A few earthquakes supply most of the strong records. How often would chance alone give as few (or as many) if a model were exactly
+  // right? Every earthquake and every record draw their own deviation; the first gets its share of the variance in Abrahamson et al.
+  // (2014), about a third, or `part` of it.
+  const chance = ([p, s], part, N = 20000) => {
+    const L = LV.map(Math.log), was = LV.map((g) => central.filter((r) => r.rock >= Math.log(g)).length), few = LV.map(() => 0), many = LV.map(() => 0), rand = rng(3), normal = () => { let u = 0; while (!u) u = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand()); };
+    const groups = [...groupBy(central, ev).values()].map((q) => q.map((r) => { const S = G.askSigma(r.mag), w = part ?? (S.tau / S.sigma) ** 2; return [p(r), s(r) * Math.sqrt(w), s(r) * Math.sqrt(1 - w)]; }));
+    for (let i = 0; i < N; i++) { const c = LV.map(() => 0); for (const q of groups) { const e = normal(); for (const [m, t, f] of q) { const y = m + t * e + f * normal(); L.forEach((l, j) => { if (y >= l) c[j]++; }); } } c.forEach((v, j) => { if (v <= was[j]) few[j]++; if (v >= was[j]) many[j]++; }); }
+    return { few: few.map((v) => rnd(v / N, 4)), many: many.map((v) => rnd(v / N, 4)) };
+  };
+  const shallowAll = kept.filter((r) => crust(r) && r.mag >= 5 && r.rjb <= 300), deep = kept.filter((r) => isSlab(r) && r.mag >= 5 && r.rrup <= 300), loud = central.filter((r) => r.rock >= Math.log(0.1));
+  const parts = [['as recorded, not corrected to rock', central, true], ['first set only', central.filter(of('first'))], ['new set only', central.filter(of('new'))], ['M5–5.7', central.filter((r) => r.mag < 5.75)], ['M5.8–7', central.filter((r) => r.mag >= 5.75)], ['only magnitudes reported as Mw', central.filter((r) => H.magKind(r.magType) === 'mw')], ['M5 and above up to 300 km', shallowAll]].map(([label, rows, ground]) => ({ label, ...four(rows, !!ground) }));
+  // where a model expects strong shaking: recorded over predicted, and felt intensity minus predicted
+  const reports = obs.filter(ISETS.range[1]), sides = (k) => { const x = (r) => r.p[k] + r.amp, G1 = Math.log(0.1), side = (rows, f) => ({ n: rows.length, events: nEv(rows), ...f(rows) }), bal = (rows) => clusterMean(rows, ev, (r) => mmiRes(r, k), { balanced: true }); return { records: side(central.filter((r) => r.p[k] >= G1), (q) => clusterMean(q, ev, (r) => rockRes(r, k))), felt: { above: side(reports.filter((r) => x(r) >= G1), bal), below: side(reports.filter((r) => x(r) < G1), bal), experts: side(reports.filter((r) => r.kind === 'assigned' && x(r) >= G1), bal) } }; };
+  // Errors in distance and magnitude spread the predictions and so raise the expected number of strong records. By how much would
+  // further errors of 5 km and 0.2 units, on top of those that the data have, raise it for the reference?
+  const blur = (() => {
+    const rand = rng(9), normal = () => { let u = 0; while (!u) u = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand()); }, byQ = [...groupBy(central, ev).values()], K = 200;
+    const total = (km, dm) => { const t = LV.map(() => 0); for (const q of byQ) { const e = dm * normal(); for (const r of q) { const M = r.mag + e, rjb = Math.abs(r.rjb + km * normal()), top = topOf(M, r.depth, r.mech), m = G.askRock(M, Math.hypot(rjb, top), top, { mech: r.mech }), sg = G.askSigma(M).sigma; LV.forEach((g, j) => { t[j] += Math.exp(lnTail((Math.log(g) - m) / sg)); }); } } return t; };
+    const none = total(0, 0), sum = LV.map(() => 0); for (let i = 0; i < K; i++) total(5, 0.2).forEach((v, j) => { sum[j] += v / K; });
+    return { km: 5, mag: 0.2, factor: sum.map((v, j) => rnd(v / none[j])) };
+  })();
+  const odds = Object.fromEntries([...Object.entries(main), ['kanno', set('crustalKanno et al. 2006 (Japan)')]].map(([k, m]) => [k, chance(m)])); odds.tested.parts = [0.2, 0.5].map((v) => chance(main.tested, v).few);
+  return { levels: LV, ...four(central), chance: odds, blur, quakes: [...groupBy(loud, ev).values()].map((q) => ({ date: q[0].time.slice(0, 10), place: name(q[0]), mag: q[0].mag, n: q.length })).sort((x, y) => x.date.localeCompare(y.date)),
+    published: CAND.crustal.map((n) => ({ name: n, count: count(central, set('crustal' + n)) })), own: INDIAN.map((q) => ({ key: q.key, name: q.name, count: count(central, [(r) => r.p['own' + q.key], (r) => r.sig.tested]) })), parts,
+    deep: { n: deep.length, events: nEv(deep), seen: seen(deep), models: Object.fromEntries(['india', 'alt', 'tested'].map((k) => [k, count(deep, set(k)).map((q) => q.expected)])) }, sides: Object.fromEntries([['india', 'india'], ['alt', 'alt'], ['tested', 'tested'], ['kanno', 'crustalKanno et al. 2006 (Japan)']].map(([n, k]) => [n, sides(k)])) };
+})();
+
 // The peninsula has instruments for one earthquake only (Bhuj 2001), so its models cannot be ranked by held-out
 // earthquakes on instruments. Shown instead: the Bhuj residuals, and the held-out score on felt reports within 100 km.
 const penin = (r) => r.setting === 'stable', RI = 'Raghukanth & Iyengar 2007 (peninsular India)', ASK = 'Abrahamson et al. 2014 (active crust)', CHOSEN = 'Atkinson & Adams 2013 (eastern Canada)';
@@ -304,7 +345,7 @@ const years = recs.map((r) => +r.time.slice(0, 4)), count = (f) => { const a = r
 const out = {
   about: 'Residuals are ln(recorded PGA on rock) minus ln(predicted); negative = the model predicts too much shaking. Intervals resample whole earthquakes.',
   data: { records: recs.length + dead.filter((r) => clean(r) && noKtm(r)).length, events: nEv(recs), dead: dead.filter((r) => clean(r) && noKtm(r)).map((r) => r.sta), first: count(of('first')), fresh: count(of('new')), doubtful: NEW.nDoubtful, kathmandu: { records: ktm.length, events: nEv(ktm) }, screenedOut: recs.length - kept.length, used: kept.length, usedEvents: nEv(kept), span: [Math.min(...years), Math.max(...years)], intensities: obs.length, intensityEvents: nEv(obs), threshold: THR },
-  models: MODELS, sets, headline, centralEvents, bins, mixed, llh, candidates, second, family, trigger, weights, attenuation, intensity, pairs, points, events: [...seen.values()],
+  models: MODELS, sets, headline, centralEvents, bins, mixed, llh, candidates, second, family, trigger, strong, weights, attenuation, intensity, pairs, points, events: [...seen.values()],
 };
 writeJson('data/gmpe_test.json', out);
 const f = (s) => (s ? `${s.mean} [${s.lo}, ${s.hi}]` : 'reference');
@@ -325,6 +366,10 @@ console.log('PAIRS', pairs.n, pairs.events, 'within 10 km', pairs.nWide, pairs.e
   console.log('TRIGGER IN THE LIKELIHOOD, thresholds', JSON.stringify(trigger.thresholds), 'lowest saved peaks', JSON.stringify(trigger.lowest)); for (const [k, g] of Object.entries(trigger.groups)) console.log('  ', k, g.n, 'triggered', g.triggered, Object.entries(g.models).map(([m, q]) => `${m} ${pct(q.screened)} -> ${q.cut.map((c) => `${pct(c)} n ${c.n}`).join(', ')}`).join(' | '));
   for (const [c, r] of Object.entries(trigger.ranking)) { console.log('   ranking', c, 'n', r.n.join(', '), 'events', r.events.join(', ')); for (const q of r.list) console.log('     ', q.name.padEnd(42), q.now, q.cut.join(' '), 'rank', q.rank.join(' ')); }
   for (const r of Object.values(candidates.slab.regions)) console.log('  deep,', r.label, r.n, r.events, Object.entries(r.models).map(([m, q]) => `${m} ${pct(q)}`).join(' | '), r.ranking ? `| scored ${r.nScore} ${r.eventsScore}: ${r.ranking.slice(0, 4).map((q) => `${q.name} ${q.score}`).join(', ')} ... Gupta ${r.ranking.findIndex((q) => /^Gupta/.test(q.name)) + 1} of ${r.ranking.length}` : ''); }
+{ const show = (label, q) => console.log('  ', label.padEnd(46), q.map((c, i) => `${strong.levels[i]} g: expected ${String(c.expected).padStart(5)}, seen/expected ${c.mean} [${c.lo}, ${c.hi}]`).join(' | ')); console.log('STRONG SHAKING, records', strong.n, strong.events, 'seen', JSON.stringify(strong.seen), 'above 0.1 g:', JSON.stringify(strong.quakes));
+  for (const [k, q] of Object.entries(strong.models)) show(k, q); for (const q of [...strong.published, ...strong.own]) show(q.name, q.count); for (const p of strong.parts) { console.log('  ', p.label, p.n, p.events, 'seen', p.seen.map((q) => `${q.n} (${q.events})`).join(', ')); for (const [k, q] of Object.entries(p.models)) show('  ' + k, q); }
+  console.log('   by chance as few or fewer, as many or more', JSON.stringify(strong.chance), 'with further errors of 5 km and 0.2 units the reference expects more by', JSON.stringify(strong.blur.factor));
+  console.log('   deep', JSON.stringify(strong.deep)); for (const [k, q] of Object.entries(strong.sides)) console.log('   where', k, 'expects 0.1 g or more: records', q.records.n, q.records.events, f(q.records), '| felt', q.felt.above.n, q.felt.above.events, f(q.felt.above), 'experts', q.felt.experts.n, q.felt.experts.events, f(q.felt.experts), '| below 0.1 g', q.felt.below.n, q.felt.below.events, f(q.felt.below)); }
 { const c = candidates.stable; console.log('stable candidates: Bhuj', c.n, 'felt', c.nFelt, c.eventsFelt, 'far', c.nFar); for (const q of c.list) console.log('  ', q.name.padEnd(52), 'Bhuj', q.bhuj, 'rms', q.rms, '| felt', q.felt.score, q.felt.perEvent, 'minus chosen', f(q.felt.minusChosen), 'bias', f(q.felt.bias), 'far', f(q.felt.far), '| other conversions', OTHERS.map((g) => `${q.felt.other[g].score} ${f(q.felt.other[g].minusChosen)} bias ${q.felt.other[g].bias.mean}`).join(' ; ')); }
 { const pct = (c) => `${(100 * Math.exp(c.mean)).toFixed(0)}% [${(100 * Math.exp(c.lo)).toFixed(0)}, ${(100 * Math.exp(c.hi)).toFixed(0)}]`; console.log('SECOND TEST, primary question:', second.primary);
   for (const [k, g] of Object.entries(second.groups)) console.log('  recorded / predicted', k.padEnd(10), String(g.n).padStart(3), g.events, MAIN.map((m) => `${m} ${pct(g.models[m])}, ${g.below[m]} below`).join(' | '));

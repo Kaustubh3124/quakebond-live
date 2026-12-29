@@ -85,6 +85,43 @@ Any shallow record from 5–40° N and 60–100° E, outside the peninsula, that
 
 It says nothing new about shaking in the Himalaya. Good agreement in Iran would not make the formula right for India, and bad agreement there would not explain what is special about Indian records.
 
+## Addition of 29 December 2026: does the reference model expect too many strong records?
+
+Everything above is as it was first published on 29 December 2026. This section was added later the same day, two days before the data are public. It asks one more question and changes none of the rules above. Its program is `scripts/third_test_strong.py`; the program of the main test is unchanged.
+
+### Why
+
+A bond pays when shaking passes a level. The first two tests compare averages. A count of our own records above a level showed something that the averages hide (supplement, section S2.8). In the central range 11 of the 117 Indian records pass 0.1 g on rock. Our reference, Abrahamson et al. (2014), expects 18.8. If it were exactly right, a number as low as 11 would come up in 3% of simulations. That is a hint and not a proof, and we found it while looking at the data. It needs records that nobody here has seen.
+
+### Which records, and what is counted
+
+The records of Part A in the central range, with all of its rules (shallow, 2008 or later, Mw 5 to 7, within 100 km, screen at 0.01 g). Each peak is corrected to rock as above. Then we count the records above 0.05 g and above 0.1 g. A model expects, at each record, a certain probability that the shaking passes the level: it follows from its median and its published scatter. The sum of these probabilities is the number it expects.
+
+Stations that stayed silent are not in the file. They did not see such shaking, so with them the model would expect still more records than were seen. The count is therefore cautious for the claim that a model expects too many.
+
+### The question
+
+**Does Abrahamson et al. (2014) expect too many records above 0.1 g in Iran?** The Indian records suggest a direction, so the question is one-sided. In 20,000 simulations the model is taken as exactly right; every earthquake and every record draws its own deviation, with the shares of the scatter that the model gives them.
+
+- *Expects too many*, if fewer than 5% of the simulations give as few records as were seen, or fewer.
+- *Expects too few*, if fewer than 5% give as many or more.
+- *In line with the records*, otherwise.
+
+A verdict needs at least 10 earthquakes and 50 records in the group, and at least 10 expected records above 0.1 g.
+
+**Reported as well, without a verdict:** the count above 0.05 g; the ratio of seen to expected with its 95% range from resampled earthquakes; the same for Sharma et al. (2009) with and without its term for faulting, for Kanno et al. (2006), and for the reference with the correction found in India, ln(recorded / predicted) = −0.531 + 0.250 (M − 6); all of it also for Mw 5.0–5.7, for Mw 5.8–7.0 and without the screen. In India the corrected reference and Kanno et al. (2006) expect the right number above 0.1 g and too few above 0.05 g.
+
+What we expect: we do not know.
+
+### What happens next
+
+The answer goes into the paper, whatever it is. It decides one sentence: whether the reference expects too many strong records in general, or whether the Indian count may be chance or a feature of the region. The reference model does not change because of it.
+
+### The program was tested before the data came
+
+- On our own two Indian sets it repeats the numbers of `data/gmpe_test.json`, which another program in another language calculated (`python3 scripts/third_test_strong.py --check`).
+- On an invented file in GEM's format, whose records follow the reference model, it finds 57 records above 0.1 g where 53.7 are expected, and answers "in line with the records".
+
 ## Changes
 
 None.

@@ -76,6 +76,22 @@ def share(e, cut, ev, B=200):
     return dict(mean=r3(fit(e, cut)[0]), lo=r3(np.percentile(b, 2.5)), hi=r3(np.percentile(b, 97.5)), n=len(e))
 
 
+def slope(e, cut, x, ev, B=200, at=(0.002, 0.005, 0.03)):
+    """Bias as a line in ln(expected shaking), with 95% intervals; also the bias at the levels `at` (g)."""
+    def line(k):
+        def nll(p):
+            b, s = p[0] + p[1] * x[k], math.exp(p[2])
+            z = (e[k] - b) / s
+            return np.sum(z * z / 2 + p[2]) + np.sum(norm.logsf((cut[k] - b) / s))
+        return minimize(nll, [0, -0.2, 0], method="Nelder-Mead", options=dict(xatol=1e-4, fatol=1e-4, maxiter=3000)).x
+    ids, rng = np.unique(ev), np.random.default_rng(1)
+    by = [np.flatnonzero(ev == i) for i in ids]
+    p, b = line(np.arange(len(e))), np.array([line(np.concatenate([by[j] for j in rng.integers(len(ids), size=len(ids))])) for _ in range(B)])
+    band = lambda v, d: dict(mean=r3(v), lo=r3(np.percentile(d, 2.5)), hi=r3(np.percentile(d, 97.5)))
+    lift = lambda g: math.log(g / STRONG)
+    return dict(slope=band(p[1], b[:, 1]), at=[dict(expected=g, **band(p[0] + p[1] * lift(g), b[:, 0] + b[:, 1] * lift(g))) for g in at])
+
+
 def main():
     ok = lambda r: r["net"] == "PESMOS" and r["mag"] >= MMIN and r["repi"] <= RMAX and BOX[0] <= r["slat"] <= BOX[1] and BOX[2] <= r["slon"] <= BOX[3] and r["cls"] in VS30 and r["gm"] > 0
     rows = [r for r in read_flatfile() if ok(r)]
@@ -88,19 +104,20 @@ def main():
                classes={k: sum(r["cls"] == k for r in rows) for k in VS30},
                models=[dict(name=name, theirs=t and dict(mean=t[0], sd=t[1], llh=t[2]), rebuilt=measures(z[name], pred[name][1]), strong=measures(z[name][strong], pred[name][1][strong])) for _, name, t in MODELS],
                strong=dict(level=STRONG, n=int(strong.sum()), events=len(set(ev[strong]))))
-    part = lambda k: dict(n=int(k.sum()), mean=r2(z[REF][k].mean()), expected=float(f"{math.exp(np.median(m[k])):.2g}"), recorded=float(f"{math.exp(np.median(obs[k])):.2g}"))
+    # what a perfect model would show if only shaking above a threshold were saved: the mean of a normal distribution cut off below it
+    perfect = lambda g: (lambda a: np.exp(norm.logpdf(a) - norm.logsf(a)))((math.log(g) - m) / s)
+    above = lambda k: dict(n=int(k.sum()), mean=r2(z[REF][k].mean()), perfect=r2(perfect(CUTS[0])[k].mean()))
+    part = lambda k: dict(n=int(k.sum()), mean=r2(z[REF][k].mean()), expected=float(f"{math.exp(np.median(m[k])):.2g}"), recorded=float(f"{math.exp(np.median(obs[k])):.2g}"), above=above(k & (obs >= math.log(CUTS[0]))))
     out["byMag"] = [dict(lo=a, hi=b, **part((mag >= a) & (mag < b))) for a, b in ((3, 4), (4, 4.5), (4.5, 5.75), (5.75, 8))]
     out["byExpected"] = [dict(lo=a, hi=b, **part((np.exp(m) >= a) & (np.exp(m) < b))) for a, b in ((0, 0.001), (0.001, 0.0025), (0.0025, 0.005), (0.005, 0.02), (0.02, 1))]
-    # what a perfect model would show if only shaking above a threshold were saved: the mean of a normal distribution cut off below it
-    out["perfect"] = []
-    for g in CUTS:
-        k, a = obs >= math.log(g), (math.log(g) - m) / s
-        out["perfect"].append(dict(threshold=g, n=int(k.sum()), recorded=r2(z[REF][k].mean()), expected=r2(np.mean(np.exp(norm.logpdf(a[k]) - norm.logsf(a[k]))))))
+    out["perfect"] = [dict(threshold=g, n=int(k.sum()), recorded=r2(z[REF][k].mean()), expected=r2(perfect(g)[k].mean())) for g in CUTS for k in (obs >= math.log(g),)]
     # recorded over predicted, with the threshold ignored and with the threshold in the likelihood
     out["cut"] = []
     for label, k in (("M3 and above", mag >= 3), ("M3 to 4.5", mag < 4.5), ("M4.5 and above", mag >= 4.5)):
         q = lambda g: k & (obs >= math.log(g))
         out["cut"].append(dict(label=label, ignored=share((obs - m)[k], None, ev[k]), cuts=[share((obs - m)[q(g)], (math.log(g) - m)[q(g)], ev[q(g)]) for g in CUTS]))
+    # does the misfit depend on the expected shaking? recorded over predicted at three levels, with the threshold in the likelihood
+    out["slope"] = [dict(threshold=g, **slope((obs - m)[q], (math.log(g) - m)[q], (m - math.log(STRONG))[q], ev[q])) for g in CUTS for q in (obs >= math.log(g),)]
     # the site classes give only a range of velocities: the result with 760 m/s for class A
     a760 = [predict(cls, context(rows, VS30 | {"A": 760.0}), False) for cls, name, _ in MODELS if name == REF][0]
     out["classA760"] = measures((obs - a760[0]) / a760[1], a760[1])
