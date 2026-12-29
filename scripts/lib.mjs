@@ -56,6 +56,12 @@ export function lme(rows, y, X, key = (r) => r.ev) {
   }
   return { ...best, tau: Math.exp(lt), phi: Math.exp(lf), sigma: Math.hypot(Math.exp(lt), Math.exp(lf)), se: best.cov.map((r, i) => Math.sqrt(r[i])), n: rows.length, events: ev.length };
 }
+// A model from data/gmpe_grid.json as a function (m, distance, depth) => [ln median, scatter] for the `swap` of H.siteHistogram:
+// linear in depth and in ln(distance + 8 km), at the magnitudes of the hazard sum. `block` is one of the three parts of the file.
+export function gridModel({ mags, depths, dist, models }, name) {
+  const { ln, sigma } = models[name], nd = dist.length, nz = depths.length, LD = dist.map((d) => Math.log(d + 8)), at = (v, x) => { let i = 0; while (i < v.length - 2 && v[i + 1] <= x) i++; return [i, Math.min(1, Math.max(0, (x - v[i]) / (v[i + 1] - v[i])))]; };
+  return (m, d, z) => { const a = Math.round((m - mags[0]) * 10), [j, u] = at(depths, z), [k, w] = at(LD, Math.log(d + 8)), g = (t, q) => { const o = (a * nz + q) * nd + k; return t[o] + (t[o + 1] - t[o]) * w; }; return [ln, sigma].map((t) => g(t, j) * (1 - u) + g(t, j + 1) * u); };
+}
 // Run jobs on all cores: `file` is a script that answers each message it receives as a worker with one result.
 export const pool = (file, jobs, onResult = () => {}) => { const out = new Array(jobs.length); let given = 0, back = 0; return Promise.all(Array.from({ length: Math.min(os.cpus().length, 8, jobs.length) }, () => new Promise((done, fail) => {
   const w = new Worker(new URL(file)); let i; const next = () => { i = given++; if (i < jobs.length) w.postMessage(jobs[i]); else { w.terminate(); done(); } };

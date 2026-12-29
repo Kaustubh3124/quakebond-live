@@ -40,8 +40,12 @@ def contexts(rec, ev, vs30):
     return ctx
 
 G = get_available_gsims()
+# Models with site classes instead of a Vs30 term. OpenQuake counts ground of exactly 760 m/s as their soil class, so rock starts just above.
+CLASSED = {"SharmaEtAl2009", "AtkinsonBoore2003SSlab", "AtkinsonBoore2003SSlabJapan", "AtkinsonBoore2003SSlabCascadia", "Gupta2010SSlab"}
 def predict(cls, ctx, slab):
     c = ctx.copy()
+    if cls in CLASSED:
+        c["vs30"][c["vs30"] == 760] = 761
     if slab:  # models written for shallow events get the hypocentral distance
         c["rjb"] = c["rhypo"]
     if cls.startswith("Abrahamson") and "2014" in cls:  # its own average basin depth

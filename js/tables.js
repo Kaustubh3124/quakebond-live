@@ -2,7 +2,7 @@
 // call these functions on the same data files, so their numbers cannot drift apart.
 // A table is { title, head, align, rows, note }. A row is an array of cells, or { group: 'text' } for a sub-heading.
 // Cells are plain text; **double stars** mark bold.
-export const FILES = { gt: 'gmpe_test', gm: 'gmpe_models', gc: 'gmpe_compare', cc: 'catalogue_checks', tc: 'trigger_calibration', hb: 'hazard_benchmark', se: 'sensitivity', lt: 'logic_tree', bs: 'basis_study', rs: 'retrofit_study', et: 'etas_fit', er: 'etas_recovery', bt: 'backtest', mw: 'magnitudes', gem: 'gem/buildings', ex: 'worked_example' };
+export const FILES = { gt: 'gmpe_test', gm: 'gmpe_models', gc: 'gmpe_compare', cc: 'catalogue_checks', tc: 'trigger_calibration', hb: 'hazard_benchmark', se: 'sensitivity', lt: 'logic_tree', bs: 'basis_study', rs: 'retrofit_study', et: 'etas_fit', er: 'etas_recovery', bt: 'backtest', mw: 'magnitudes', gem: 'gem/buildings', ex: 'worked_example', dm: 'design_models', sp: 'spectral_test', oq: 'openquake_check', fr: 'front_test', st: 'stress_test', sn: 'stations' };
 
 // ---------- number formats ----------
 const M = '−';
@@ -18,6 +18,11 @@ export const share = (o) => `${pct(Math.exp(o.mean))} [${num(Math.exp(o.lo) * 10
 export const tensorRun = (gt) => gt.second.sensitivity.find((q) => q.key === 'tensor'); // only earthquakes with a moment magnitude from the USGS
 export const soilRuns = (gt) => ['noSite', 'rock'].map((k) => gt.second.sensitivity.find((q) => q.key === k)); // no soil correction; stations on rock
 export const others = (gc) => gc.truths.filter((q) => !/^Sharma/.test(q.name)); // the possible truths other than the model under test
+export const words = (n) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen'][n] ?? String(n);
+export const design = (dm, k) => dm.designs.find((q) => q.key === k); // a bond designed with one model or set (scripts/design_models.mjs)
+export const local = (dm) => dm.designs.slice(4).filter((q) => q.key !== 'gupta10'); // those with a single Himalayan or north-eastern equation
+export const frontCase = (fr, k) => fr.cases.find((q) => q.key === k);
+export const period = (sp, t) => sp.periods.find((q) => q.period === t);
 export const factor = (ln, d = 1) => Math.exp(Math.abs(ln)).toFixed(d); // residual to a factor
 const clean = (n) => n.replace('Gulerce', 'Gülerce').replace('Parker et al. 2020', 'Parker et al. 2022');
 const CITY = (n) => n.replace(' NCR', '');
@@ -67,7 +72,7 @@ export const TABLES = {
   sets: () => ({
     title: 'The three sets of ground-motion models', align: 'llll', head: ['Setting', 'Best-tested set', 'Second set', 'Published Indian set'],
     rows: [['Shallow active crust', 'Abrahamson et al. (2014)', 'Boore et al. (2014), China and Turkey version', 'Sharma et al. (2009)'],
-      ['Deeper than 50 km', 'Parker et al. (2022), in-slab', 'Abrahamson et al. (2016), BC Hydro in-slab', 'Sharma et al. (2009)'],
+      ['Deeper than 50 km', 'Parker et al. (2022), in-slab', 'Abrahamson et al. (2016), BC Hydro in-slab', 'Gupta (2010), Indo-Burma'],
       ['Peninsula', 'Atkinson and Adams (2013), eastern Canada', 'Somerville et al. (2009), non-cratonic Australia', 'Raghukanth and Iyengar (2007)']],
     note: 'Models without spectral accelerations borrow the spectral shape of the best-tested set.' }),
   settings: ({ gt }) => ({
@@ -109,6 +114,21 @@ export const TABLES = {
     head: ['Shallow earthquakes follow', '2% level ÷ that of the best-tested set', 'Bond set with: best-tested', 'second set', 'published Indian', 'published Indian, mixed faulting'],
     rows: [...gc.truths.map((q) => [clean(q.name), num(q.ratio), f(q.tested), f(q.alt), f(q.india), f(q.mixed)]), { group: 'The model we use, corrected for its own error' }, ['Abrahamson et al. 2014, corrected', '–', r(c.tested), r(c.alt), r(c.india), r(c.mixed)]],
     note: 'Chance a year that a bond on recorded shaking attaches, average of nine cities. Every bond was set for 2% with the models named in the head of its column. Deep and peninsular earthquakes follow the best-tested set in every row. This table was made after the second test. The correction in the last row is a line in magnitude fitted to the residuals of shallow earthquakes of M5–7 within 100 km; its brackets are 95% ranges from resampling whole earthquakes.' }; },
+  family: ({ gt, dm }) => { const F = gt.family, c = (o) => num(Math.exp(o.mean) * 100, 0); return {
+    title: 'Thirteen equations fitted to Himalayan and north-eastern records', align: 'llrrrrrrr',
+    head: ['Equation', 'Region of the data', 'Records (quakes)', 'Score minus Abrahamson 2014', 'Recorded / predicted (%): rock', 'as recorded', 'M5.0–5.7, rock', 'M5.8–6.9, rock', 'Bond set with it: real chance a year'],
+    rows: F.list.map((q) => [q.name + (q.reading ? ' *' : ''), q.region, `${q.records}${q.quakes ? ` (${q.quakes})` : ''}`, sci(q.minusTested[q.best]), c(q.central.rock), c(q.central.site), c(q.small.rock), c(q.large.rock), pct(design(dm, q.key).active.real, 1)]),
+    note: `Test on ${F.n} records of ${F.events} shallow earthquakes of M ≥ 5 within 300 km. Score in bits per record; a positive value means that Abrahamson et al. (2014) predicts better. The next four columns are for M5–7 within 100 km (${F.nCentral} records, ${F.eventsCentral} earthquakes). Most equations do not say for which ground they hold. They are therefore compared with the records corrected to rock and with the records as they are, and the score is the better of the two. Last column: average of the six cities of the active belt. Twelve equations are taken from the compendium of Douglas (2024), not from the original papers; the star marks one that is misprinted there and used in our own reading. Several were fitted to some of the same records, which favours them.` }; },
+  designs: ({ dm }) => { const r = (q, k) => [num(q[k].ratio, 1), num(q[k].real * 100), `${num(q[k].pairs[0] * 100)}–${num(q[k].pairs[1] * 100)}`], g = (keys) => dm.designs.filter((q) => keys(q)).map((q) => [q.name, ...r(q, 'active'), ...r(q, 'all')]), sets = ['tested', 'alt', 'national', 'india']; return {
+    title: 'Real chance of a payout, promised at 2% a year, by the model used in the design', align: 'lrrrrrr',
+    head: ['Bond set with', 'Six cities of the belt: level ratio', 'real chance (%)', 'range (%)', 'All nine cities: level ratio', 'real chance (%)', 'range (%)'],
+    rows: [{ group: 'Sets of models' }, ...sets.flatMap((k) => g((q) => q.key === k)), { group: 'Best-tested set with one model replaced' }, ...g((q) => !sets.includes(q.key))],
+    note: `Level ratio: 2% level divided by that of the best-tested set, geometric mean of the cities. Real chance: if the best-tested set is right. Range: over ${dm.nShallow * dm.nDeep} other pairs of models in the role of the truth, ${dm.nShallow} for shallow and ${dm.nDeep} for deep earthquakes. The logic tree of the national map gives equal weights to four or five models in each setting (Nath and Thingbaijam 2012); models for hard rock were moved to rock of 760 m/s. In the lower part one equation replaces the model for shallow earthquakes, and Gupta (2010) that for deep ones.` }; },
+  spectral: ({ sp }) => ({
+    title: 'The central comparison on spectral accelerations', align: 'lrrrrr',
+    head: ['Period (s)', 'New set: records (quakes)', 'Sharma 2009', 'Abrahamson 2014', 'First set: Sharma 2009', 'Abrahamson 2014'],
+    rows: sp.periods.map((q) => [String(q.period), `${q.fresh.sharma.n} (${q.fresh.sharma.events})`, share(q.fresh.sharma), share(q.fresh.ask), ...(q.first ? [share(q.first.sharma), share(q.first.ask)] : ['–', '–'])]),
+    note: `Recorded shaking as a share of predicted shaking, 5% damping, shallow earthquakes of M5–7 within 100 km. The model of Sharma et al. (2009) was published for these periods and not for PGA. Spectra of the new set were computed by the authors of the flat-file. Their shape is unusual, low between 0.2 and 0.5 s and high at long periods, where noise may dominate, so only the shortest periods are a fair test. The first set has spectra at 0.3 and 1.0 s for ${sp.periods.find((q) => q.first).first.sharma.n} records.` }),
   refits: ({ gt }) => ({
     title: 'Does fitting a model to the regional records help?', align: 'lrrr',
     head: ['Model', 'Held-out score', 'Minus the unchanged model', 'Root mean square error'],
@@ -140,9 +160,24 @@ export const TABLES = {
     rows: cc.maps.map((m) => [m.name, num(m.m55, 3), num(m.m6, 3), m.near200.join(' / ')]),
     note: 'Six forecasts, built from the earthquakes known at the start of 1985, 1990, 1995, 2000, 2005 and 2010 and scored on the mainshocks of the next 15 years. Score: average logarithm of the forecast density at the later epicentres, higher is better. Last column: M ≥ 5.5 mainshocks within 200 km of 72 Indian cities, summed over the six forecasts, which overlap.' }),
   benchmark: ({ hb }) => ({
-    title: 'Ground shaking with a 10% chance in 50 years, compared with published values (g, rock)', align: 'lrrrrrrr', head: ['City', 'Best-tested', 'Second set', 'Published Indian', 'Nath & Thingbaijam 2012', 'GSHAP 1999', 'Ackerley 2016', 'Code, Z/2'],
-    rows: hb.rows.map((r) => [CITY(r.city), num(r.tested), num(r.alt), num(r.india), num(r.nt2012), num(r.gshap), num(r.ackerley), num(r.code)]),
-    note: 'Code: half the zone factor of IS 1893 (Part 1):2016, the design-basis level. The three published studies differ among themselves by up to a factor of two or more.' }),
+    title: 'Ground shaking with a 10% chance in 50 years, compared with published values (g, rock)', align: 'lrrrrrrrr', head: ['City', 'Best-tested', 'with the front', 'Second set', 'Published Indian', 'Nath & Thingbaijam 2012', 'GSHAP 1999', 'Ackerley 2016', 'Code, Z/2'],
+    rows: hb.rows.map((r) => [CITY(r.city), num(r.tested), num(r.front), num(r.alt), num(r.india), num(r.nt2012), num(r.gshap), num(r.ackerley), num(r.code)]),
+    note: 'With the front: best-tested models and the Himalayan front as a fault that releases two thirds of the strain measured by GPS, up to M9.0. Code: half the zone factor of IS 1893 (Part 1):2016, the design-basis level. The three published studies differ among themselves by up to a factor of two or more. The values of Nath and Thingbaijam come from a file that Ackerley (2016) considers partly wrong; those shown here equal the values printed in their paper, except Gangtok, which is not printed there.' }),
+  engine: ({ oq }) => { const d = (a, b) => sgn((b / a - 1) * 100, 1); return {
+    title: 'Our hazard code against the OpenQuake engine', align: 'lrrrrrrrr',
+    head: ['City', '2% level, ours (g)', 'OpenQuake, same ruptures (%)', 'usual settings (%)', '0.5% level, ours (g)', 'OpenQuake, same ruptures (%)', 'usual settings (%)', 'Second set, same ruptures: 2% level (%)', '0.5% level (%)'],
+    rows: oq.rows.map((r) => [CITY(r.city), num(r.tested.A, 3), d(r.tested.A, r.tested_like.A), d(r.tested.A, r.tested_standard.A), num(r.tested.E, 3), d(r.tested.E, r.tested_like.E), d(r.tested.E, r.tested_standard.E), d(r.alt.A, r.alt_like.A), d(r.alt.E, r.alt_like.E)]),
+    note: `Classical hazard calculation by ${oq.source} with the same sources and ground-motion models; differences in per cent of our value. Same ruptures: shape, dip and depth range of the ruptures as in our code. Usual settings: ruptures of ordinary shape, with the stronger shaking above a dipping fault. A bond set at our 2% level then attaches in ${pct(Math.min(...oq.rows.map((r) => r.tested_standard.chance)), 2)}–${pct(Math.max(...oq.rows.map((r) => r.tested_standard.chance)), 2)} of years.` }; },
+  front: ({ fr }) => { const L = { m9: 'Two thirds of the strain, up to M9.0', m9hw: 'the same, with stronger shaking above the fault', m86: 'Two thirds of the strain, up to M8.6', m9all: 'All of the strain, up to M9.0' }, B = fr.budget, H1 = fr.history, row = (lab, k, rate, every, h) => { const c = frontCase(fr, k); return [lab, rate, every, h, num(c.level.tested.A), num(c.level.tested.E), pct(c.chance.tested.any, 2), pct(c.chance.tested.all, 2), pct(c.chance.india.any, 2)]; }; return {
+    title: 'The Himalayan front as a fault', align: 'lrrrrrrrr',
+    head: ['Case', 'M ≥ 7.5 above the fault: a year', 'one in … years', `Expected since 1900 (seen: ${H1.seen.length})`, '2% level ÷ map', '0.5% level ÷ map', 'Bond set without the fault: any payout', 'full payout', 'Published Indian design: any payout'],
+    rows: [row('Map of past earthquakes, as in the paper', 'base', num(B.rate75, 4), big(B.mapEvery), num(H1.expect.map.mean, 1)), ...B.cases.map((c) => row(L[c.key], c.key, num(c.rate75, 3), big(c.every), num(H1.expect[c.key].mean, 1))), { group: 'For comparison: a smaller smallest earthquake' }, row('Map, with earthquakes of M5.0–5.5 as well', 'five', '–', '–', '–')],
+    note: `Average of the ${words(fr.cities.length)} cities within 250 km of the front that its earthquakes can shake: ${fr.cities.map(CITY).join(', ')}. Levels are for recorded shaking and the best-tested models. The fault dips at ${fr.dip}° over ${fr.width} km and is ${big(fr.lengthKm)} km long. GPS shows that it collects ${num(fr.budget.gps, 1)} × 10^19 N m a year; the earthquakes of our map above it release ${num(B.map, 1)}. Its ruptures of M ≥ 7.5 take the place of those of the map. Payout chances are for bonds set at 2% (any) and 0.5% (full) with the map alone.`.replace('10^19', '10¹⁹') }; },
+  frontCity: ({ fr }) => ({
+    title: 'The Himalayan front city by city', align: 'lrrrrrrrr',
+    head: ['City', 'Distance from the front (km)', '2% level: map (g)', 'with the front', '0.5% level: map (g)', 'with the front', 'Any payout, promised at 2%', 'Retrofit repays: map', 'with the front'],
+    rows: fr.rows.map((r) => [CITY(r.city), r.front > 0 ? `${r.front} above` : big(-r.front), num(r.models.tested.base.A, 3), num(r.models.tested.m9.A, 3), num(r.models.tested.base.E, 3), num(r.models.tested.m9.E, 3), pct(r.chance.m9.tested.any, 2), pct(r.retrofit.base[1], 2), pct(r.retrofit.front[1], 2)]),
+    note: `First case of the table before (two thirds of the strain, up to M9.0), best-tested models. “Above”: the city lies on the mountain side, over the fault. Retrofit: break-even cost of strengthening concrete frames, 50 years at 8%, damage and lives. If the bonds of the paper, whose index is modelled, kept their terms, the front would raise their fair average spread from ${num(fr.issued.spread, 0)} to ${num(fr.issued.withFront, 0)} bp.` }),
   attach: ({ tc }) => ({
     title: 'Were the promised attachment probabilities right?', align: 'lrrrrr', head: ['Promised chance a year', 'Expected', '95% range', 'Seen', 'Himalaya and plains: seen / expected', 'Peninsula: seen / expected'],
     rows: tc.models.tested.pooled.map((q) => [pct(q.p), num(q.simMean, 0), `${q.lo}–${q.hi}`, `**${q.observed}**`, `${q.zones.active.observed} / ${num(q.zones.active.simMean, 0)}`, `${q.zones.stable.observed} / ${num(q.zones.stable.simMean, 0)}`]),
@@ -185,6 +220,14 @@ export const TABLES = {
     title: 'Hedge effectiveness of six trigger designs, average of nine cities', align: 'l' + 'r'.repeat(6), head: ['Case', ...MAIN.map((k) => TRIG[k])],
     rows: cases.map((c) => { const a = bs.cases[c].avg; return [bs.cases[c].label, ...best(MAIN.map((k) => pct(a[k].he)), MAIN.map((k) => a[k].he))]; }),
     note: `Share of the variance of the sponsor’s annual layer loss that the payouts remove; below zero the bond adds risk. Triggers were designed on ${big(bs.years)} simulated years and scored on ${big(bs.years)} others. The first four rows average ${bs.cases.base.seeds} random seeds, the others ${bs.cases.n1.seeds}; standard errors are at most ${pct(Math.max(...cases.flatMap((c) => MAIN.map((k) => (bs.cases[c].avg[k].he > -0.5 ? bs.cases[c].avg[k].se || 0 : 0)))), 1)} where the value is above −50%.` }),
+  stress: ({ st }) => ({
+    title: 'What the trigger study takes for granted', align: 'l' + 'r'.repeat(6), head: ['Case', ...MAIN.map((k) => TRIG[k])],
+    rows: [...Object.entries(st.cases).filter(([k]) => !/ront|blind/.test(k)).map(([, c]) => [c.label, ...MAIN.map((k) => `${pct(c.avg[k].he)} / ${pct(c.avg[k].es)}`)]), { group: 'The Himalayan front as a fault' }, ...Object.entries(st.cases).filter(([k]) => /ront|blind/.test(k)).map(([, c]) => [c.label, ...MAIN.map((k) => `${pct(c.avg[k].he)} / ${pct(c.avg[k].es)}`)])],
+    note: `First number: share of the variance of the sponsor’s annual layer loss that the payouts remove. Second number: by how much they lower the average net loss of the worst 1% of years. ${big(st.years)} design years, ${big(st.years)} other years for the score, ${st.seeds} random seeds, average of nine cities (six near the Himalayan front in the lower part). Regression index, no other learned triggers.` }),
+  stationCount: ({ sn }) => ({
+    title: 'Strong-motion stations that have published recordings', align: 'lrrrlr', head: ['City', 'Within 10 km', 'Within 25 km', 'Within 50 km', 'Nearest station', 'Distance (km)'],
+    rows: sn.rows.map((r) => [CITY(r.city), r.within10, r.within25, r.within50, r.nearest ? r.nearest[0].replace(/^G\.(\D+)\d*$/, '$1 (1986–2001 arrays)').replace('IITR.PTN', 'IITR Patna').replace('Guwhati', 'Guwahati').replace(/Dehra$/, 'Dehra, place uncertain') : 'none within 50 km', r.nearest ? num(r.nearest[1], 1) : '–']),
+    note: `Counted from the ${big(sn.stations)} stations with at least one record in the flat-file of Sharma, Mannu and Bora (2025) or in the station lists of the USGS; stations within 1 km of each other count once. Networks may run more stations than have published records, and some of these may have closed. The flat-file lists the station Dehra at Dehradun and once in Himachal Pradesh, 230 km away.` }),
   hedgeCity: ({ bs }, { which = 'base' } = {}) => ({
     title: `Hedge effectiveness by city: ${bs.cases[which].label.toLowerCase().replace('indian', 'Indian')}`, align: 'l' + 'r'.repeat(6), head: ['City', ...MAIN.map((k) => TRIG[k])],
     rows: Object.values(bs.cases[which].cities).map((c) => [CITY(c.city), ...best(MAIN.map((k) => `${pct(c.t[k].he)} ± ${num(c.t[k].heSd * 100, 0)}`), MAIN.map((k) => c.t[k].he))]),
@@ -254,8 +297,8 @@ export function tableHtml(t) {
   return `<div class="tbl scroll"><table><thead><tr>${t.head.map((h, i) => `<th${c(i)}>${htmlCell(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => (r.group ? `<tr class="grp"><td colspan="${k}">${htmlCell(r.group)}</td></tr>` : `<tr>${r.map((v, i) => `<td${c(i)}>${htmlCell(v)}</td>`).join('')}</tr>`)).join('')}</tbody></table></div>`;
 }
 // LaTeX: escape, then map the few symbols the tables use.
-const SYM = { '…': '\\ldots{}', '−': '$-$', '–': '--', '±': '$\\pm$', '≥': '$\\geq$', '≤': '$\\leq$', '×': '$\\times$', '→': '$\\to$', 'α': '$\\alpha$', 'ν': '$\\nu$', 'σ': '$\\sigma$', 'τ': '$\\tau$', 'φ': '$\\phi$', '‰': '\\textperthousand{}', '·': '$\\cdot$', '²': '\\textsuperscript{2}', '’': "'", '\u00a0': '~' };
-export const texEscape = (s) => String(s).replace(/[&%$#_{}]/g, (c) => '\\' + c).replace(/[<>]/g, (c) => `$${c}$`).replace(/^ +/, '\\hspace*{1em}').replace(/[…−–±≥≤×→αντσφ‰·²’\u00a0]/g, (c) => SYM[c]).replace(/\*\*(.+?)\*\*/g, '\\textbf{$1}');
+const SYM = { '¹': '\\textsuperscript{1}', '⁹': '\\textsuperscript{9}', '°': '\\textdegree{}', '÷': '$\\div$', '“': '``', '”': "''", '…': '\\ldots{}', '−': '$-$', '–': '--', '±': '$\\pm$', '≥': '$\\geq$', '≤': '$\\leq$', '×': '$\\times$', '→': '$\\to$', 'α': '$\\alpha$', 'ν': '$\\nu$', 'σ': '$\\sigma$', 'τ': '$\\tau$', 'φ': '$\\phi$', '‰': '\\textperthousand{}', '·': '$\\cdot$', '²': '\\textsuperscript{2}', '’': "'", '\u00a0': '~' };
+export const texEscape = (s) => String(s).replace(/[&%$#_{}]/g, (c) => '\\' + c).replace(/[<>]/g, (c) => `$${c}$`).replace(/^ +/, '\\hspace*{1em}').replace(/[¹⁹°÷“”…−–±≥≤×→αντσφ‰·²’\u00a0]/g, (c) => SYM[c]).replace(/\*\*(.+?)\*\*/g, '\\textbf{$1}');
 export function tableTex(t, { size = '\\footnotesize', wrap = {}, sep = '3.5pt' } = {}) {
   const k = t.head.length, spec = [...t.align].map((a, i) => (wrap[i] ? `>{\\raggedright\\arraybackslash}p{${wrap[i]}}` : a)).join('');
   const head = t.head.map((h, i) => (t.align[i] === 'r' && h.length > 12 ? `\\multicolumn{1}{r}{\\shortstack[r]{${split(h).map(texEscape).join(' \\\\ ')}}}` : texEscape(h))).join(' & ');

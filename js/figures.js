@@ -3,7 +3,7 @@
 // drawings as PDF for LaTeX. One colour per model set everywhere: blue = best-tested, orange = published Indian, green =
 // second set. Marks carry data-t with the text of their tooltip.
 import * as G from './gmm.js';
-import { TRIG, num, pct } from './tables.js';
+import { TRIG, design, frontCase, local, num, pct } from './tables.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const C = { tested: 'var(--s1)', india: 'var(--s2)', alt: 'var(--s3)', grey: 'var(--muted)', ink: 'var(--ink)' };
@@ -49,12 +49,12 @@ function rowsChart(W, rows, panels, { rh: rowHeight = 28, label = '', flat = fal
   return { svg: wrap(W, H, s, label), height: H };
 }
 // Result files each figure needs (keys of FILES in tables.js).
-export const NEEDS = { map: ['gt', 'land'], resid: ['gt'], second: ['gt'], ranking: ['gt'], attenuation: [], delivered: ['gc'], hedge: ['bs'], tree: ['lt'], drivers: ['lt'], attach: ['tc'], retro: ['rs'], tornado: ['se'], paths: ['bt'] };
+export const NEEDS = { map: ['gt', 'land', 'himalayan_front'], designs: ['dm'], front: ['fr'], resid: ['gt'], second: ['gt'], ranking: ['gt'], attenuation: [], delivered: ['gc'], hedge: ['bs'], tree: ['lt'], drivers: ['lt'], attach: ['tc'], retro: ['rs'], tornado: ['se'], paths: ['bt'] };
 const lines = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 
 export const FIGS = {
   // Where the evidence comes from: earthquakes with instrumental records or felt reports, and the nine cities.
-  map({ gt, land }, W0) {
+  map({ gt, land, himalayan_front: hf }, W0) {
     const W = Math.min(W0, 620), box = { a: 5, b: 38.5, l: 65.5, r: 98.5 }, k = Math.cos((22 * Math.PI) / 180), s = W / ((box.r - box.l) * k), H = (box.b - box.a) * s, X = (lo) => (lo - box.l) * k * s, Y = (la) => (box.b - la) * s;
     const poly = land.map((r) => 'M' + r.map(([lo, la]) => `${f1(X(lo))},${f1(Y(la))}`).join('L') + 'Z').join('');
     const R = (m) => 1.6 + 1.5 * Math.max(0, m - 4.5), ev = gt.events.slice().sort((p, q) => q[2] - p[2]);
@@ -62,8 +62,8 @@ export const FIGS = {
     const CITY = [['Delhi', 28.61, 77.21, 'end'], ['Guwahati', 26.14, 91.74, 'end'], ['Imphal', 24.82, 93.94, 'start'], ['Gangtok', 27.33, 88.61, 'end'], ['Dehradun', 30.32, 78.03, 'start'], ['Srinagar', 34.08, 74.8, 'end'], ['Patna', 25.59, 85.14, 'end'], ['Ahmedabad', 23.02, 72.57, 'start'], ['Mumbai', 19.08, 72.88, 'start']];
     const city = CITY.map(([n, la, lo, a]) => `<rect x="${f1(X(lo) - 3.5)}" y="${f1(Y(la) - 3.5)}" width="7" height="7" fill="var(--ink)" stroke="var(--panel)" stroke-width="1.5"/><text x="${f1(X(lo) + (a === 'end' ? -8 : 8))}" y="${f1(Y(la) + 4)}" text-anchor="${a}" style="fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--panel);stroke-width:3px">${n}</text>`).join('');
     const grid = [70, 80, 90].map((lo) => `<line class="grid" x1="${f1(X(lo))}" x2="${f1(X(lo))}" y1="0" y2="${f1(H)}"/>` + text(X(lo) + 3, H - 5, `${lo}°E`)).join('') + [10, 20, 30].map((la) => `<line class="grid" x1="0" x2="${W}" y1="${f1(Y(la))}" y2="${f1(Y(la))}"/>` + text(4, Y(la) - 4, `${la}°N`)).join('');
-    return { svg: `<svg viewBox="0 0 ${W} ${f1(H)}" width="${W}" height="${f1(H)}" role="img" aria-label="Map of the earthquakes used and the nine cities" style="overflow:hidden"><rect width="${W}" height="${f1(H)}" fill="var(--sea, var(--soft))"/><path d="${poly}" fill="var(--panel)" stroke="var(--rule)"/>${grid}${ev.map(mark).join('')}${city}</svg>`, height: H,
-      legend: legend([{ name: 'Earthquake with instrumental records', c: C.tested }, { name: 'Earthquake with felt reports only', c: C.grey, hollow: true }]).replace('</div>', '<span>Size grows with magnitude (M' + Math.min(...ev.map((q) => q[2])).toFixed(1) + ' to M' + Math.max(...ev.map((q) => q[2])).toFixed(1) + ')</span><span><svg width="14" height="12" aria-hidden="true"><rect x="3" y="2" width="8" height="8" fill="var(--ink)"/></svg>City with an example bond</span></div>') };
+    return { svg: `<svg viewBox="0 0 ${W} ${f1(H)}" width="${W}" height="${f1(H)}" role="img" aria-label="Map of the earthquakes used and the nine cities" style="overflow:hidden"><rect width="${W}" height="${f1(H)}" fill="var(--sea, var(--soft))"/><path d="${poly}" fill="var(--panel)" stroke="var(--rule)"/>${grid}${ev.map(mark).join('')}<path data-t="Himalayan front" d="${hf.trace.map(([lo, la], i) => `${i ? 'L' : 'M'}${f1(X(lo))},${f1(Y(la))}`).join('')}" fill="none" stroke="var(--panel)" stroke-width="4"/><path d="${hf.trace.map(([lo, la], i) => `${i ? 'L' : 'M'}${f1(X(lo))},${f1(Y(la))}`).join('')}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>${city}</svg>`, height: H,
+      legend: legend([{ name: 'Earthquake with instrumental records', c: C.tested }, { name: 'Earthquake with felt reports only', c: C.grey, hollow: true }]).replace('</div>', '<span>Size grows with magnitude (M' + Math.min(...ev.map((q) => q[2])).toFixed(1) + ' to M' + Math.max(...ev.map((q) => q[2])).toFixed(1) + ')</span><span><svg width="14" height="12" aria-hidden="true"><rect x="3" y="2" width="8" height="8" fill="var(--ink)"/></svg>City with an example bond</span><span><svg width="24" height="12" aria-hidden="true"><line x1="1" x2="23" y1="6" y2="6" stroke="var(--ink)" stroke-width="1.6"/></svg>Himalayan front</span></div>') };
   },
   // Recorded over predicted shaking against distance, shallow earthquakes.
   resid({ gt }, W) {
@@ -111,6 +111,19 @@ export const FIGS = {
     const rows = gc.rows.map((r) => ({ label: r.city.replace(' NCR', ''), r: r.recorded })), av = (m) => gc.rows.reduce((a, r) => a + r.recorded[m].pReal, 0) / gc.rows.length; rows.push({ label: 'Average', bold: true, rule: true, r: { india: { pReal: av('india') }, alt: { pReal: av('alt') } } });
     const r = rowsChart(W, rows, [{ lo: 0, hi: 0.04, ticks: [0, 0.01, 0.02, 0.03, 0.04], fmt: (v) => pct(v), refs: [{ v: 0.02, text: 'promised: 2% a year' }], axis: 'real chance that the bond attaches in a year', items: (q) => ['india', 'alt'].map((m) => ({ v: q.r[m].pReal, from: 0.02, c: C[m], t: `${q.label}, trigger set with the ${NAME[m].toLowerCase().replace('indian', 'Indian')}: ${pct(q.r[m].pReal, 2)} a year` })) }], { label: 'Real attachment probability by city' });
     return { ...r, legend: legend([{ name: 'Trigger set with the published Indian models', c: C.india }, { name: 'Trigger set with the second set', c: C.alt }]) };
+  },
+  // The same by the model used in the design: four sets of models and thirteen single equations, average of the six cities of the belt.
+  designs({ dm }, W) {
+    const S = [['tested', C.tested, 'Best-tested set'], ['alt', C.alt, 'Second set'], ['national', C.ink, 'Logic tree of the national map'], ['india', C.india, 'Published Indian set']], L = local(dm).slice().sort((a, b) => b.active.real - a.active.real);
+    const rows = [...S.map(([k, c, label]) => ({ label, c, q: design(dm, k).active, bold: true })), ...L.map((q, i) => ({ label: q.name, c: C.india, hollow: true, q: q.active, rule: !i }))];
+    const r = rowsChart(W, rows, [{ lo: 0, hi: 0.052, ticks: [0, 0.01, 0.02, 0.03, 0.04, 0.05], fmt: (v) => pct(v), refs: [{ v: 0.02, text: 'promised: 2% a year' }], axis: 'real chance that the bond attaches in a year', items: ({ label, q, c, hollow }) => [{ v: q.real, lo: q.pairs[0], hi: q.pairs[1], wide: 8, c, hollow, t: `${label}: ${pct(q.real, 2)} a year if the best-tested set is right, ${pct(q.pairs[0], 2)} to ${pct(q.pairs[1], 2)} with other models` }] }], { rh: 21, label: 'Real attachment probability by the model used in the design' });
+    return { ...r, legend: legend([{ name: 'If the best-tested set is right', c: C.grey }, { name: `If one of ${dm.nShallow * dm.nDeep} other pairs of models is right`, c: C.grey, line: true, wide: 8 }, { name: 'Bond set with a single equation for the Himalaya or the north-east', c: C.india, hollow: true }]) };
+  },
+  // What the Himalayan front as a fault does to bonds that were set without it.
+  front({ fr }, W) {
+    const near = fr.rows.filter((r) => fr.cities.includes(r.city)), K = ['m9', 'm86', 'm9all'], get = (r, k, d) => r.chance[k][d].any, rows = [...near.map((r) => ({ label: short(r.city), f: (k, d) => get(r, k, d) })), { label: 'Average', bold: true, rule: true, f: (k, d) => frontCase(fr, k).chance[d].any }];
+    const r = rowsChart(W, rows, [{ lo: 0, hi: 0.042, ticks: [0, 0.01, 0.02, 0.03, 0.04], fmt: (v) => pct(v), refs: [{ v: 0.02, text: 'promised: 2% a year' }], axis: 'real chance that the bond attaches in a year', items: (q) => [['tested', C.tested, 'Best-tested models'], ['india', C.india, 'Published Indian models']].map(([d, c, n]) => { const v = K.map((k) => q.f(k, d)); return { v: v[0], lo: Math.min(...v), hi: Math.max(...v), c, t: `${q.label}, trigger set with the ${n[0].toLowerCase() + n.slice(1)}: ${pct(v[0], 2)} (${pct(Math.min(...v), 2)} to ${pct(Math.max(...v), 2)})` }; }) }], { label: 'Real attachment probability with the Himalayan front as a fault' });
+    return { ...r, legend: legend([{ name: 'Trigger set with the best-tested models', c: C.tested }, { name: 'Trigger set with the published Indian models', c: C.india }, { name: 'Range of the three cases', c: C.grey, line: true }]) };
   },
   // Hedge effectiveness when the bond is designed with the right or a wrong model.
   hedge({ bs }, W) {

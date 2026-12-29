@@ -19,7 +19,7 @@
 \setlist{itemsep=2pt,topsep=4pt}
 \emergencystretch=1.5em
 \renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.7}
-\makeatletter\setlength{\@fptop}{0pt}\setlength{\@fpsep}{18pt plus 1fil}\makeatother
+\makeatletter\setlength{\@fptop}{0pt}\setlength{\@fpsep}{18pt plus 1fil}\renewcommand*\l@subsection{\@dottedtocline{2}{1.5em}{2.9em}}\makeatother
 \renewcommand{\thesection}{S\arabic{section}}\renewcommand{\thetable}{S\arabic{table}}\renewcommand{\thefigure}{S\arabic{figure}}\renewcommand{\theequation}{S\arabic{equation}}
 
 % ---- Fill in before submission ----
@@ -34,6 +34,7 @@
 
 \noindent This supplement gives the equations, settings, results and checks that the paper leaves out. Each section ends in the tables it describes. All numbers are inserted from the result files in the folder \texttt{data} of the public repository when the document is built, and Section~\ref{sec:repro} says which program writes which file.
 
+\setcounter{tocdepth}{2}
 \tableofcontents
 
 \section{Data}\label{sec:data}
@@ -117,6 +118,10 @@ Active crust is the area north of 26\textdegree N, east of 89\textdegree E or we
 <<T('candidates', { size: '\\scriptsize' })>>
 \end{table}
 
+\paragraph{PGA in the model of Sharma et al.} The model of \citet{sharma2009} gives spectral accelerations from 0.04 to 2.5 s and no PGA. The engine takes its PGA as the value at 0.04 s, and so do we. Section~\ref{sec:spectral} tests the model at its own periods.
+
+\paragraph{Equations from a compendium.} \citet{douglas2024} lists published ground-motion equations with their coefficients. We took those for peak horizontal acceleration that were fitted to recorded data from the Himalaya or north-east India, reach at least $M6$ and are printed with all coefficients: \citet{aman1995}, \citet{singh1996}, \citet{sharma1998}, \citet{jain2000}, \citet{iyengar2004}, \citet{ansary2014}, \citet{kumar2017}, \citet{bajaj2018}, \citet{ramkrishnan2021}, \citet{kumar2021}, \citet{ramkrishnan2022} and \citet{gogoi2023}. We read them in the compendium and not in the original papers. The equation of \citet{bajaj2018} is misprinted there, a bracket is missing and the unit cannot be right; we use the reading that gives plausible values. The file \texttt{js/indian.js} holds all twelve and names those that the rule left out.
+
 \subsection{Scores, intervals and refits}
 The score of a model is defined in Equation~(1) of the paper. The spread used to predict an earthquake is the root mean square residual of the model over all other earthquakes. Refitted models have a constant, and in some cases terms in magnitude and distance, estimated on the other earthquakes by mixed-effects regression,
 \begin{equation}
@@ -129,7 +134,7 @@ Table~\ref{tab:crustal} ranks the models for shallow crust on both sets of recor
 
 Table~\ref{tab:central} lists the earthquakes behind the central comparison, $M$5--7 within 100 km. The published Indian model predicts too much shaking on average in <<gt.headline.eventsBelow.india>> of the <<gt.sets.range.events>>, the best-tested model in <<gt.headline.eventsBelow.tested>>. Leaving out any one earthquake keeps the mean residual of the first between <<num(gt.headline.dropOne.india[0])>> and <<num(gt.headline.dropOne.india[1])>> and that of the second between <<num(gt.headline.dropOne.tested[0])>> and <<num(gt.headline.dropOne.tested[1])>>. Without the records that ShakeMap flags the two are <<num(gt.headline.noFlagged.india)>> and <<num(gt.headline.noFlagged.tested)>> (<<gt.headline.nNoFlagged>> records). Many earthquakes have few records: <<gt.centralEvents.filter((e) => e.n <= 3).length>> have three or fewer, and <<gt.centralEvents.filter((e) => e.n === 1).length>> of these a single one, which may say as much about the station as about the model. Without them, records average <<share(gt.headline.wellRecorded.india)>> of the Indian predictions instead of <<pct(Math.exp(gt.sets.range.models.india.mean))>>, and <<share(gt.headline.wellRecorded.tested)>> of the best-tested ones instead of <<pct(Math.exp(gt.sets.range.models.tested.mean))>>. The ranking of the sets stays, and the size of the gap is uncertain by about this much.
 
-The gap depends on magnitude (Table~\ref{tab:second}). The predictions of \citet{sharma2009} grow by a factor of only <<num(10 ** 0.1046, 2)>> for each unit of magnitude, so that small earthquakes shake too strongly. With its term for the style of faulting the model is compatible with the records of the larger earthquakes, but not with those of the smaller ones. The best-tested model has the same tendency to a lesser degree.
+The gap depends on magnitude (Table~\ref{tab:second}). The predictions of \citet{sharma2009} grow by a factor of only <<num(10 ** 0.1046, 2)>> for each unit of magnitude, so that small earthquakes shake too strongly. With its term for the style of faulting the model is compatible with the records of the larger earthquakes, but not with those of the smaller ones. The best-tested model has the same tendency to a lesser degree. For the <<gt.headline.bySize.large.events>> earthquakes from $M$<<num(gt.headline.bySize.large.from, 1)>> up the version with the faulting term is not refuted; the case against the model rests on the more numerous smaller ones.
 
 Table~\ref{tab:bins} splits the residuals by distance, magnitude and depth. The model of \citet{sharma2009} has no term for anelastic attenuation, the loss of energy with distance that adds to geometric spreading, and is far too high beyond 100 km. This is outside the range its authors recommend. The paper therefore judges it on $M$5--7 within 100 km. Figure~\ref{fig:atten} shows the shallow-crust models of the three sets side by side.
 
@@ -158,6 +163,14 @@ Table~\ref{tab:bins} splits the residuals by distance, magnitude and depth. The 
 \caption{Median PGA on rock against distance for the shallow-crust model of each set, reverse faulting.}\label{fig:atten}
 \end{figure}
 
+\subsection{Local equations}\label{sec:family}
+Table~\ref{tab:family} tests the twelve equations of the compendium and \citet{sharma2009} on the <<gt.family.n>> shallow records of $M \geq 5$ within 300 km. Every one predicts them worse than \citet{ask2014}, by more than chance. At the same record the highest of the thirteen predictions is typically <<num(gt.family.spread.median, 1)>> times the lowest. Equations with an average near 100\% are not necessarily good: that of \citet{ansary2014} predicts too much for small earthquakes and too little for large ones. The score depends on the ground that is assumed: we took the better of rock and the ground as it is, which favours the local equations. Section~\ref{sec:designs} shows what a bond designed with each of them would deliver.
+
+\begin{table}[htbp]\centering
+\caption{Thirteen equations fitted to Himalayan and north-eastern records, tested on shallow earthquakes.}\label{tab:family}
+<<T('family', { size: '\\scriptsize', sep: '1.8pt', wrap: { 0: '24mm', 1: '18mm' } })>>
+\end{table}
+
 \subsection{The second test}\label{sec:second}
 The rules of this test were written down before any record of the new set was compared with a ground-motion model, and published as \texttt{docs/protocol-indian-records.md} in the project's repository. At that time we knew the results on the first set and had looked at the peaks of the new set, but not at any prediction for them. The questions of the protocol and their answers are:
 \begin{description}[style=nextline,leftmargin=6mm]
@@ -168,9 +181,11 @@ The rules of this test were written down before any record of the new set was co
 \item[Do the choices of models change?] No. The protocol asked for another model that scores better on both sets together by more than chance, and there is none for shallow or for deep earthquakes. The weights of the logic tree were computed again from both sets and hardly moved (<<num(gt.weights.india)>>, <<num(gt.weights.alt)>> and <<num(gt.weights.tested)>> for the published Indian, the second and the best-tested set).
 \end{description}
 
-Table~\ref{tab:second} gives the shares by set, by size and for the Kathmandu valley. Table~\ref{tab:sens2} repeats the test under every other choice that the protocol names. The share for \citet{sharma2009} on the new set stays between <<pct(Math.min(...gt.second.sensitivity.filter((q) => !q.post).map((q) => Math.exp(q.fresh.india.mean))))>> and <<pct(Math.max(...gt.second.sensitivity.filter((q) => !q.post).map((q) => Math.exp(q.fresh.india.mean))))>>.
+\paragraph{A mistake in the first analysis.} The model of \citet{sharma2009} has one constant for rock and one for soil. OpenQuake counts ground of exactly 760 m/s, the rock to which all records are moved, as soil. We had copied this from the engine, and our tests did not notice because they asked the engine for the same 760 m/s. Until 29 December 2026 our results therefore used the soil constant, which predicts <<pct(10 ** 0.0735 - 1)>> more shaking. The first analysis under the protocol gave <<ci(gt.second.sensitivity.find((q) => q.key === 'soilConstant').fresh.india)>> for the new set instead of <<ci(gt.second.groups.fresh.models.india)>>. The answers above do not change. All tables hold the corrected numbers, and the last row of Table~\ref{tab:sens2} keeps the old ones. The same rule of the engine had affected two models for deep earthquakes, \citet{atkinsonboore2003} and \citet{gupta2010}.
 
-The last five rows of Table~\ref{tab:sens2} were added after the comparison. Three of them ask whether converted magnitudes cause the misfit, since <<gt.centralEvents.filter((e) => e.converted).length>> of the <<gt.centralEvents.length>> central earthquakes have no moment magnitude in the USGS catalogue. With the <<tensorRun(gt).both.events>> that have one, the share rises to <<share(tensorRun(gt).both.india)>> for \citet{sharma2009} and to <<share(tensorRun(gt).both.tested)>> for \citet{ask2014}. Magnitudes may thus explain part of the misfit of both models, but not the difference between them, which stays clear in every row. The other two ask whether the correction for soil does. Without any correction the new records average <<share(soilRuns(gt)[0].fresh.india)>> of the predictions of \citet{sharma2009}, and at the <<soilRuns(gt)[1].fresh.n>> records from stations that the network classes as rock (class A in the flat-file) <<share(soilRuns(gt)[1].fresh.india)>>. Soil is not the cause.
+\paragraph{Other choices.} Table~\ref{tab:second} gives the shares by set, by size and for the Kathmandu valley. Table~\ref{tab:sens2} repeats the test under every other choice that the protocol names. The share for \citet{sharma2009} on the new set stays between <<pct(Math.min(...gt.second.sensitivity.filter((q) => !q.post).map((q) => Math.exp(q.fresh.india.mean))))>> and <<pct(Math.max(...gt.second.sensitivity.filter((q) => !q.post).map((q) => Math.exp(q.fresh.india.mean))))>>.
+
+The last six rows of Table~\ref{tab:sens2} were added after the comparison. Three of them ask whether converted magnitudes cause the misfit, since <<gt.centralEvents.filter((e) => e.converted).length>> of the <<gt.centralEvents.length>> central earthquakes have no moment magnitude in the USGS catalogue. With the <<tensorRun(gt).both.events>> that have one, the share rises to <<share(tensorRun(gt).both.india)>> for \citet{sharma2009} and to <<share(tensorRun(gt).both.tested)>> for \citet{ask2014}. Magnitudes may thus explain part of the misfit of both models, but not the difference between them, which stays clear in every row. Two others ask whether the correction for soil does. Without any correction the new records average <<share(soilRuns(gt)[0].fresh.india)>> of the predictions of \citet{sharma2009}, and at the <<soilRuns(gt)[1].fresh.n>> records from stations that the network classes as rock (class A in the flat-file) <<share(soilRuns(gt)[1].fresh.india)>>. Soil is not the cause.
 
 Table~\ref{tab:averages} averages the same records in two other ways, with intervals that do not rely on resampling. Both give earthquakes with few records more weight. The share for \citet{sharma2009} becomes <<share(gt.second.averages.both.india.mixed)>> and <<share(gt.second.averages.both.india.byEvent)>> on both sets, so the mean of the records is the cautious choice. For the <<gt.second.bySize.large.both.events>> earthquakes from $M$5.8 up the last average is too uncertain to show a misfit of any model.
 
@@ -196,8 +211,16 @@ The new set cannot answer everything. Only one of its earthquakes in the central
 <<T('sensitivity2', { size: '\\scriptsize', sep: '3pt', wrap: { 0: '31mm' } })>>
 \end{table}
 
+\subsection{Spectral accelerations}\label{sec:spectral}
+The model of \citet{sharma2009} was published for spectral accelerations. Table~\ref{tab:spectral} tests it on its own quantities, with the soil term of \citet{boore2014} at each period. At 0.04 s the new records average <<share(period(sp, 0.04).fresh.sharma)>> of its predictions, and at 0.3 and 1.0 s, the periods for which the USGS gives spectra of the first set, those records average <<share(period(sp, 0.3).first.sharma)>> and <<share(period(sp, 1).first.sharma)>>. The misfit is therefore not a product of taking PGA from the value at 0.04 s. The computed spectra of the new set have an unusual shape and should not be used to judge the model at long periods.
+
+\begin{table}[htbp]\centering
+\caption{The model of Sharma et al.\ (2009) at the periods for which it was published.}\label{tab:spectral}
+<<T('spectral', { size: '\scriptsize' })>>
+\end{table}
+
 \subsection{Deep earthquakes}
-Instruments put \citet{parker2022} first (Table~\ref{tab:slab}), and it was chosen every time in the test with one earthquake left out. The result is not firm, for three reasons. Its lead over \citet{atkinsonboore2003} is within chance. The new set holds few deep records (<<gt.second.deep.n>> of <<gt.second.deep.events>> earthquakes), but they average <<factor(gt.second.deep.bias.tested.mean)>> times its predictions and fit \citet{abrahamson2016} better. And felt reports favour models with stronger shaking, above all the same model. The second model set therefore uses that model for deep earthquakes. The models of \citet{gupta2010}, written for the Indo-Burma subduction zone, and of \citet{sharma2009}, which is often applied to the whole region, are in the lower half of the list.
+Instruments put \citet{parker2022} first (Table~\ref{tab:slab}), and it was chosen every time in the test with one earthquake left out. The result is not firm, for three reasons. Its lead over \citet{atkinsonboore2003} is within chance. The new set holds few deep records (<<gt.second.deep.n>> of <<gt.second.deep.events>> earthquakes), but they average <<factor(gt.second.deep.bias.tested.mean)>> times its predictions and fit \citet{abrahamson2016} better. And felt reports favour models with stronger shaking, above all the same model. The second model set therefore uses that model for deep earthquakes. The models of \citet{gupta2010}, written for the Indo-Burma subduction zone, and of \citet{sharma2009}, which is often applied to the whole region, are in the lower half of the list. Records average <<share(gt.sets.slab.models.india)>> of the predictions of \citet{gupta2010}.
 
 \begin{table}[htbp]\centering
 \caption{Published models against earthquakes deeper than 50 km.}\label{tab:slab}
@@ -226,7 +249,7 @@ Should a model be fitted to the regional records (Table~\ref{tab:refits})? On he
 \end{table}
 
 \subsection{Check of our own code}
-The bonds, the simulations and the web application use our own implementation of the eight models in the three sets. Automated tests compare it with OpenQuake over a grid of magnitudes, distances and depths, for PGA and, where a model has them, three spectral periods. The largest difference allowed is 0.01 in natural-log units (1\%), and 0.015 for the table of \citet{atkinsonadams2013}, which the two codes interpolate differently.
+The bonds, the simulations and the web application use our own implementation of the nine models in the three sets. Automated tests compare it with OpenQuake over a grid of magnitudes, distances and depths, for PGA and, where a model has them, three spectral periods. The largest difference allowed is 0.01 in natural-log units (1\%), and 0.015 for the table of \citet{atkinsonadams2013}, which the two codes interpolate differently. The comparison for models with site classes now asks for ground clearly on either side of the boundary, after the mistake described in Section~\ref{sec:second}.
 
 \section{Hazard model}\label{sec:hazard}
 \subsection{How often}
@@ -271,15 +294,46 @@ The rate at which the index $I$ passes a level $x$ at a site is the sum over cel
 \end{equation}
 where $\nu_s$ is the yearly rate of $M \geq 5.5$ in the cell, $p(m)$ the truncated Gutenberg--Richter probability with the largest magnitude of the source (8.6 for active crust, 8.0 for deep sources, 7.8 for the peninsula), and $\mu$ the median of the ground-motion model for that source. For recorded shaking $\sigma$ is the model's total spread. For the modelled index it is 0.25, which stands for the revision of the reported magnitude and location after an earthquake.
 
+\subsection{Check against OpenQuake}\label{sec:engine}
+Our hazard code replaces rupture planes by average distances, which makes it fast enough for a web page. To see what this costs we gave the sources around the nine cities to the classical calculator of OpenQuake \citep{pagani2014}, with the same rates, depths and ground-motion models (Table~\ref{tab:engine}). With ruptures of our shape its levels differ from ours by <<num(Math.min(...oq.rows.flatMap((r) => [r.tested_like.A / r.tested.A - 1, r.tested_like.E / r.tested.E - 1])) * 100, 1)>>\% to +<<num(Math.max(...oq.rows.flatMap((r) => [r.tested_like.A / r.tested.A - 1, r.tested_like.E / r.tested.E - 1])) * 100, 1)>>\% for the best-tested set. With the engine's usual rupture shapes, and with the stronger shaking that \citet{ask2014} predict above a dipping fault, the 2\% levels fall by up to <<num(Math.max(...oq.rows.map((r) => 1 - r.tested_standard.A / r.tested.A)) * 100, 0)>>\% and the 0.5\% levels by up to <<num(Math.max(...oq.rows.map((r) => 1 - r.tested_standard.E / r.tested.E)) * 100, 0)>>\%. These differences are small beside those between models.
+
+\begin{table}[htbp]\centering
+\caption{Our hazard code against the OpenQuake engine, same sources and models.}\label{tab:engine}
+<<T('engine', { size: '\\scriptsize', sep: '2.5pt' })>>
+\end{table}
+
+\subsection{The Himalayan front as a fault}\label{sec:front}
+\paragraph{Why.} The map knows only where earthquakes have been since 1900. Above the locked part of the Main Himalayan Thrust it expects one earthquake of $M \geq 7.5$ in <<fr.budget.mapEvery>> years. Since 1900 the catalogue has three with epicentres there, in <<fr.history.seen.map((q) => q.year).join(', ').replace(/, (\d+)$/, ' and $1')>>. The great earthquakes of Kangra (1905) and Kashmir (2005) have their epicentres farther from the front and are not counted.
+
+\paragraph{Geometry.} The trace of the front is the Main Frontal Thrust of the GEM Global Active Faults database \citep{styron2020}, which takes it from \citet{tayloryin2009}; it is <<big(fr.lengthKm)>> km long. Below it we put one plane that dips at 10\textdegree{} towards the mountains and is 100 km wide, the width over which GPS shows the fault to be locked \citep{stevens2015}. The dip is our choice, from the small dips in the literature.
+
+\paragraph{Rate.} The plane collects $15.1 \times 10^{19}$ N\,m of moment a year \citep{stevens2015}. The earthquakes of $M$5.5--8.6 that our map puts above it release <<num(fr.budget.map, 2)>> $\times 10^{19}$. \citet{stevens2016} assume that one third of the moment is released without earthquakes, and find that earthquakes above $M9$ are then needed to release the rest. We take the same share. Earthquakes on the plane have magnitudes between 7.5 and 9.0 with the $b$-value of the map, and their rate is set so that map and plane together release two thirds of the moment. The map's own earthquakes of $M \geq 7.5$ above the plane are taken out. This gives one in <<fr.budget.cases[0].every>> years. Two variants stop at $M8.6$, which needs more earthquakes, or release all of the moment.
+
+\paragraph{Shaking.} Ruptures have the area that \citet{wells1994} give for reverse faulting. They are 1.5 times as long as wide until they fill the width of the plane, and every place on it is equally likely. Distances are measured to the rupture. In the simulations of Section~\ref{sec:stress} and for the modelled index of the priced bonds, whose contract knows only magnitude and location, each earthquake is a point above the plane instead. The model of \citet{ask2014} was made for magnitudes up to 8.5, so its use for $M9$ is an extrapolation.
+
+\paragraph{Results.} Table~\ref{tab:front} gives the averages of the six cities near the front and Table~\ref{tab:frontcity} the single cities. If all of the strain were released in earthquakes, <<num(fr.history.expect.m9all.mean, 0)>> of $M \geq 7.5$ should have come since 1900, and if none exceeded $M8.6$, <<num(fr.history.expect.m86.mean, 0)>>. Three or fewer would then have a probability of <<pct(fr.history.expect.m9all.atMost, 0)>> and <<pct(fr.history.expect.m86.atMost, 1)>>. We therefore take the first case as the most plausible of the three. The last row of Table~\ref{tab:front} answers a different question. Our models start at $M5.5$; if earthquakes of $M$5.0--5.5 could trigger a bond on recorded shaking as well, a bond set without them would attach in <<pct(frontCase(fr, 'five').chance.tested.any, 1)>> of years. A contract can exclude them with a smallest magnitude.
+
+The fault was added after all other studies had been finished. The results of the paper use the map alone, and we recommend that a next version starts from the fault.
+
+\begin{table}[htbp]\centering
+\caption{What changes if the Himalayan front is a fault that releases the strain measured by GPS.}\label{tab:front}
+<<T('front', { size: '\\scriptsize', sep: '2pt', wrap: { 0: '27mm' } })>>
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{The Himalayan front as a fault: results by city.}\label{tab:frontcity}
+<<T('frontCity', { size: '\\scriptsize', sep: '2.5pt' })>>
+\end{table}
+
 \subsection{Comparison with published hazard}
-Table~\ref{tab:benchmark} sets our hazard beside published values. The values of \citet{nath2012}, of the Global Seismic Hazard Assessment Program \citep{bhatia1999} and of a later re-calculation in OpenQuake \citep{ackerley2016} were read from the machine-readable files that accompany the last study. Ours is lower than \citet{nath2012} in every city. With the published Indian models it reaches <<num(hb.ratios.indiaToNT.ratio)>> times their values on average instead of <<num(hb.ratios.testedToNT.ratio)>>, so the choice of ground-motion model explains only part of the gap. Adding the great earthquakes of 1819, 1833 and 1897, which are older than the catalogue, changes our values by at most <<pct(hb.ratios.historicalToTested.max - 1)>>.
+Table~\ref{tab:benchmark} sets our hazard beside published values. The values of \citet{nath2012}, of the Global Seismic Hazard Assessment Program \citep{bhatia1999} and of a later re-calculation in OpenQuake \citep{ackerley2016} were read from the machine-readable files that accompany the last study. Its author considers the file with the values of \citet{nath2012} partly wrong and advises to use only the printed ones. We therefore compared it with their Table~3: <<tc.maps.printed.cities>> of the cities of our test (Section~\ref{sec:realtest}) are printed there, and the file has the same values within rounding for all but Shillong (0.69 instead of 0.72 g). Gangtok is not printed. At these cities the printed 475-year level was passed in <<num(tc.maps.printed.published_tested, 0)>> city-year since 1975 where the return period implies <<num(tc.maps.printed.promised, 1)>>, too few to decide anything; the wider count in the paper uses the file for all cities. Without the Himalayan front as a fault our hazard is lower than that of \citet{nath2012} in every city. With the published Indian models it reaches <<num(hb.ratios.indiaToNT.ratio)>> times their values on average instead of <<num(hb.ratios.testedToNT.ratio)>>, so the choice of ground-motion model explains only part of the gap. With the front as a fault the ratio is <<num(hb.ratios.frontToNT.ratio)>>. Adding the great earthquakes of 1819, 1833 and 1897, which are older than the catalogue, changes our values by at most <<pct(hb.ratios.historicalToTested.max - 1)>>.
 
 \begin{table}[htbp]\centering
 \caption{Ground shaking with a 10\% chance in 50 years, compared with published values (g, rock).}\label{tab:benchmark}
 <<T('benchmark', { size: '\\scriptsize' })>>
 \end{table}
 
-\subsection{Test on real earthquakes}
+\subsection{Test on real earthquakes}\label{sec:realtest}
 At the start of 1990, 2000 and 2010 the whole model was rebuilt from the earthquakes known by then, and the levels that the modelled index should pass with a probability of 5\%, 2\% and 1\% a year were computed for <<tc.cities>> Indian cities. Every later earthquake of $M \geq 5.5$, aftershocks included, was then run through the same formula with its catalogue magnitude, location and depth. The revision error of the index is left out on both sides. A city-year counts once however often the level is passed. In <<Math.min(...tc.models.tested.why.unreachable)>> to <<Math.max(...tc.models.tested.why.unreachable)>> quiet cities the model expects an earthquake within reach less often than once in 20 years, so no level can be passed in 5\% of years; the model then expects <<num(tc.models.tested.pooled[0].simMean, 0)>> city-years at this level and not the <<num(tc.models.tested.pooled[0].promised, 0)>> that 5\% of all city-years would give. One earthquake reaches many cities, so the counts are not independent; the ranges in Table~\ref{tab:attach} come from <<big(tc.sims)>> simulated histories of the same length with the same cities.
 
 The 1\% and 2\% levels pass this test and the 5\% level fails it. Table~\ref{tab:why} shows where. The shortfall is entirely in earthquakes of $M$5.5--6.5 and is spread over all distances. One cause is the number of earthquakes near quiet cities. Counted once however many cities they reach, the mainshocks within 200 km of any city are as many as expected (<<tc.models.tested.why.mainshocks.within200km.seen>> against <<num(tc.models.tested.why.mainshocks.within200km.expected, 0)>>), but most of them belong to the active cities. Around the quietest third an earthquake of $M \geq 5.5$ came within 400 km in <<tc.models.tested.why.cities[2].reach[1].observed>> city-years where the model expects <<num(tc.models.tested.why.cities[2].reach[1].simMean, 0)>>, and around the middle third in <<tc.models.tested.why.cities[1].reach[1].observed>> where it expects <<num(tc.models.tested.why.cities[1].reach[1].simMean, 0)>>. The 5\% of the rate that is spread evenly over the region is part of this: with 1\% the quietest third moves inside the range of chance (<<tc.models.lowBackground.why.cities[2].byLevel[0].observed>> against <<num(tc.models.lowBackground.why.cities[2].byLevel[0].simMean, 0)>> [<<tc.models.lowBackground.why.cities[2].byLevel[0].lo>>, <<tc.models.lowBackground.why.cities[2].byLevel[0].hi>>]), while all cities together stay at its edge (<<tc.models.lowBackground.pooled[0].observed>> against <<num(tc.models.lowBackground.pooled[0].simMean, 0)>> [<<tc.models.lowBackground.pooled[0].lo>>, <<tc.models.lowBackground.pooled[0].hi>>]). We kept 5\%, because the comparison of maps could not tell the two apart (Table~\ref{tab:maps}) and changing the model after seeing this test would make the test worthless. In the most active cities the number of earthquakes is right but fewer of them than expected pass the level. Depth explains a small part: if the real earthquakes are given the depths that the model assumes, the count rises from <<tc.models.tested.pooled[0].observed>> to <<tc.models.tested.why.modelDepth[0]>>. The 5\% levels are weak shaking, a few thousandths of a g in most cities, so that one moderate earthquake can pass them in many cities at once. The failure thus has more than one cause, and the paper lists it as a limit of the model.
@@ -307,11 +361,11 @@ V(t) = (1-w)\left[\sum_{t_k > t} \frac{c}{4}\,100\,e^{-r(t_k-t)-\theta\Lambda(t,
 where $w$ is the principal already lost and $\Lambda(t,u)$ the expected payout between $t$ and $u$. It has a constant part $f\,(u-t)$ and, after an earthquake, a part from aftershocks (Section~\ref{sec:aftershocks}). The multiple loads the payout rate in the valuation too. A bond is therefore issued at 100, and its price falls when the chance of a payout rises.
 
 \subsection{What a wrong ground-motion model delivers}
-Table~\ref{tab:delivered} gives the levels and real attachment probabilities behind Figure~4 of the paper. These bonds pay on the shaking recorded at the city centre, on rock, and have no 0.05 g floor, so that all cities can be compared. Table~\ref{tab:bands} shows which earthquakes reach the 2\% level in each design. With the published Indian models more than half of the yearly rate comes from $M$5.5--6, because these models predict strong shaking from small earthquakes. In Imphal the share is <<pct(gc.rows.find((r) => r.id === 'IMF').bands.india[0])>> against <<pct(gc.rows.find((r) => r.id === 'IMF').bands.tested[0])>>.
+Table~\ref{tab:delivered} gives the levels and real attachment probabilities behind Figure~4 of the paper. These bonds pay on the shaking recorded at the city centre, on rock, and have no 0.05 g floor, so that all cities can be compared. Table~\ref{tab:bands} shows which earthquakes reach the 2\% level in each design. With the published Indian models <<pct(gc.bands.india[0])>> of the yearly rate comes from $M$5.5--6 instead of <<pct(gc.bands.tested[0])>>, because the model of \citet{sharma2009} predicts strong shaking from small earthquakes. In Imphal, where deep earthquakes dominate, the shares are alike.
 
 The model of \citet{sharma2009} is applied here for reverse faulting, the mechanism of the great Himalayan earthquakes. It predicts <<pct(10 ** -0.3068)>> of that shaking for other faulting. Reverse faulting is the most common type among the earthquakes with strong-motion records, but not the only one. With half of the faulting term for all earthquakes, the trigger levels are <<num(gc.mixedFaulting.levelRatioRecorded, 1)>> instead of <<num(gc.summary.india.levelRatioRecorded, 1)>> times those of the best-tested set, and the bonds attach in <<pct(gc.mixedFaulting.pReal, 1)>> of years on average (<<pct(Math.min(...gc.rows.map((r) => r.mixed.pReal)), 1)>>--<<pct(Math.max(...gc.rows.map((r) => r.mixed.pReal)), 1)>> in single cities) instead of <<pct(gc.summary.india.pReal, 1)>>.
 
-Table~\ref{tab:truths} drops the assumption that the best-tested model is right. Shallow earthquakes follow each of the other tested models in turn, in the version for reverse faulting, and deep and peninsular earthquakes follow the best-tested set as before. The predictions come from OpenQuake on a grid of <<gc.grid.mags>> magnitudes, <<gc.grid.depths>> depths and <<gc.grid.dists>> distances. The last row uses \citet{ask2014} corrected with a line in magnitude that was fitted to its residuals for $M$5--7 within 100 km by mixed-effects regression, <<num(gt.second.local.coef[0])>> + <<num(gt.second.local.coef[1])>>\,$(M-6)$. Above $M6.9$, the largest earthquake among these records, the correction keeps its value. The table was made after the second test and is not part of the protocol.
+Table~\ref{tab:truths} drops the assumption that the best-tested model is right. Shallow earthquakes follow each of the other tested models in turn, in the version for reverse faulting, and deep and peninsular earthquakes follow the best-tested set as before. The predictions come from OpenQuake on a grid of <<gc.grid.mags>> magnitudes, <<gc.grid.depths>> depths and <<gc.grid.dists>> distances. The last row uses \citet{ask2014} corrected with a line in magnitude that was fitted to its residuals for $M$5--7 within 100 km by mixed-effects regression, <<num(gt.second.local.coef[0])>> + <<num(gt.second.local.coef[1])>>\,$(M-6)$. Above $M6.9$, the largest earthquake among these records, the correction keeps its value. The table was made after the second test and is not part of the protocol. When each of the tested models for deep earthquakes takes the role of the truth instead, the bonds set with the published Indian models attach in <<pct(Math.min(...dm.deepTruths.map((q) => q.india)), 1)>>--<<pct(Math.max(...dm.deepTruths.map((q) => q.india)), 1)>> of years.
 
 \begin{table}[htbp]\centering
 \caption{Real chance of a payout, promised at 2\% a year, when the ground follows another model.}\label{tab:truths}
@@ -326,6 +380,14 @@ Table~\ref{tab:truths} drops the assumption that the best-tested model is right.
 \begin{table}[htbp]\centering
 \caption{Which earthquakes reach a trigger set for 2\% a year.}\label{tab:bands}
 <<T('bands', { size: '\\scriptsize' })>>
+\end{table}
+
+\subsection{Other designs}\label{sec:designs}
+The published Indian set is one possible local choice. Table~\ref{tab:designs} sets the same bonds with others: the logic tree of the national hazard map \citep{nath2012}, as \citet{ackerley2016} lists it, and the best-tested set with its shallow model replaced by one of the thirteen local equations, or its deep model by \citet{gupta2010}. Equations without a published spread receive that of \citet{ask2014}. The logic tree has five models for active crust, four for deep earthquakes west and east of 89\textdegree E, and four for the peninsula, with equal weights. The range in the table comes from <<dm.nShallow * dm.nDeep>> other pairs of a shallow and a deep model in the role of the truth. The model that the bond was set with is not removed from the list of truths, except that of \citet{sharma2009}, which the records refute.
+
+\begin{table}[htbp]\centering
+\caption{Bonds set for 2\% a year with other models: how often would they attach?}\label{tab:designs}
+<<T('designs', { size: '\\scriptsize', sep: '3pt', wrap: { 0: '42mm' } })>>
 \end{table}
 
 \subsection{One assumption at a time}
@@ -399,6 +461,12 @@ The settings were chosen once, by five-fold cross-validation grouped by year, on
 \subsection{All cases}
 Table~\ref{tab:hedgeall} gives hedge effectiveness for every case, Table~\ref{tab:mlcity} by city, and Table~\ref{tab:mistakes} the missed and false payouts. In the first case with a wrong model the sponsor knows its own loss levels and only the trigger inherits the error; in the second the layer does too. The size of the bond is fixed at one unit of payout for one unit of layer loss. Table~\ref{tab:hindsight} shows what remains if the best size could be chosen afterwards. With a wrong model the triggers without recordings stay far behind even then.
 
+Hedge effectiveness treats good and bad years alike. A sponsor may care more about the worst years. The tail measure in the paper is
+\begin{equation}
+1 - \frac{\overline{(L-P)}_{1\%}}{\overline{L}_{1\%}}, \label{eq:tail}
+\end{equation}
+where $L$ is the layer loss and $P$ the payout of a year, and the bar means the average over the worst 1\% of years of the quantity below it.
+
 \begin{table}[htbp]\centering
 \caption{Hedge effectiveness of six trigger designs in all cases, average of nine cities.}\label{tab:hedgeall}
 <<T('hedge', { size: '\\scriptsize', wrap: { 0: '46mm' } })>>
@@ -417,6 +485,29 @@ Table~\ref{tab:hedgeall} gives hedge effectiveness for every case, Table~\ref{ta
 \begin{table}[htbp]\centering
 \caption{Hedge effectiveness with the best hedge ratio known in hindsight.}\label{tab:hindsight}
 <<T('hindsightHe')>>
+\end{table}
+
+\subsection{Changing what the study takes for granted}\label{sec:stress}
+Table~\ref{tab:stress} changes assumptions of the trigger study that favour all triggers, or those with recordings. The calculation is a shorter copy of the main one, with six triggers and without the tree ensembles and the network; its first row agrees with the main study to about <<words(Math.ceil(Math.max(...['box', 'point', 'model', 'station', 'ml', 'shakemap'].map((k) => Math.abs(st.cases.base.avg[k].he - bs.cases.base.avg[k].he) * 100))))>> percentage point.
+\begin{description}[style=nextline,leftmargin=6mm]
+\item[Uncertain damage] The loss of the whole portfolio is multiplied by a random factor for each earthquake, with a standard deviation of 30\% or 60\%. We found no published value for this scatter that we could check, so both are assumptions.
+\item[Unknown ground at the stations] The readings of each station carry a constant error with a standard deviation of 35\%, which stands for ground that differs from the one assumed.
+\item[Larger area] Homes and stations are spread over 50 km around the city instead of 10 km, with four and with sixteen stations.
+\item[The Himalayan front] For the six cities near the front the simulated earthquakes include those of the fault of Section~\ref{sec:front}: first in the design history and in the scored one, then only in the scored one.
+\end{description}
+No case changes the order of the triggers. When the designer does not know the fault, the layer is hit in <<pct(st.cases.blind.lossP, 1)>> of years instead of 2\%.
+
+\begin{table}[htbp]\centering
+\caption{The trigger study under other assumptions: variance removed / worst years lowered.}\label{tab:stress}
+<<T('stress', { size: '\\scriptsize', sep: '3pt', wrap: { 0: '46mm' } })>>
+\end{table}
+
+\subsection{Stations in the nine cities}\label{sec:stations}
+A trigger on recordings needs stations. Table~\ref{tab:stations} counts those from which at least one record has been published, in the flat-file of \citet{sharma2025} or by the USGS. By this count only Delhi has enough stations for such a bond. The true numbers may be higher, because stations that never recorded a strong earthquake, or whose records are not public, are missing.
+
+\begin{table}[htbp]\centering
+\caption{Strong-motion stations with published records near the centre of each city.}\label{tab:stations}
+<<T('stationCount', { size: '\\scriptsize' })>>
 \end{table}
 
 \section{Aftershocks}\label{sec:aftershocks}
@@ -486,9 +577,9 @@ Table~\ref{tab:retro} gives the result by city and Table~\ref{tab:retrocells} th
 \end{table}
 
 \section{Reproducing the results}\label{sec:repro}
-The repository \url{https://github.com/Kaustubh3124/quakebond-live} holds the code, the input data and the results. The programs need Node.js; the test of the candidate models and the learned triggers also need Python with OpenQuake and scikit-learn. \texttt{npm run studies} repeats every study from the stored input data, \texttt{npm run docs} rebuilds this text, and \texttt{npm test} checks the code and that the documents match the data. The main programs, in the folder \texttt{scripts}, are:
+The repository \url{https://github.com/Kaustubh3124/quakebond-live} holds the code, the input data and the results. The programs need Node.js; the test of the candidate models, the check of the hazard code and the learned triggers also need Python with OpenQuake and scikit-learn. \texttt{npm run studies} repeats every study from the stored input data, \texttt{npm run docs} rebuilds this text, and \texttt{npm test} checks the code and that the documents match the data. The main programs, in the folder \texttt{scripts}, are:
 
-\begin{center}\footnotesize
+\begin{center}\scriptsize
 \begin{tabular}{@{}lll@{}}
 \toprule
 Program & Result file in \texttt{data} & Section \\
@@ -500,17 +591,25 @@ Program & Result file in \texttt{data} & Section \\
 \texttt{gmpe\_candidates.py} & \texttt{gmpe\_candidates.json}, \texttt{gmpe\_candidates\_felt.json} & \ref{sec:tests} \\
 \texttt{gmpe\_test.mjs} & \texttt{gmpe\_test.json}, \texttt{central\_records.csv} & \ref{sec:tests} \\
 \texttt{gmpe\_grid.py} & \texttt{gmpe\_grid.json} & \ref{sec:bonds} \\
+\texttt{spectral\_test.py} & \texttt{spectral\_test.json} & \ref{sec:spectral} \\
 \texttt{catalogue\_checks.mjs} & \texttt{catalogue\_checks.json} & \ref{sec:data}, \ref{sec:hazard} \\
 \texttt{hazard\_benchmark.mjs} & \texttt{hazard\_benchmark.json} & \ref{sec:hazard} \\
+\texttt{openquake\_check.py} (and \texttt{.mjs}) & \texttt{openquake\_check.json} & \ref{sec:engine} \\
+\texttt{fetch\_front.mjs} & \texttt{himalayan\_front.json} & \ref{sec:front} \\
+\texttt{front\_test.mjs} (uses \texttt{front.mjs}) & \texttt{front\_test.json} & \ref{sec:front} \\
 \texttt{trigger\_calibration.mjs} & \texttt{trigger\_calibration.json} & \ref{sec:hazard} \\
 \texttt{compare\_gmpe.mjs} & \texttt{gmpe\_compare.json} & \ref{sec:bonds} \\
+\texttt{design\_models.mjs} & \texttt{design\_models.json} & \ref{sec:designs} \\
 \texttt{sensitivity.mjs} & \texttt{sensitivity.json} & \ref{sec:bonds} \\
 \texttt{logic\_tree.mjs} & \texttt{logic\_tree.json} & \ref{sec:bonds} \\
 \texttt{basis\_study.mjs}, \texttt{ml\_triggers.py} & \texttt{basis\_study.json} & \ref{sec:triggers} \\
+\texttt{stress\_test.mjs} & \texttt{stress\_test.json} & \ref{sec:stress} \\
+\texttt{stations.py} & \texttt{stations.json} & \ref{sec:stations} \\
 \texttt{fit\_etas.mjs}, \texttt{etas\_recovery.mjs} & \texttt{etas\_fit.json}, \texttt{etas\_recovery.json} & \ref{sec:aftershocks} \\
 \texttt{backtest.mjs} & \texttt{backtest.json} & \ref{sec:aftershocks} \\
 \texttt{retrofit\_study.mjs} & \texttt{retrofit\_study.json} & \ref{sec:retro} \\
 \texttt{worked\_example.mjs} & \texttt{worked\_example.json} & online guide \\
+\texttt{third\_test.py} & (opens on 31 December 2026) & third test, rules public \\
 \bottomrule
 \end{tabular}
 \end{center}

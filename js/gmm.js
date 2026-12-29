@@ -138,12 +138,22 @@ export function somerville(M, rjb, { im = 0 } = {}) {
 }
 export const somervilleSigma = (im = 0) => N[im][8];
 
-// ---------- Sharma, Douglas, Bungum & Kotadia (2009, J. Earthq. Eng. 13:1191): Himalaya and Zagros, PGA ----------
-export const SHARMA09 = { b1: 1.017, b2: .1046, b3: -1.007, b4: 15, b6: -.3068, sigma: .3227 };
+// ---------- Sharma, Douglas, Bungum & Kotadia (2009, J. Earthq. Eng. 13:1191): Himalaya and Zagros, active crust ----------
+// Published for spectral accelerations from 0.04 to 2.5 s, without a row for PGA. PGA is taken as the value at 0.04 s, as in
+// OpenQuake and as the authors do in their figures 11-13. b5 belongs to rock; without it the model describes soil.
+export const SHARMA09 = { b1: 1.017, b2: .1046, b3: -1.007, b4: 15, b5: -.0735, b6: -.3068, sigma: .3227 };
 // mech 'rs' = published reverse-faulting form; 'ss'/'ns' add b6 (other mechanisms); 'u' takes half of it.
-export function sharma(M, rjb, mech = 'rs') {
+export function sharma(M, rjb, mech = 'rs', rock = true) {
   const c = SHARMA09, k = mech === 'rs' ? 0 : mech === 'u' ? .5 : 1;
-  return (c.b1 + c.b2 * M + c.b3 * Math.log10(Math.hypot(rjb, c.b4)) + k * c.b6) * Math.LN10 - Math.log(9.80665);
+  return (c.b1 + c.b2 * M + c.b3 * Math.log10(Math.hypot(rjb, c.b4)) + (rock ? c.b5 : 0) + k * c.b6) * Math.LN10 - Math.log(9.80665);
+}
+
+// ---------- Gupta (2010, Soil Dyn. Earthq. Eng. 30:368): in-slab, Indo-Burma, PGA on rock (NEHRP class B) ----------
+// The form and all terms but the constant are those of Atkinson & Boore (2003).
+export const GUPTA10 = { c1: .4598, c2: .6909, c3: .0113, c4: -.00202, sigma: .347 };
+export function gupta(M, rrup, depth) {
+  const c = GUPTA10, m = Math.min(M, 8), R = Math.hypot(rrup, .00724 * 10 ** (.507 * m));
+  return (c.c1 + c.c2 * m + c.c3 * Math.min(depth, 100) + c.c4 * R - 10 ** (.301 - .01 * m) * Math.log10(R)) * Math.LN10 - Math.log(980.665);
 }
 
 // ---------- PGA to felt intensity: Worden, Gerstenberger, Rhoades & Wald (2012, BSSA 102:204) ----------

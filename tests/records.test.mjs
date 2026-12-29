@@ -10,8 +10,8 @@ test('the central comparison follows from data/central_records.csv', () => {
   const [head, ...lines] = read('data/central_records.csv').trim().split('\n').map((l) => l.match(/("[^"]*"|[^,]*)(,|$)/g).slice(0, 17).map((c) => c.replace(/,$/, '').replace(/^"|"$/g, '')));
   const rows = lines.map((l) => Object.fromEntries(head.map((h, i) => [h, l[i]]))), gt = json('data/gmpe_test.json'), avg = (a, f) => a.reduce((s, x) => s + f(x), 0) / a.length;
   assert.equal(rows.length, gt.sets.range.n); assert.equal(new Set(rows.map((r) => r.event)).size, gt.sets.range.events);
-  // log10 y (m/s2) = 1.017 + 0.1046 M - 1.007 log10 sqrt(R^2 + 15^2) for reverse faulting on rock
-  for (const r of rows) near(+r.sharma2009, 10 ** (1.017 + 0.1046 * r.magnitude - 1.007 * Math.log10(Math.hypot(r.rjb_km, 15))) / 9.80665, 2e-4, r.station);
+  // log10 y (m/s2) = 1.017 + 0.1046 M - 1.007 log10 sqrt(R^2 + 15^2) - 0.0735 for reverse faulting on rock
+  for (const r of rows) near(+r.sharma2009, 10 ** (1.017 + 0.1046 * r.magnitude - 1.007 * Math.log10(Math.hypot(r.rjb_km, 15)) - 0.0735) / 9.80665, 2e-4, r.station);
   for (const [col, key] of [['sharma2009', 'india'], ['sharma2009_faulting', 'indiaMech'], ['second_set', 'alt'], ['best_tested', 'tested']]) near(avg(rows, (r) => Math.log(r.pga_rock / r[col])), gt.sets.range.models[key].mean, 1e-3, col);
   for (const [set, key] of [['first', 'first'], ['new', 'fresh']]) { // each set on its own
     const q = rows.filter((r) => r.set === set), g = gt.second.groups[key]; assert.equal(q.length, g.n); assert.equal(new Set(q.map((r) => r.event)).size, g.events);

@@ -28,7 +28,7 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 | 11 | Two layers, split at 50 km | Deep earthquakes shake differently; near Imphal they are half of the total | One layer at 15 km was an error of version 1 | ☐ |
 | 12 | Shallow depth from a map of measured depths; listed depths of 10, 15, 20 … and 33 km left out | Those values are often defaults, not measurements | 86–122 bp for 10 or 25 km everywhere: the largest uncertainty of the price (S4) | ☐ |
 | 13 | Prices average three depths, ± 12 km around the map (± 20 km for deep earthquakes) | The simulation draws depths in the same range, so price and simulation agree | — | ☐ |
-| 14 | Rupture size from Wells and Coppersmith (1994), dip 45°, four strikes averaged | Fault directions are not modelled | Shaking above a dipping fault can be stronger; this is ignored | ☐ |
+| 14 | Rupture size from Wells and Coppersmith (1994), dip 45°, four strikes averaged | Fault directions are not modelled | With the usual rupture shapes of the OpenQuake engine and stronger shaking above a dipping fault the 2% levels fall by up to 6% and the 0.5% levels by up to 10% (S3) | ☐ |
 
 ## Ground motion
 
@@ -40,21 +40,36 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 | 18 | Peninsula: Atkinson and Adams (2013), made for eastern Canada | Second of 15 models on felt reports, and right on average for Bhuj 2001. The first fails for Bhuj | Rests on one instrumented earthquake (S2) | ☐ |
 | 19 | No local correction of the models | No correction predicts new earthquakes better than the unchanged model by more than chance | Version 1 used one, and it was wrong close to the source | ☐ |
 | 20 | Station records of the Indian accelerographs are used only where the expected shaking is at least 0.005 g | These instruments start only when shaken, so weak shaking is missing from the data | 119 records are left out, 111 of them from the new set (S1). Without this rule the main result is the same (S2) | ☐ |
-| 21 | Three complete sets of models in every study: best-tested, second, published Indian | Shows how much depends on this choice | 113, 83 and 141 bp | ☐ |
-| 22 | The formula of Sharma et al. (2009) is applied for reverse faulting everywhere | It is the mechanism of the great Himalayan earthquakes and the most common one among the recorded earthquakes whose faulting is known | With half of its faulting term a bond set for 2% a year would pay in 1.4% of years instead of 1.0% (S4) | ☐ |
+| 21 | Three complete sets of models in every study: best-tested, second, published Indian | Shows how much depends on this choice | 113, 83 and 137 bp | ☐ |
+| 22 | The formula of Sharma et al. (2009) is applied for reverse faulting everywhere | It is the mechanism of the great Himalayan earthquakes and the most common one among the recorded earthquakes whose faulting is known | With half of its faulting term a bond set for 2% a year would pay in 1.3% of years instead of 1.0% (S4) | ☐ |
 
 ## Second set of records
 
 | # | Choice | Why | With another choice | Author checked? |
 |---|---|---|---|---|
-| 39 | New records from the flat-file of Sharma, Mannu and Bora (2025), networks PESMOS and NCS | Published and citable; these records played no part in the first test | The first set alone gives 38% and 77% for the two shallow models, the new set 12% and 43%, both together 21% and 57% (S2) | ☐ |
+| 39 | New records from the flat-file of Sharma, Mannu and Bora (2025), networks PESMOS and NCS | Published and citable; these records played no part in the first test | The first set alone gives 46% and 77% for the two shallow models, the new set 14% and 43%, both together 25% and 57% (S2) | ☐ |
 | 40 | The rules were written and published before the comparison ([protocol](protocol-indian-records.md)) | Nobody can fit the rules to the answer | — | ☐ |
 | 41 | The oldest part of the flat-file (COSMOS, 1986–1999) left out | The first set holds these records already, and their computed peaks and coordinates appear to be wrong (S1) | — | ☐ |
-| 42 | Kathmandu valley kept apart | Eight stations in one deep basin are close to one observation | With it, 14% and 42% instead of 21% and 57% (S2) | ☐ |
-| 43 | The peak that the network reports, not the one computed by the authors | At 41 shared records it is closer to the USGS value, and it is the cautious choice for the claim under test | 19% and 51% with the computed peaks (S2) | ☐ |
-| 44 | Distances from a rupture of average size and unknown direction | Only one of the new earthquakes has a published fault plane | 25% and 63% with the distances, depths and magnitudes of the flat-file (S2) | ☐ |
-| 45 | Soil at each station from the USGS map where the station list has only a default value | All records are then treated alike | No change with the map for every station; 26% and 70% without any correction for soil; new records from rock stations alone 15% and 51% (S2) | ☐ |
-| 46 | The central comparison is the mean over records, with ranges from resampling whole earthquakes | It is simple, and it is the cautious choice for the claim under test | Mixed-effects mean 17% and 52%, mean of the earthquakes 17% and 50% (S2) | ☐ |
+| 42 | Kathmandu valley kept apart | Eight stations in one deep basin are close to one observation | With it, 16% and 42% instead of 25% and 57% (S2) | ☐ |
+| 43 | The peak that the network reports, not the one computed by the authors | At 41 shared records it is closer to the USGS value, and it is the cautious choice for the claim under test | 22% and 51% with the computed peaks (S2) | ☐ |
+| 44 | Distances from a rupture of average size and unknown direction | Only one of the new earthquakes has a published fault plane | 30% and 63% with the distances, depths and magnitudes of the flat-file (S2) | ☐ |
+| 45 | Soil at each station from the USGS map where the station list has only a default value | All records are then treated alike | No change with the map for every station; 31% and 70% without any correction for soil; new records from rock stations alone 18% and 51% (S2) | ☐ |
+| 46 | The central comparison is the mean over records, with ranges from resampling whole earthquakes | It is simple, and it is the cautious choice for the claim under test | Mixed-effects mean 20% and 52%, mean of the earthquakes 20% and 50% (S2) | ☐ |
+
+## Added in the review of 28 and 29 December 2026
+
+| # | Choice | Why | With another choice | Author checked? |
+|---|---|---|---|---|
+| 47 | Rock constant for the model of Sharma et al. (2009) | **This corrects a mistake.** The engine counts ground of exactly 760 m/s as soil for this model, and we had copied that. The rock value is 15.6% lower | With the soil constant 21% instead of 25% (both sets) and 12% instead of 14% (new set): the claim was slightly too strong. The answers of the protocol do not change (S2) | ☐ |
+| 48 | Peak ground acceleration in the same model = its value at 0.04 s | The authors publish no other value for it, and the engine does the same. Earlier versions did not say so | At 0.04 s itself the new records average 20% of the prediction, at 0.3 s 5% (S2) | ☐ |
+| 49 | Gupta (2010) for deep earthquakes in the published Indian set | It was made for them. Until 28 December the set used Sharma et al. (2009) there, which was unfair to it | Imphal: the level of the priced bond is 0.22 g instead of 0.08 g; average of the nine bonds 137 instead of 141 bp | ☐ |
+| 50 | Twelve more Indian equations tested, taken from the compendium of Douglas (2024) | A reader could ask why only one Himalayan model was judged. Rule: recorded data, up to at least M 6, all numbers printed | They were not read in the original papers; one is misprinted and used in our own reading. All predict worse than the best global model (S2) | ☐ |
+| 51 | The logic tree of the national hazard map as another way to set a bond | A designer would rather use several models than one | Its bonds pay in 1.7% of years instead of 2%, those with one local equation in 0.2–3.3% (S4) | ☐ |
+| 52 | Our hazard program checked against the OpenQuake engine with the same sources | Nobody had checked it against a standard program | −5% to +0.4% for equal rupture shapes (S3) | ☐ |
+| 53 | The Himalayan front is a separate case and not part of the main results | It was found last. Changing the main model after seeing the results would mix both | With it, 2% levels near the front are 43% higher, the fair average spread is 144 bp instead of 113, and a bond set without it pays in 2.65% of years instead of 2% (S3) | ☐ |
+| 54 | Front: one plane, 10° dip, 100 km wide, M 7.5–9.0, two thirds of the strain measured by GPS | Stevens and Avouac (2015, 2016); the dip is our choice | Up to M 8.6 or with all of the strain: 3.1% and 3.0% instead of 2.65% (S3) | ☐ |
+| 55 | Damage uncertain by 30% or 60%, station ground by 35%, area of 50 km | Assumed, because no published value could be checked. They test results that looked too good | Every trigger loses 1–5 points at 30% and the order stays (S5) | ☐ |
+| 56 | The rules of a [third test](protocol-third-test.md) were published on 29 December, before its data open on 31 December | Iranian records are independent of everything used so far | — | ☐ |
 
 ## Bond and price
 
@@ -80,7 +95,7 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 | 30 | Building mix and damage curves of the Global Earthquake Model | Published and open; version 1 had curves without a source | Twelve classes cover 64% of the value of Indian homes | ☐ |
 | 31 | 150 homes within 10 km, 30% on rock, 45% on stiff and 25% on soft soil | Assumed; no survey was available | Real portfolios differ from city to city | ☐ |
 | 32 | Triggers are designed on one simulated history of 20,000 years and scored on another | Nobody should mark their own exam | — | ☐ |
-| 33 | Two experiments with a wrong model: in the trigger only, and in the trigger and the loss layer | They answer different questions, and version 1 mixed them up | A computed index removes 20% in the first, and adds risk in the second (S5) | ☐ |
+| 33 | Two experiments with a wrong model: in the trigger only, and in the trigger and the loss layer | They answer different questions, and version 1 mixed them up | A computed index removes 32% in the first, and adds risk in the second (S5) | ☐ |
 | 34 | Settings of the machine-learning triggers chosen once, on data the study does not use | Avoids tuning towards the answer | — | ☐ |
 | 35 | The limit of triggers without recordings is estimated by a flexible learned payout | Shows what no circle or computed index can beat | — | ☐ |
 
@@ -98,6 +113,8 @@ Prices are given as the average long-run spread of the nine bonds, which is 113 
 |---|---|
 | Levels meant to be passed in 5% of years were passed 67 times instead of 113 | The model puts too many earthquakes of M 5.5–6.5 near quiet cities: within 400 km of the quietest third there was one in 25 city-years, and it expects 46. Spreading 1% of the rate evenly instead of 5% closes part of the gap (65 against 104). Do not use the model for such frequent payouts |
 | Earthquakes of M ≥ 7.5 have been more frequent since 1900 than the line says (31 against 19) | The rarest events may be underestimated |
+| Above the locked Himalayan fault the map expects 0.7 earthquakes of M ≥ 7.5 since 1900, and three happened (chance of this: 3%) | The map is too low for great Himalayan earthquakes. The fault of decision 53 mends this. Whether it becomes the standard model is a decision for the author and the supervisor |
+| With the faulting term of its authors, the model of Sharma et al. fits the seven earthquakes from M 5.8 up (91%, range 59–156%) | The case against this model rests on earthquakes below M 5.8. For larger ones there is no proof of an error |
 | Instruments recorded about half of what the best-tested shallow model predicts for M 5.0–5.7. Felt reports do not show this | Unclear; converted magnitudes may explain a part (75% with measured ones only, all sizes together). If the records are right, a bond set for 2% a year pays in about 1.5% (S4) |
 | The order of the 13 shallow models does not repeat on the new records (rank correlation −0.05) | The records show which model to avoid, not which of the good ones is best |
 | Felt reports beyond 100 km are stronger than the best-tested models and most others predict | Unclear; people who feel nothing often do not report |

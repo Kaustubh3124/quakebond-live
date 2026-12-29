@@ -19,4 +19,5 @@ ok('bchydro_slab', 1e-3, (r, im) => [G.slab(r.mag, r.rhypo, r.hypo_depth, { vs30
 for (const q of ['wc', 'south', 'koyna']) ok(`ri07_${q}`, 1e-2, (r, im) => [G.peninsula(r.mag, r.rhypo, q, im), im ? null : G.peninsulaSigma(q)]);
 ok('aa13', 1.5e-2, (r, im) => [G.atkinsonAdams(r.mag, r.repi, { im }), G.atkinsonAdamsSigma(im)]);
 ok('somerville09', 2e-3, (r, im) => [G.somerville(r.mag, r.rjb, { im }), G.somervilleSigma(im)]);
-ok('sharma09', 1e-3, (r) => [G.sharma(r.mag, r.rjb, G.mechOf(r.rake)), G.SHARMA09.sigma * Math.LN10]);
+ok('sharma09', 1e-3, (r) => [G.sharma(r.mag, r.rjb, G.mechOf(r.rake), r.vs30 > 760), G.SHARMA09.sigma * Math.LN10]);
+ok('gupta10', 1e-3, (r) => [G.gupta(r.mag, r.rrup, r.hypo_depth), G.GUPTA10.sigma * Math.LN10]);

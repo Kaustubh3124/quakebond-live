@@ -48,8 +48,8 @@ export function toMw(m, type) {
 //              events; Atkinson & Adams (2013) for the peninsula.
 //  'alt'     - a second good set, to show how much the choice matters: Boore et al. (2014) with its China/Turkey
 //              attenuation; BC Hydro (2016); Somerville et al. (2009) for non-cratonic Australia.
-//  'india'   - published Indian models as they are often applied: Sharma et al. (2009) for the whole Himalayan and
-//              Indo-Burman collision zone, Raghukanth & Iyengar (2007) for the peninsula.
+//  'india'   - published models for Indian regions: Sharma et al. (2009) for shallow earthquakes of the active belt, Gupta (2010)
+//              for in-slab events, Raghukanth & Iyengar (2007) for the peninsula.
 //  'generic' - textbook-form placeholder, kept only as a reference point.
 export const GMPE = { c0: -3.5, c1: 0.9, c2: 1.2, h: 10, sigma: 0.65 };
 export const lnPGA = (M, rHypo) => GMPE.c0 + GMPE.c1 * M - GMPE.c2 * Math.log(rHypo + GMPE.h);
@@ -58,7 +58,7 @@ export const hypo = (epiKm, depthKm) => Math.hypot(epiKm, depthKm);
 export const GMPES = {
   tested: { name: 'Best-tested set: Abrahamson et al. (2014), Parker et al. (2022), Atkinson & Adams (2013)', short: 'best-tested set' },
   alt: { name: 'Second set: Boore et al. (2014), BC Hydro (2016), Somerville et al. (2009)', short: 'second set' },
-  india: { name: 'Sharma et al. (2009) + Raghukanth & Iyengar (2007)', short: 'published Indian models' },
+  india: { name: 'Sharma et al. (2009), Gupta (2010), Raghukanth & Iyengar (2007)', short: 'published Indian models' },
   generic: { name: 'Generic placeholder', short: 'Generic' },
 };
 let ACTIVE = 'tested';
@@ -94,7 +94,7 @@ export function gm(M, repi, depth, lat, lon, model = ACTIVE, im = 0) {
   if (model === 'generic') return lnPGA(M, hypo(repi, depth));
   if (reg !== 'active') return model === 'india' ? G.peninsula(M, hypo(repi, depth), reg, im) : model === 'alt' ? G.somerville(M, rjbApprox(repi, M), { im }) : G.atkinsonAdams(M, repi, { im });
   const deep = depth > SHALLOW_KM;
-  if (model === 'india') return G.sharma(M, deep ? hypo(repi, depth) : rjbApprox(repi, M));
+  if (model === 'india') return deep ? G.gupta(M, hypo(rjbApprox(repi, M), topOfRupture(M, depth)), depth) : G.sharma(M, rjbApprox(repi, M));
   if (model === 'alt') return deep ? G.slab(M, hypo(repi, depth), depth, { im }) : G.bssaRock(M, rjbApprox(repi, M), { im });
   const top = topOfRupture(M, depth), rrup = hypo(rjbApprox(repi, M), top);
   return deep ? G.parkerSlab(M, rrup, depth, { im }) : G.askRock(M, rrup, top, { im });
@@ -108,7 +108,7 @@ export function gmSigma(M, repi, depth, lat, lon, model = ACTIVE, im = 0) {
   if (model === 'generic') return splitSigma(GMPE.sigma);
   const reg = tectonicRegion(lat, lon), deep = depth > SHALLOW_KM;
   if (reg !== 'active') return splitSigma(model === 'india' ? G.peninsulaSigma(reg) : model === 'alt' ? G.somervilleSigma(im) : G.atkinsonAdamsSigma(im));
-  if (model === 'india') return splitSigma(G.SHARMA09.sigma * Math.LN10);
+  if (model === 'india') return splitSigma((deep ? G.GUPTA10 : G.SHARMA09).sigma * Math.LN10);
   if (model === 'alt') return deep ? G.SLAB_SIGMA : G.bssaSigma(M, rjbApprox(repi, M), im);
   return deep ? G.parkerSigma(hypo(repi, depth), im) : G.askSigma(M, im);
 }
@@ -326,10 +326,10 @@ export const spreadDepth = (z, deep, u) => (deep ? Math.max(SHALLOW_KM + 1, z + 
 const DEPTH_POINTS = [-Math.SQRT1_2, 0, Math.SQRT1_2]; // equal weights
 // What every magnitude would do at a site: annual rates of the source cells within rmax km by the median motion they cause,
 // kept apart by source class and magnitude, so that any b-value or maximum magnitude can be applied afterwards.
-// full = true also keeps each event's ground-motion scatter, for recorded rather than modelled shaking. `crustal`, a function
-// (m, distance, depth) => [ln median, scatter], replaces the model for shallow active crust.
+// full = true also keeps each event's ground-motion scatter, for recorded rather than modelled shaking. `swap` replaces the
+// model of a source class (active, stable or deep) by a function (m, distance, depth) => [ln median, scatter]; `only` keeps one class.
 const MU0 = -14, DMU = 0.02, NMU = 900, DM = 0.1;
-export function siteHistogram(grid, lat, lon, { rmax = 300, im = 0, model = ACTIVE, full = false, vs30 = 760, extra = 0, crustal = null } = {}) {
+export function siteHistogram(grid, lat, lon, { rmax = 300, im = 0, model = ACTIVE, full = false, vs30 = 760, extra = 0, swap = {}, only = null } = {}) {
   const out = {}, top = Math.max(extra, MMAX_SHIFT);
   for (let y = 0; y < grid.ny; y++) {
     const clat = grid.lat0 + (y + 0.5) * grid.cell;
@@ -338,12 +338,12 @@ export function siteHistogram(grid, lat, lon, { rmax = 300, im = 0, model = ACTI
       const clon = grid.lon0 + (x + 0.5) * grid.cell, d = distKm(lat, lon, clat, clon), k = y * grid.nx + x;
       if (d > rmax) continue;
       for (const [rate, z0, deep] of [[grid.up[k], grid.uz[k], false], [grid.dn[k], grid.dz[k], true]]) {
-        if (!(rate > 0)) continue;
-        const cls = sourceClass(clat, clon, deep), nm = Math.round((MMAX[cls] + top - MMIN) / DM), H1 = (out[cls] ||= []), r = rate / DEPTH_POINTS.length;
+        const cls = sourceClass(clat, clon, deep); if (!(rate > 0) || (only && cls !== only)) continue;
+        const nm = Math.round((MMAX[cls] + top - MMIN) / DM), H1 = (out[cls] ||= []), r = rate / DEPTH_POINTS.length;
         for (const u of DEPTH_POINTS) {
           const z = spreadDepth(z0, deep, u);
           for (let q = 0; q < nm; q++) {
-            const m = MMIN + (q + 0.5) * DM; const own = crustal && cls === 'active' ? crustal(m, d, z) : null; let mu = own ? own[0] : gm(m, d, z, clat, clon, model, im);
+            const m = MMIN + (q + 0.5) * DM; const own = swap[cls]?.(m, d, z); let mu = own ? own[0] : gm(m, d, z, clat, clon, model, im);
             if (vs30 !== 760) mu += siteAmp(vs30, Math.exp(im ? gm(m, d, z, clat, clon, model) : mu), im);
             const key = full ? Math.round((own ? own[1] : gmSigma(m, d, z, clat, clon, model, im).sigma) * 200) : 0, G = (H1[q] ||= new Map()); let g = G.get(key); if (!g) G.set(key, g = new Float64Array(NMU));
             const v = Math.min(NMU - 2, Math.max(0, (mu - MU0) / DMU)), i = Math.floor(v); g[i] += r * (1 - v + i); g[i + 1] += r * (v - i); // shared between two steps, so the mean is exact

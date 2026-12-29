@@ -20,8 +20,9 @@
 <ul>
 <li>A parametric earthquake bond pays money when the shaking at a city passes an agreed level. Nobody has to inspect the damage, so it can pay within weeks.</li>
 <li>That level is set with a formula that predicts shaking. We tested 37 published models against 496 instrument records and 3,354 felt reports from India and its neighbours. Some fit far better than others.</li>
-<li>The choice matters. A bond on recorded shaking that is set with the published Indian models to pay in 2% of years would really pay in 0.8–1.0%, whichever of the other models is right (1.1–1.4% if the design allows for mixed faulting).</li>
+<li>The choice matters. A bond on recorded shaking that is set with the published Indian models to pay in 2% of years would really pay in 0.7–1.0%, whichever of the other models is right (1.0–1.4% if the design allows for mixed faulting).</li>
 <li>Instruments in the city matter more than clever statistics. A payout worked out from magnitude and location alone cannot remove more than about 67% of the ups and downs of a city’s losses. Four stations raise this to about 79%–88%.</li>
+<li>A hazard map drawn from past earthquakes misses most of the strain that builds up under the Himalaya. With the front as a fault, trigger levels near it would be about 43% higher.</li>
 <li>Strengthening ordinary concrete homes saves too little damage to pay for itself in most cities.</li>
 </ul></div>
 
@@ -58,10 +59,10 @@
 <p class="where">Code: <code>js/hazard.js</code> (epicentreMap, shallowDepths, hazardGrid), <code>scripts/catalogue_checks.mjs</code></p>
 
 <h2 id="shaking">5. How hard the ground shakes</h2>
-<p>A <em>ground-motion model</em> is a formula, fitted to records, that turns magnitude, distance and depth into shaking. The simplest one we use is by Sharma and others (2009), made for the Himalaya and the Zagros mountains:</p>
-<p class="eq">log₁₀ y = 1.017 + 0.1046 M − 1.007 log₁₀ √(R² + 15²), with y in m/s² and R in km</p>
+<p>A <em>ground-motion model</em> is a formula, fitted to records, that turns magnitude, distance and depth into shaking. The simplest one we use is by Sharma and others (2009), made for shallow earthquakes in the Himalaya and the Zagros mountains. On rock:</p>
+<p class="eq">log₁₀ y = 1.017 − 0.0735 + 0.1046 M − 1.007 log₁₀ √(R² + 15²), with y in m/s² and R in km</p>
 <div class="hand"><p>The Manipur earthquake of 3 January 2016 had M6.7 and a depth of 55 km, 29.3 km from the centre of Imphal. The straight-line distance is √(29.3² + 55²) = 62.3 km.</p>
-<p>log₁₀ y = 1.017 + 0.1046 × 6.7 − 1.007 × log₁₀ √(62.3² + 15²) = −0.102, so y = 0.791 m/s² = 0.081 g.</p></div>
+<p>log₁₀ y = 0.9435 + 0.1046 × 6.7 − 1.007 × log₁₀ √(62.3² + 15²) = −0.175, so y = 0.668 m/s² = 0.068 g.</p></div>
 <p>The model that fits deep earthquakes here best is by Parker and others (2022). It has more parts, but each is simple. For the same earthquake (distance to the rupture 53.2 km):</p>
 <div class="tbl"><table><thead><tr><th>Part of the formula</th><th class="n">Adds to ln(PGA)</th></tr></thead><tbody>
 <tr><td>Constants</td><td class="n">+10.207</td></tr>
@@ -72,7 +73,7 @@
 <tr><td>Depth, compared with 67 km</td><td class="n">−0.377</td></tr>
 <tr><td><b>Sum</b>, and e to that power</td><td class="n"><b>−1.545 → 0.213 g</b></td></tr>
 </tbody></table></div>
-<p>So two published models give 0.08 g and 0.21 g for the same earthquake. A bond needs one of them, which is why the next step exists.</p>
+<p>So two published models give 0.07 g and 0.21 g for the same earthquake. A third, by Gupta (2010), made for deep earthquakes under Burma, gives 0.40 g. A bond needs one of them, which is why the next step exists.</p>
 <p>Every model also states its <em>scatter</em>. Real shaking is often half or twice the predicted value, because every earthquake and every street is a little different. For this earthquake one standard deviation of the second model covers about a factor of 2.2 up or down. No formula based on magnitude and distance can remove that. Only instruments can.</p>
 <p class="where">Code: <code>js/gmm.js</code>, one function for each model, compared automatically with the OpenQuake engine</p>
 
@@ -86,11 +87,12 @@
 <figure data-fig="second" id="fig-second"><figcaption class="cap">Recorded shaking as a share of the predicted shaking, M5–7 within 100 km. A good model lies on the line at 100%. Bars are 95% ranges. After each name: records / earthquakes.</figcaption></figure>
 <p>What came out:</p>
 <ul>
-<li>Sharma and others (2009) come last, on instruments and on felt reports. For M5–7 within 100 km, records average 38% of what the model predicts in the first test and 12% in the second. The error is largest for small earthquakes: 14% up to M5.7, against 57% from M5.8 up.</li>
+<li>Sharma and others (2009) come last, on instruments and on felt reports. For M5–7 within 100 km, records average 46% of what the model predicts in the first test and 14% in the second. The error is largest for small earthquakes: 16% up to M5.7, against 68% from M5.8 up.</li>
 <li>Worldwide models do better. Abrahamson and others (2014) has the best score over all records, and we use it. It is not perfect: it too predicts about twice the recorded shaking for the small earthquakes, though felt reports do not show that.</li>
 <li>Which of the good models is best is not settled. On the new records alone our choice is only eighth of 13. The records say clearly which model to avoid, not which one to prefer.</li>
+<li>Twelve more formulas, made from records of the Himalaya and the north-east since 1995, do not beat our choice either. They also disagree with each other: for the same record the highest of the thirteen is typically 5 times the lowest.</li>
 <li>This does not mean that Indian models are bad. The Shillong model of Nath and others (2012) does much better and is right on average on felt reports.</li>
-<li>The error is not in one direction. For the deep Manipur earthquake the model of Sharma and others gives <em>less</em> than the others. People in Imphal reported an intensity of 6.7. On that ground the three model sets predict 5.9 (published Indian), 6.7 (second set) and 7.2 (best-tested). That is one spot with 3 replies and proves nothing alone, which is why the test uses thousands.</li>
+<li>One earthquake proves nothing. After the deep Manipur earthquake people in Imphal reported an intensity of 6.7. On that ground the three model sets predict 7.9 (published Indian, here the model of Gupta), 6.7 (second set) and 7.2 (best-tested). But that is one spot with 3 replies, which is why the test uses thousands.</li>
 </ul>
 <figure data-fig="resid" id="fig-resid"><figcaption class="cap">Recorded ÷ predicted shaking against distance, shallow earthquakes. A good model puts the black averages on the line at 1.</figcaption></figure>
 <p class="where">Code: <code>scripts/indian_records.py</code>, <code>scripts/gmpe_candidates.py</code>, <code>scripts/gmpe_test.mjs</code> · All tables: <a href="supplement.html#sec:tests">supplement S2</a></p>
@@ -107,8 +109,10 @@
 <p>A level is never set below 0.05 g, where the damage curves of the buildings start. In seven of the nine cities the 2% level would be lower than that, so those bonds pay less often than 2% of years.</p>
 <p><b>Modelled or recorded index?</b> The index can be <em>computed</em> with the formula after an earthquake, or <em>read</em> from an instrument. If it is computed, an error in the formula largely cancels, since the same formula sets the level and settles the bond. If it is read, nothing cancels: the level comes from the formula, the reading from the ground.</p>
 <figure data-fig="delivered" id="fig-delivered"><figcaption class="cap">Bonds on recorded shaking, set to pay in 2% of years with a different set of models: how often they would really pay if the best-tested models are right.</figcaption></figure>
-<p>And if our best-tested model is wrong too? We let the ground follow each of the twelve models other than the Himalayan one in turn. A bond set with the published Indian models then pays in 0.8–1.0% of years, every time far less than the promised 2%. A bond set with the best-tested models pays in 1.5–2.6%. So a tested model halves the error, but does not remove it (<a href="supplement.html#sec:bonds">supplement S4</a>).</p>
-<p class="where">Code: <code>js/hazard.js</code> (siteSources, exceedRate, levelForRate), <code>scripts/compare_gmpe.mjs</code></p>
+<p>And if our best-tested model is wrong too? We let the ground follow each of the twelve models other than the Himalayan one in turn. A bond set with the published Indian models then pays in 0.7–1.0% of years, every time far less than the promised 2%. A bond set with the best-tested models pays in 1.5–2.6%. So a tested model halves the error, but does not remove it (<a href="supplement.html#sec:bonds">supplement S4</a>).</p>
+<p><b>One formula or several?</b> A careful designer would not trust a single formula. The national hazard map of Nath and Thingbaijam (2012) averages four or five for each kind of earthquake, some Indian and some from abroad. A bond set that way would pay in 1.7% of years in the six cities near the plate boundary. With a single local formula for shallow earthquakes it is anything between 0.2% and 3.3%. So: test your formula, or use several.</p>
+<figure data-fig="designs" id="fig-designs"><figcaption class="cap">How often a bond set for 2% a year would really pay, by the formula used to set it. Average of six cities. Below the line: one local formula replaces ours for shallow earthquakes.</figcaption></figure>
+<p class="where">Code: <code>js/hazard.js</code> (siteSources, exceedRate, levelForRate), <code>scripts/compare_gmpe.mjs</code>, <code>scripts/design_models.mjs</code></p>
 
 <h2 id="price">8. The price</h2>
 <p>The <em>expected loss</em> is the share of the principal that investors lose in an average year. It is the average of the passing rate between A and E.</p>
@@ -120,7 +124,7 @@
 <h2 id="after">9. When the earthquake comes</h2>
 <p>Suppose the bond had been issued on 26 December 2015 with what was known then. Its levels would have been A = 0.1066 g and E = 0.2440 g. A week later came the Manipur earthquake.</p>
 <div class="hand"><p>The index is 0.2132 g. The payout is (0.2132 − 0.1066) / (0.2440 − 0.1066) = 77.6%, or US$46.6 million for the sponsor.</p>
-<p>A bond designed and settled with the published Indian models has A = 0.0759 g, E = 0.1518 g and an index of 0.0807 g. It pays only 6.3%.</p></div>
+<p>A bond designed and settled with the published Indian models has A = 0.2259 g, E = 0.6248 g and an index of 0.4042 g. It pays only 44.7%, because its levels are twice as high.</p></div>
 <p>The next day the bond is worth 20.9 per 100. That is a little less than the 22.4 that is left, because an aftershock could take more.</p>
 <p>Aftershock rates come from an <em>ETAS</em> model, in which every earthquake can trigger others. We fitted it to 1975–2015 and tested it on the years since. It expected 967 earthquakes and 955 happened, while the generic Californian rule expected 1,137. For the Manipur earthquake it expects 3.1 earthquakes of M ≥ 5 in the first month. None came: deep earthquakes have few aftershocks, and the model does not know that yet.</p>
 <p class="where">Code: <code>js/etas.js</code>, <code>scripts/fit_etas.mjs</code>, <code>scripts/backtest.mjs</code> · <a href="supplement.html#sec:aftershocks">Supplement S6</a></p>
@@ -135,27 +139,33 @@
 <li>A trigger that knows only magnitude, distance and depth cannot see the scatter. Even the best possible payout of this kind, learned from the simulation, stops at 67%. In Imphal it stops at 47%.</li>
 <li>Four instruments raise it to 79% with a plain average and 86% with a shaking map. Machine learning reaches 87%. The recordings matter more than the method.</li>
 <li>If the trigger and the loss levels were both set with the wrong model, a computed index makes things worse than no bond at all, while recorded ones still remove about two thirds or more.</li>
+<li>Reality is messier than the simulation. If the same shaking can do 60% more or less damage from one earthquake to the next, the shaking map drops from 87% to 72% and the computed loss from 58% to 48%. All triggers lose, and their order stays.</li>
+<li>Do the instruments exist? Among stations with published records, Delhi has 10 within 10 km of its centre. Guwahati, Imphal, Gangtok, Dehradun, Patna and Ahmedabad have one each. We found none for Srinagar and Mumbai.</li>
 </ul>
 <p class="where">Code: <code>js/risk.js</code>, <code>scripts/basis_study.mjs</code>, <code>scripts/ml_triggers.py</code> · <a href="supplement.html#sec:triggers">Supplement S5</a></p>
 
 <h2 id="sure">11. How sure are we?</h2>
-<p><b>Try every combination.</b> A <em>logic tree</em> recomputes the bonds for all 2,187 combinations of seven uncertain assumptions. For a computed index the depth of shallow earthquakes matters most (67% of the uncertainty of the price). For a recorded index it is the ground-motion model (94% of the uncertainty of the chance to pay).</p>
+<p><b>Try every combination.</b> A <em>logic tree</em> recomputes the bonds for all 2,187 combinations of seven uncertain assumptions. For a computed index the depth of shallow earthquakes matters most (67% of the uncertainty of the price). For a recorded index it is the ground-motion model (92% of the uncertainty of the chance to pay).</p>
 <p><b>Ask real earthquakes.</b> We went back to 1990, 2000 and 2010, built the model from what was known then, set levels for 72 Indian cities, and counted how often the next earthquakes passed them.</p>
 <figure data-fig="attach" id="fig-attach"><figcaption class="cap">Passes seen ÷ passes expected. Bars show what chance allows.</figcaption></figure>
 <p>For 1% and 2% a year, the levels a cat bond uses, the model passes. For 5% a year it fails: 67 passes against 113 expected. Those levels are very weak shaking, a few thousandths of g in most cities, and the model expects too many moderate earthquakes to reach quiet cities. We report the failure and do not use the model for such frequent payouts.</p>
-<p class="where">Code: <code>scripts/logic_tree.mjs</code>, <code>scripts/trigger_calibration.mjs</code></p>
+<p><b>Ask what the map cannot know.</b> The map is drawn from past earthquakes. India pushes under Tibet all the time, and GPS shows how much strain collects along the locked fault under the Himalaya: enough for 15.1 × 10¹⁹ units of <em>moment</em> a year. The earthquakes that our map puts there release 0.8. The map expects one earthquake of M ≥ 7.5 above this fault in 190 years. Since 1900 there have been three: 1934, 1950, 2015.</p>
+<div class="hand"><p>Moment is 10<sup>1.5 M + 9.05</sup>. An M8 earthquake releases 10<sup>21.05</sup> = 11.2 × 10²⁰, an M9 one 10<sup>22.55</sup> = 355 × 10²⁰, about 32 times as much. Two thirds of the measured strain, 10 × 10¹⁹ a year, would fill one M9 earthquake in about 350 years if nothing else happened.</p></div>
+<p>So we added the fault as a what-if: earthquakes of M7.5 to 9.0 release what is missing, one in 22 years along the whole front. A bond on recorded shaking near the front that was set without it for 2% a year would then pay in 2.6%. Strengthening would pay for itself at a cost of up to 1.7% of a building’s value in Gangtok and 1.4% in Dehradun. The main results of this project do not contain the fault yet, so they are too low near the front.</p>
+<figure data-fig="front" id="fig-front"><figcaption class="cap">Bonds set for 2% a year without the fault: how often they would pay if the Himalayan front releases the strain measured by GPS. Lines reach to the other cases we tried.</figcaption></figure>
+<p class="where">Code: <code>scripts/logic_tree.mjs</code>, <code>scripts/trigger_calibration.mjs</code>, <code>scripts/front_test.mjs</code> · <a href="supplement.html#sec:front">Supplement S3.6</a></p>
 
 <h2 id="retrofit">12. Or strengthen the buildings?</h2>
 <p>Insurance moves a loss to someone else. Strengthening avoids it. We compare concrete-frame homes as built with the same homes strengthened to a high standard, and ask how much the work may cost and still pay for itself over 50 years at 8% interest.</p>
 <div class="hand"><p>A yearly saving of 1 over 50 years at 8% is worth (1 − 1.08<sup>−50</sup>) / 0.08 = 12.23 today.</p>
 <p>In Imphal the average concrete-frame home loses 2.41 per thousand of its value a year, and 0.42 once strengthened. The saving of 1.99 per thousand is worth 12.23 × 1.99 = 24.4 per thousand, or 2.4% of the value of the building. Counting the lives saved raises it to 3.4%.</p></div>
 <figure data-fig="retro" id="fig-retro"><figcaption class="cap">The most that strengthening may cost, as a share of the building’s value, counting damage and lives. Shaded: older concrete frames in California (Liel and Deierlein 2013).</figcaption></figure>
-<p>Imphal is the best case. Elsewhere the limit is below 1% of the building’s value, so general retrofitting of ordinary homes cannot be justified by average losses. The weakest buildings on soft ground in the most active cities, and buildings such as hospitals, are different and should come first.</p>
+<p>Imphal is the best case. Elsewhere the limit is below 1% of the building’s value (up to 1.7% with the Himalayan front as a fault), so general retrofitting of ordinary homes cannot be justified by average losses. The weakest buildings on soft ground in the most active cities, and buildings such as hospitals, are different and should come first.</p>
 <p class="where">Code: <code>scripts/retrofit_study.mjs</code> · <a href="supplement.html#sec:retro">Supplement S7</a></p>
 
 <h2 id="limits">13. What the model does not do</h2>
 <ul>
-<li>It has no fault lines and no memory. It does not know that parts of the Himalayan front have not broken for centuries.</li>
+<li>Its standard version has no fault lines and no memory. It does not know that parts of the Himalayan front have not broken for centuries. Section 11 shows what one fault would change.</li>
 <li>It has seen few records: 117 from 33 earthquakes in the most important range, and only 7 of these earthquakes were larger than M5.75.</li>
 <li>The best-tested models are a reference, not the truth. The one for shallow earthquakes predicts too much for small ones, and felt reports suggest that the one for deep earthquakes predicts too little.</li>
 <li>The homes are typical of India, not a survey of each city, and the soils are assumed.</li>
@@ -178,11 +188,13 @@ python3 -m http.server 8000       # the app, at http://localhost:8000</pre>
 <details class="qa"><summary>How can models from other countries fit India better?</summary><p>They were fitted to thousands of records, and the physics of shallow earthquakes is similar in many mountain belts. Models made for one region often rest on few records or on simulations. The region a model comes from does not tell you how well it will do, so it has to be tested.</p></details>
 <details class="qa"><summary>Why not fit a new model to the Indian records?</summary><p>We tried. With a constant, a magnitude term and a distance term added, the best model predicts new earthquakes slightly better, but not by more than chance. A refitted Himalayan model does no better than the unchanged best one. With so few earthquakes, much of what a local fit learns is noise.</p></details>
 <details class="qa"><summary>Did you choose the rules after seeing the answer?</summary><p>Not in the second test. Its <a href="https://github.com/Kaustubh3124/quakebond-live/blob/main/docs/protocol-indian-records.md">protocol</a> was published before the comparison: which records count, which question is asked, and what would make us change our mind. The date of the commit shows it. Checks that we added later are marked as such.</p></details>
-<details class="qa"><summary>Could soft ground under the instruments explain the misfit?</summary><p>No. Soft ground makes shaking stronger, so we remove its effect before comparing. Without any correction the new records average 16% of what the Himalayan model predicts instead of 12%. At stations that the network classes as rock it is 15%.</p></details>
+<details class="qa"><summary>Could soft ground under the instruments explain the misfit?</summary><p>No. Soft ground makes shaking stronger, so we remove its effect before comparing. Without any correction the new records average 19% of what the Himalayan model predicts instead of 14%. At stations that the network classes as rock it is 18%.</p></details>
 <details class="qa"><summary>What if your best model is wrong as well?</summary><p>It is, a little. That is why we repeated the main result with each of the other twelve models in the place of the truth, and with our own model corrected for its error. The bond set with the published Indian models pays about half as often as promised, or less, in every case but one: the case in which the Himalayan model itself is right.</p></details>
 <details class="qa"><summary>Is machine learning worth it?</summary><p>A little, in quiet cities. On average a random forest removes 87% of the variance and a shaking map 86%. The map needs no training and can be explained to an investor.</p></details>
-<details class="qa"><summary>Why are your hazard values lower than some published maps?</summary><p>They are 0.41 times those of Nath and Thingbaijam (2012) and 0.67 times those of the Global Seismic Hazard Assessment Program. Part of it is the ground-motion model. We also counted how often the real earthquakes since 1975 would have passed the levels of the first map. It was less often than the map implies, with our models and with the published Indian ones.</p></details>
-<details class="qa"><summary>What would change the results most?</summary><p>More strong-motion records near Indian earthquakes, and better focal depths.</p></details>
+<details class="qa"><summary>Why are your hazard values lower than some published maps?</summary><p>They are 0.41 times those of Nath and Thingbaijam (2012) and 0.67 times those of the Global Seismic Hazard Assessment Program. Part of it is the ground-motion model. We also counted how often the real earthquakes since 1975 would have passed the levels of the first map. It was less often than the map implies, with our models and with the published Indian ones. But 50 years are too short to see great earthquakes, and there our values are too low: with the Himalayan front as a fault they rise to 0.52 times that map.</p></details>
+<details class="qa"><summary>Has anyone checked your program?</summary><p>No person has yet. But the ground-motion formulas are compared with the OpenQuake engine at every test run, and we gave the engine the same earthquake sources for all nine cities. Its trigger levels are within about 5% of ours (<a href="supplement.html#sec:engine">supplement S3.5</a>).</p></details>
+<details class="qa"><summary>Were there mistakes?</summary><p>Yes, in every version so far. They are listed with their effect in <a href="journey.html">How it was built</a>.</p></details>
+<details class="qa"><summary>What would change the results most?</summary><p>More strong-motion records near Indian earthquakes, better focal depths, and a decision on how the Himalayan front enters the model.</p></details>
 
 <h2 id="glossary">16. Glossary</h2>
 <div class="tbl"><table><tbody>

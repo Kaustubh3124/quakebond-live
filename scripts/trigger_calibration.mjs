@@ -10,6 +10,7 @@ import { Engine } from '../js/engine.js';
 import { isMainThread, parentPort } from 'node:worker_threads';
 import { catalogue, writeJson, readJson, rnd, quant, pool } from './lib.mjs';
 import { CITIES } from './cities.mjs';
+const PRINTED = { Srinagar: 0.33, 'New Delhi': 0.24, Delhi: 0.24, Imphal: 0.68, Bengaluru: 0.11, Bangalore: 0.11, Guwahati: 0.66, Dehradun: 0.47, 'Port Blair': 0.71, Bhuj: 0.42, Shillong: 0.72, Chennai: 0.12, Mumbai: 0.16, Kolkata: 0.15, Hyderabad: 0.09, Patna: 0.13, Ahmedabad: 0.11, Thiruvananthapuram: 0.07, Jabalpur: 0.19 };
 const ZONE = CITIES.map((c) => (H.tectonicRegion(c.lat, c.lon) === 'active' ? 'active' : 'stable')); // Himalaya, north-east India, the plains and Kutch against the peninsula
 const ev = catalogue(), end = ev.at(-1).t, SPANS = [[1990, 2000], [2000, 2010], [2010, 2027]], PA = [0.05, 0.02, 0.01], REACH = [200, 400], SIMS = 1000, Y = (y) => Date.UTC(y, 0, 1);
 function count(events, sites, levels, y0, years, noise) { // city-years in which the index reached each level, with the size and distance of the quake that did it
@@ -63,14 +64,15 @@ for (const gmpe of Object.keys(RUNS)) {
 {
   const pub = readJson('data/published_hazard.json').cities, E = new Engine(ev).build(), y0 = 1975, years = (end - Y(y0)) / H.YEAR, real = ev.filter((e) => e.t >= Y(y0) && e.mag >= H.MMIN);
   const src = CITIES.map((c) => H.siteSources(E.grid, c.lat, c.lon, E.b.b, { full: true, rmax: 400 })); out.maps = { since: y0, years: rnd(years, 1), cities: CITIES.length, levels: [] };
+  const expected = (lev, model, use) => { let tot = 0; CITIES.forEach((c, j) => { if (!use(j)) return; const none = new Map(); for (const e of real) { const d = H.distKm(e.lat, e.lon, c.lat, c.lon); if (d > 400) continue; const z = Math.max(5, e.depth), q = H.Phi((Math.log(lev[j]) - H.gm(e.mag, d, z, e.lat, e.lon, model)) / H.gmSigma(e.mag, d, z, e.lat, e.lon, model).sigma), y = Math.floor((e.t - Y(y0)) / H.YEAR); none.set(y, (none.get(y) ?? 1) * q); } for (const v of none.values()) tot += 1 - v; }); return rnd(tot, 1); };
   for (const [prob, col] of [[0.4, 3], [0.1, 4]]) {
     const T = 50 / -Math.log(1 - prob), row = { returnPeriod: Math.round(T), promised: rnd((CITIES.length * years) / T, 1) };
-    for (const [name, lev] of [['published', pub.map((c) => c[col])], ['own', src.map((s) => H.levelForRate(s, 1 / T))]]) for (const model of ['tested', 'india']) {
-      let tot = 0; CITIES.forEach((c, j) => { const none = new Map(); for (const e of real) { const d = H.distKm(e.lat, e.lon, c.lat, c.lon); if (d > 400) continue; const z = Math.max(5, e.depth), q = H.Phi((Math.log(lev[j]) - H.gm(e.mag, d, z, e.lat, e.lon, model)) / H.gmSigma(e.mag, d, z, e.lat, e.lon, model).sigma), y = Math.floor((e.t - Y(y0)) / H.YEAR); none.set(y, (none.get(y) ?? 1) * q); } for (const v of none.values()) tot += 1 - v; });
-      row[`${name}_${model}`] = rnd(tot, 1);
-    }
+    for (const [name, lev] of [['published', pub.map((c) => c[col])], ['own', src.map((s) => H.levelForRate(s, 1 / T))]]) for (const model of ['tested', 'india']) row[`${name}_${model}`] = expected(lev, model, () => true);
     out.maps.levels.push(row);
   }
+  // Ackerley (2016) doubts the machine-readable copy of the national map and advises to compare with the printed values only.
+  // The same count for the cities in Table 3 of Nath & Thingbaijam (2012), 10% in 50 years.
+  { const at = CITIES.map((c) => PRINTED[c.city]), n = at.filter((v) => v).length; out.maps.printed = { cities: n, returnPeriod: 475, promised: rnd((n * years * -Math.log(0.9)) / 50, 1), published_tested: expected(at, 'tested', (j) => at[j]), published_india: expected(at, 'india', (j) => at[j]), own_tested: expected(src.map((s) => H.levelForRate(s, -Math.log(0.9) / 50)), 'tested', (j) => at[j]) }; console.log('printed values only', JSON.stringify(out.maps.printed)); }
   console.table(out.maps.levels);
 }
 writeJson('data/trigger_calibration.json', out);

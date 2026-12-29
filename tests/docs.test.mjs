@@ -15,6 +15,7 @@ test('paper, supplement, guide, build history and README are built from the curr
 test('every table can be built and has no holes', () => {
   for (const [name, f] of Object.entries(TABLES)) {
     const t = f(DATA); assert.ok(t.rows.length && t.head.length, name);
+    if (t.align) assert.equal(t.align.length, t.head.length, `${name}: one alignment letter for each column`); // LaTeX stops at a missing one
     for (const r of t.rows) { if (r.group) continue; assert.equal(r.length, t.head.length, `${name}: ${r[0]}`); assert.doesNotMatch(r.join('|'), /undefined|NaN|Infinity/, `${name}: ${r[0]}`); }
   }
 });

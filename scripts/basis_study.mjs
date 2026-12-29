@@ -66,7 +66,7 @@ if (!isMainThread) {
   fs.rmSync(dir, { recursive: true });
 
   // mean over seeds, spread between seeds, and the mean over cities with its Monte Carlo standard error
-  const F = ['he', 'corr', 'pfl', 'el', 'missShare', 'falseShare'], out = { years: YEARS, seeds: N, ml: info, cases: {} };
+  const F = ['he', 'corr', 'pfl', 'el', 'missShare', 'falseShare', 'es'], out = { years: YEARS, seeds: N, ml: info, cases: {} };
   for (const [name, [label]] of Object.entries(CASES)) {
     const rs = all.filter((m) => m.name === name), keys = Object.keys(rs[0].s.res), seeds = [...new Set(rs.map((m) => m.seed))], cities = {};
     for (const { id, city } of BOOK) {

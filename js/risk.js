@@ -149,9 +149,11 @@ const RADII = [25, 50, 75, 100, 150, 200];
 //   clustered spatial correlation range of the real shaking: 40.7 km (true) or 8.5 km (Jayaram & Baker 2009, two
 //            published cases); mapClustered is the range the shaking map assumes, by default the right one
 //   sM, sKm, sZ  error of the reported magnitude, of each epicentre coordinate and of the reported depth (km)
-export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, stations = 4, outage = 0, clustered = true, mapClustered = clustered, sM = 0.1, sKm = 5, sZ = 5, n = 150, pf = portfolio(site, { n }), ims = 0 } = {}) {
+//   siteTerm  what the ground under each station really does to its recordings (ln), unknown to every trigger; stationKm the
+//            radius over which the stations are spread
+export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, stations = 4, outage = 0, clustered = true, mapClustered = clustered, sM = 0.1, sKm = 5, sZ = 5, n = 150, pf = portfolio(site, { n }), ims = 0, siteTerm = [], stationKm = 10 } = {}) {
   const T = truth || H.getGMPE(), K = contract || H.getGMPE(), r = rng(seed), out = [];
-  const st = stationLayout(site, stations), nS = st.length, P = st.concat(pf), N = P.length, nB = pf.length;
+  const st = stationLayout(site, stations, stationKm), nS = st.length, P = st.concat(pf), N = P.length, nB = pf.length;
   const rho = (c) => P.map((a) => P.map((b) => G.rhoSpace(H.distKm(a.lat, a.lon, b.lat, b.lon), 0, c))), RHO = rho(clustered), L = cholesky(RHO), MAP = mapClustered === clustered ? RHO : rho(mapClustered);
   const used = [...new Set([0, ...pf.map((q) => q.c.im)])].sort(), top = Math.max(ims, used[used.length - 1] + 1); // ims: draw at least this many intensity measures, so that two portfolios can share the same shaking
   const maps = new Map(); // interpolation weights by (tau, phi) and set of working stations
@@ -177,7 +179,7 @@ export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, 
     // residual of intensity measure im at point i: between-event plus within-event part, correlated between periods
     const sg = []; for (const im of used) sg[im] = H.gmSigma(e.mag, d0, e.depth, e.lat, e.lon, T, im);
     const res = (im, i) => { let b = 0, w = 0; for (let k = 0; k <= im; k++) { b += PL[im][k] * eta[k]; w += PL[im][k] * F[k][i]; } return sg[im].tau * b + sg[im].phi * w; };
-    const rec = st.map((p, i) => H.gm(e.mag, H.distKm(e.lat, e.lon, p.lat, p.lon), e.depth, e.lat, e.lon, T) + res(0, i));
+    const rec = st.map((p, i) => H.gm(e.mag, H.distKm(e.lat, e.lon, p.lat, p.lon), e.depth, e.lat, e.lon, T) + res(0, i) + (siteTerm[i] || 0));
     let loss = 0;
     for (let j = 0; j < nB; j++) {
       const q = pf[j], d = H.distKm(e.lat, e.lon, q.lat, q.lon), rock = H.gm(e.mag, d, e.depth, e.lat, e.lon, T), im = q.c.im;
@@ -241,6 +243,11 @@ export function hedge(L, P) {
   let vl = 0, vd = 0, cv = 0, vp = 0; for (let i = 0; i < n; i++) { const a = L[i] - ml, b = P[i] - mp; vl += a * a; vp += b * b; cv += a * b; vd += (a - b) ** 2; }
   return { he: vl > 0 ? 1 - vd / vl : 0, corr: vl > 0 && vp > 0 ? cv / Math.sqrt(vl * vp) : 0 };
 }
+// The same for the bad years: how much the payouts lower the average loss of the worst years (the share q of all years).
+export function tailHedge(L, P, q = 0.01) {
+  const k = Math.max(1, Math.round(q * L.length)), worst = (x) => { const s = Float64Array.from(x).sort(); let a = 0; for (let i = 0; i < k; i++) a += s[s.length - 1 - i] / k; return a; }, l = worst(L);
+  return l > 0 ? 1 - worst(L.map((v, i) => v - P[i])) / l : 0;
+}
 // Attachment and exhaustion levels reached with annual probabilities pa and pe.
 export function calibrate(idx, years, pa, pe, key = '') {
   let A = levelAt(idx, -Math.log(1 - pa), years), E = levelAt(idx, -Math.log(1 - pe), years);
@@ -264,7 +271,7 @@ export function scoreTriggers(evs, years, { layer, trig }) {
   for (const [key, d] of Object.entries(trig)) {
     const P = annual(evs, frac(evs.map(reading(key, d)), d), years), pts = []; let miss = 0, fals = 0, hitP = 0, ep = 0;
     for (let y = 0; y < years; y++) { if (P[y] > 0) { hitP++; ep += P[y] / years; if (!L[y]) fals++; } else if (L[y] > 0) miss++; if ((P[y] > 0 || L[y] > 0) && pts.length < 700) pts.push([L[y], P[y]]); }
-    res[key] = { A: d.A, E: d.E, radius: d.radius, el: ep, pfl: hitP / years, ...hedge(L, P), miss: miss / years, fals: fals / years, missShare: hitL ? miss / hitL : 0, falseShare: hitP ? fals / hitP : 0, pts };
+    res[key] = { A: d.A, E: d.E, radius: d.radius, el: ep, pfl: hitP / years, ...hedge(L, P), es: tailHedge(L, P), miss: miss / years, fals: fals / years, missShare: hitL ? miss / hitL : 0, falseShare: hitP ? fals / hitP : 0, pts };
   }
   return { La: layer.A, Le: layer.E, lossEL: el, lossP: hitL / years, events: evs.length, res };
 }

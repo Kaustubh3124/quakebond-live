@@ -51,6 +51,7 @@ const quake = events.find((e) => e.id === 'us10004b2n'), repi = far(quake), rjb 
 const h = 35 * 10 ** (((M - 7.6) * Math.log10(35 / 3.12)) / 3.6), R = Math.hypot(rrup, h);
 const parker = { h: rnd(h, 2), R: rnd(R, 2), terms: { constant: 9.907 + 0.3004, distance: rnd(-2.543 * Math.log(R), 4), saturation: rnd(0.1 * M * Math.log(R / Math.hypot(1, h)), 4), absorption: rnd(-0.00255 * R, 4), magnitude: rnd(1.84 * (M - 7.6) - 0.05 * (M - 7.6) ** 2, 4), depth: rnd(0.0314 * (Math.min(67, quake.depth) - 67), 4) } };
 const lnParker = Object.values(parker.terms).reduce((s, v) => s + v, 0), median = Object.fromEntries(['tested', 'alt', 'india'].map((g) => [g, Math.exp(H.gm(M, repi, quake.depth, quake.lat, quake.lon, g))]));
+const sharma = Math.exp(G.sharma(M, rhypo)); // on rock, reverse faulting; made for shallow earthquakes, used in the guide because it is short
 if (Math.abs(lnParker - Math.log(median.tested)) > 1e-3) throw new Error('the worked formula and the code disagree');
 // what people in Imphal reported, next to what each set predicts on the same ground
 const cell = readJson('data/macroseismic.json').records.filter((r) => r.ev === quake.id && H.distKm(r.slat, r.slon, bond.lat, bond.lon) < 10)[0];
@@ -70,6 +71,6 @@ H.setGMPE('tested');
 writeJson('data/worked_example.json', {
   bond: { id: bond.id, city: bond.city, lat: bond.lat, lon: bond.lon, notional: bond.notional, issue: new Date(bond.issue).toISOString().slice(0, 10), years: 3, A: sig(terms.A), E: sig(terms.E), pa: rnd(Pr.rateToProb(terms.bg.pa), 4), f: sig(terms.bg.f), spread: sig(terms.longRunSpread), rf: terms.rf, coupon: sig(terms.rf + terms.longRunSpread) },
   region, windows: [6, 6.7, 7].map((m) => { const w = H.gkWindow(m); return { m, km: Math.round(w.km), days: Math.round(w.days) }; }), split, total: sig(total), cells, curve, steps, byHand: sig(byHand),
-  quake: { id: quake.id, date: new Date(quake.t).toISOString().slice(0, 10), mag: M, depth: quake.depth, repi: rnd(repi, 1), length: rnd(H.ruptureKm(M), 1), width: rnd(10 ** (-1.01 + 0.32 * M), 1), rjb: rnd(rjb, 1), top: rnd(top, 1), rrup: rnd(rrup, 1), rhypo: rnd(rhypo, 1), median: Object.fromEntries(Object.entries(median).map(([k, v]) => [k, sig(v)])), parker, lnParker: rnd(lnParker, 4), felt },
+  quake: { id: quake.id, date: new Date(quake.t).toISOString().slice(0, 10), mag: M, depth: quake.depth, repi: rnd(repi, 1), length: rnd(H.ruptureKm(M), 1), width: rnd(10 ** (-1.01 + 0.32 * M), 1), rjb: rnd(rjb, 1), top: rnd(top, 1), rrup: rnd(rrup, 1), rhypo: rnd(rhypo, 1), sharma: rnd(sharma, 4), median: Object.fromEntries(Object.entries(median).map(([k, v]) => [k, sig(v)])), parker, lnParker: rnd(lnParker, 4), felt },
   replay, aftershocks,
 });

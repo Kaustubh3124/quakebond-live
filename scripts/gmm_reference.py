@@ -37,7 +37,8 @@ bss = [dict(mag=m, rake=rk, rjb=r, vs30=v, z1pt0=-999.0) for m in (5.0, 6.0, 7.0
 bch = [dict(mag=m, hypo_depth=z, rhypo=r, vs30=v, backarc=False) for m in (5.0, 6.5, 7.8) for z, r in ((60.0, 70.0), (100.0, 150.0), (180.0, 260.0)) for v in (760.0, 270.0)]
 rag = [dict(mag=m, rhypo=r, vs30=1000.0) for m in (5.0, 6.5, 7.8) for r in (15.0, 60.0, 250.0)]
 som = [dict(mag=m, rjb=r, vs30=760.0) for m in (5.0, 6.0, 6.4, 7.0, 7.8) for r in (0.0, 20.0, 49.0, 60.0, 250.0)]
-sha = [dict(mag=m, rjb=r, rake=rk, vs30=760.0) for m in (5.0, 6.0, 7.0) for r in (1.0, 30.0, 100.0) for rk in (90.0, 0.0)]
+sha = [dict(mag=m, rjb=r, rake=rk, vs30=v) for m in (5.0, 6.0, 7.0) for r in (1.0, 30.0, 100.0) for rk in (90.0, 0.0) for v in (800.0, 400.0)]
+gup = [dict(mag=m, hypo_depth=z, rrup=r, vs30=800.0) for m in (5.0, 6.5, 7.6, 8.2) for z, r in ((52.0, 60.0), (100.0, 150.0), (180.0, 260.0))]
 
 can = [dict(mag=m, rake=0.0, repi=r, vs30=760.0) for m in (5.1, 5.62, 6.4, 7.07, 7.7, 7.9) for r in (2.0, 3.1, 8.3, 17.0, 45.0, 88.0, 130.0, 260.0, 390.0)]
 # finer steps from M7.5 up, where the distance to a long rupture changes fast with magnitude
@@ -60,7 +61,7 @@ if __name__ == "__main__":
         ("ask14", "AbrahamsonEtAl2014", ask, IMS), ("parker20_slab", "ParkerEtAl2020SSlab", par, IMS),
         ("bssa14", "BooreEtAl2014", bss, IMS), ("bssa14_china_turkey", "BooreEtAl2014HighQ", bss, IMS), ("bchydro_slab", "AbrahamsonEtAl2015SSlab", bch, IMS),
         ("ri07_wc", "RaghukanthIyengar2007WesternCentral", rag, IMS), ("ri07_south", "RaghukanthIyengar2007Southern", rag, IMS), ("ri07_koyna", "RaghukanthIyengar2007KoynaWarna", rag, IMS),
-        ("aa13", "EasternCan15Mid", can, IMS), ("somerville09", "SomervilleEtAl2009NonCratonic_SS14", som, IMS), ("sharma09", "SharmaEtAl2009", sha, ["PGA"])):
+        ("aa13", "EasternCan15Mid", can, IMS), ("somerville09", "SomervilleEtAl2009NonCratonic_SS14", som, IMS), ("sharma09", "SharmaEtAl2009", sha, ["PGA"]), ("gupta10", "Gupta2010SSlab", gup, ["PGA"])):
         out[key] = run(cls, rows, ims)
     assert out["aa13"] == [run("EasternCan15Mid", [r])[0] for r in can], "one record alone must give the same answer as in a batch"
     json.dump(out, open(OUT, "w"), separators=(",", ":"))
