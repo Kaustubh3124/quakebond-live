@@ -25,6 +25,18 @@ export function clusterMean(rows, key, val, { B = 2000, seed = 1, balanced = fal
 }
 // 97.5% point of Student's t with n degrees of freedom (Cornish-Fisher expansion; error below 0.001 from n = 5 up).
 export const student = (n) => { const z = 1.959964, z2 = z * z; return z + (z * (z2 + 1)) / (4 * n) + (z * (5 * z2 ** 2 + 16 * z2 + 3)) / (96 * n ** 2) + (z * (3 * z2 ** 3 + 19 * z2 ** 2 + 17 * z2 - 15)) / (384 * n ** 3) + (z * (79 * z2 ** 4 + 776 * z2 ** 3 + 1482 * z2 ** 2 - 1920 * z2 - 945)) / (92160 * n ** 4); };
+// ln of the chance that a standard normal variable exceeds x (Numerical Recipes erfcc; asymptotic series far out)
+export const lnTail = (x) => { if (x > 6) return -x * x / 2 - Math.log(x * Math.sqrt(2 * Math.PI)) + Math.log1p(-1 / x ** 2 + 3 / x ** 4 - 15 / x ** 6); const z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.5 * z), e = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return Math.log(0.5 * (x >= 0 ? e : 2 - e)); };
+// Instruments with a trigger only save shaking above a threshold. ln density of a residual e, given that it lies above `cut` (the
+// residual that a record at the threshold would have; -Infinity without a trigger), for a model with bias b and scatter s.
+export const lnCut = (e, cut, b, s) => -((e - b) ** 2) / (2 * s * s) - Math.log(s) - 0.5 * Math.log(2 * Math.PI) - (cut === -Infinity ? 0 : lnTail((cut - b) / s));
+// Maximum likelihood of b and s (b = 0 if `bias` is false), by a search that halves its steps
+export function fitCut(e, cut, { bias = true } = {}) {
+  const f = (b, ls) => { const s = Math.exp(ls); let v = 0; for (let i = 0; i < e.length; i++) v -= lnCut(e[i], cut[i], b, s); return v; };
+  let b = bias ? mean(e) : 0, ls = Math.log(Math.sqrt(mean(e.map((v) => (v - b) ** 2))) || 1), v = f(b, ls);
+  for (let h = 0.4; h > 5e-4; h /= 2) for (let moved = true; moved;) { moved = false; for (const [db, dl] of bias ? [[h, 0], [-h, 0], [0, h], [0, -h], [h, h], [-h, -h], [h, -h], [-h, h]] : [[0, h], [0, -h]]) { const w = f(b + db, ls + dl); if (w < v - 1e-9) { v = w; b += db; ls += dl; moved = true; break; } } }
+  return [b, Math.exp(ls)];
+}
 // Linear mixed-effects model y = X beta + event term (tau) + record term (phi), fitted by maximum likelihood.
 export function lme(rows, y, X, key = (r) => r.ev) {
   const ev = [...groupBy(rows.map((r, i) => [key(r), i]), (q) => q[0]).values()].map((v) => v.map((q) => q[1])), p = X[0].length;

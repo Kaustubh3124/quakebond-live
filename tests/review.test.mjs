@@ -54,6 +54,10 @@ test('the local equations give the values of their published formulas', () => {
   assert.equal(INDIAN.length, 12); assert.equal(new Set(INDIAN.map((x) => x.key)).size, 12);
   // Sharma (1998): log10 A = -1.072 + 0.3903 M - 1.21 log10(X + e^(0.5873 M)), A in g
   near(g('sharma98', 6.5, 50), 10 ** (-1.072 + 0.3903 * 6.5 - 1.21 * Math.log10(50 + Math.exp(0.5873 * 6.5))), 1e-6);
+  // Kumar et al. (2017): log10 A = -1.497 + 0.3882 M - 1.19 log10(X + e^(0.2876 M)); (2021): -1.091 + 0.3245 M - 1.0632 log10(X + e^(0.4561 M)). Worked out by hand.
+  near(g('kumar17', 6.8, 20), 0.2742, 1e-4); near(g('kumar17', 5, 50), 0.02401, 1e-5); near(g('kumar21', 6, 30), 0.12413, 1e-5);
+  // as the compendium prints them, without the magnitude in the exponent, both are higher near the rupture
+  for (const k of ['kumar17', 'kumar21']) assert.ok(q(k).asPrinted(6.5, 20) > q(k).ln(6.5, 20) + 0.2, k);
   // all of them stay in the range of measured shaking for M6.5 at 30 km, and fall with distance
   for (const x of INDIAN) { const near30 = Math.exp(x.ln(6.5, 30, 28)), far = Math.exp(x.ln(6.5, 100, 99)); assert.ok(near30 > 0.02 && near30 < 1, `${x.name}: ${near30} g`); assert.ok(far < near30, x.name); near(lnMean(x, 6.5, 30, 28), x.ln(6.5, 30, 28) - (x.larger ? Math.log(1.1) : 0), 1e-12); }
 });

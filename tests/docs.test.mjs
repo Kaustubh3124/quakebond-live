@@ -34,6 +34,10 @@ test('links between pages, sections and files lead somewhere', () => {
   for (const [, f] of JSON.stringify(JSON.parse(read('package.json')).scripts).matchAll(/((?:scripts|tests)\/[\w/]+\.(?:mjs|py|sh))/g)) assert.ok(fs.existsSync(path.join(root, f)), `package.json runs ${f}`);
 });
 
+test('no LaTeX command has lost its backslash', () => { // one table of the supplement had the word scriptsize next to it until 29 December 2026
+  for (const p of ['paper', 'supplement']) assert.doesNotMatch(read(`latex/${p}.tex`), /(?<![\\a-z])(?:scriptsize|footnotesize|centering|toprule|bottomrule|citet|citep)\b/, p);
+});
+
 test('the disclosure of AI use stays in the paper, the README and the build history', () => {
   for (const f of ['paper.html', 'README.md', 'journey.html']) assert.match(read(f), /Claude Code/, f);
 });

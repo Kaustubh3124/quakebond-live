@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import * as H from '../js/hazard.js';
 import * as G from '../js/gmm.js';
 import { INDIAN, lnMean } from '../js/indian.js';
-import { readJson, writeJson, mean, rnd, groupBy, clusterMean, lme, quant, student } from './lib.mjs';
+import { readJson, writeJson, mean, rnd, groupBy, clusterMean, lme, quant, student, lnCut, fitCut } from './lib.mjs';
 import { rng } from '../js/risk.js';
 
 // The model sets of js/hazard.js, applied to each record according to where the earthquake happened.
@@ -232,8 +232,8 @@ const second = {
 // Most of them have no term for the soil, so each is compared twice: with the records corrected to rock, and with the records
 // as they are (`site`). The reference, Abrahamson et al. (2014), is always corrected for soil. `best` is the treatment that suits
 // the equation better, over the records used for the scores.
-for (const r of [...kept, ...obs]) for (const q of INDIAN) r.p['own' + q.key] = lnMean(q, r.mag, r.rhypo, r.repi);
-const FAMILY = [...INDIAN.map((q) => ({ key: q.key, k: 'own' + q.key, name: q.name, region: q.region, dist: q.dist, scale: q.scale, larger: !!q.larger, reading: !!q.reading, records: q.records, quakes: q.quakes, mag: q.mag, sec: q.sec })), { key: 'sharma09', k: 'india', name: 'Sharma et al. 2009', region: 'Himalaya and Zagros', dist: 'rjb', scale: 'Mw', records: 201, quakes: 16, mag: [5.0, 7.0], sec: '4.187' }];
+for (const r of [...recs, ...obs]) for (const q of INDIAN) { r.p['own' + q.key] = lnMean(q, r.mag, r.rhypo, r.repi); if (q.asPrinted) r.p['print' + q.key] = lnMean({ ...q, ln: q.asPrinted }, r.mag, r.rhypo, r.repi); }
+const FAMILY = [...INDIAN.map((q) => ({ key: q.key, k: 'own' + q.key, name: q.name, region: q.region, dist: q.dist, scale: q.scale, larger: !!q.larger, reading: !!q.reading, records: q.records, quakes: q.quakes, mag: q.mag, sec: q.sec, checked: q.checked ?? null })), { key: 'sharma09', k: 'india', checked: 'paper', name: 'Sharma et al. 2009', region: 'Himalaya and Zagros', dist: 'rjb', scale: 'Mw', records: 201, quakes: 16, mag: [5.0, 7.0], sec: '4.187' }];
 const family = (() => {
   const C = Object.fromEntries([['Abrahamson et al. 2014', ['tested']], ...FAMILY.map((q) => [q.name, [q.k]])]), asIs = (r, k) => (k === 'tested' ? r.rock : r.obs) - r.p[k], A = score(LC, C), B = score(LC, C, asIs), dA = versus(A, 'Abrahamson et al. 2014'), dB = versus(B, 'Abrahamson et al. 2014');
   // the same on two parts of the records: the central range (M5-7 within 100 km), which decides a bond, and beyond 100 km
@@ -247,9 +247,38 @@ const family = (() => {
   const F0 = scored(), FX = withOthers(scored);
   const felt = (k, name, best) => { const { res, S, d } = F0[best], b = (rows, f = res) => clusterMean(rows, ev, (r) => f(r, k), { balanced: true }); return { score: S[name].loeo, minusTested: d[name], bias: b(reports), small: b(mild), large: b(strong), otherGround: b(reports, F0[best === 'rock' ? 'site' : 'rock'].res), other: withOthers((g) => ({ score: FX[g][best].S[name].loeo, minusTested: FX[g][best].d[name], bias: b(reports, FX[g][best].res) })) }; };
   for (const q of list) q.felt = felt(FAMILY.find((x) => x.name === q.name).k, q.name, q.best);
+  // the two equations that the compendium misprints, as it prints them (used here until 29 December 2026)
+  const asPrinted = Object.fromEntries(INDIAN.filter((q) => q.asPrinted).map((q) => { const t = list.find((x) => x.key === q.key).best, k = 'print' + q.key; return [q.key, { near: versus(score(central, { [q.name]: [k], 'Abrahamson et al. 2014': ['tested'] }, t === 'rock' ? rockRes : asIs), 'Abrahamson et al. 2014')[q.name], central: at(central, k)[t] }]; }));
   // how far apart the equations are for the same earthquake and place, at the central records: highest over lowest median
   const spread = central.map((r) => { const v = FAMILY.map((q) => r.p[q.k]); return Math.max(...v) - Math.min(...v); });
-  return { n: LC.length, events: nEv(LC), nCentral: central.length, eventsCentral: nEv(central), reference: crustal['Abrahamson et al. 2014'].loeo, referenceNear: near.rock.S['Abrahamson et al. 2014'].loeo, referenceFar: far.rock.S['Abrahamson et al. 2014'].loeo, nFar: distant.length, eventsFar: nEv(distant), nFelt: reports.length, eventsFelt: nEv(reports), referenceFelt: F0.rock.S['Abrahamson et al. 2014'].loeo, list, spread: { median: rnd(Math.exp(quant(spread, 0.5)), 1), max: rnd(Math.exp(Math.max(...spread)), 1) } };
+  return { n: LC.length, events: nEv(LC), nCentral: central.length, eventsCentral: nEv(central), reference: crustal['Abrahamson et al. 2014'].loeo, referenceNear: near.rock.S['Abrahamson et al. 2014'].loeo, referenceFar: far.rock.S['Abrahamson et al. 2014'].loeo, nFar: distant.length, eventsFar: nEv(distant), nFelt: reports.length, eventsFelt: nEv(reports), referenceFelt: F0.rock.S['Abrahamson et al. 2014'].loeo, list, asPrinted, spread: { median: rnd(Math.exp(quant(spread, 0.5)), 1), max: rnd(Math.exp(Math.max(...spread)), 1) } };
+})();
+
+// ---------- added on 29 December 2026: deep earthquakes by region ----------
+// The deep model is needed for the Indo-Burma zone (Imphal, Guwahati, Gangtok), but half of the deep records come from the Hindu
+// Kush. Gupta (2010) was fitted to three Indo-Burma earthquakes of 1988 to 1995; only that of 1988 is in the data.
+const REGIONS = { burma: ['Indo-Burma', (r) => r.lon > 88 && r.lat > 15 && r.lat < 30], burmaNew: ['Indo-Burma without 1988', (r) => r.lon > 88 && r.lat > 15 && r.lat < 30 && !r.time.startsWith('1988')], burma1988: ['Indo-Burma, 6 August 1988', (r) => r.lon > 88 && r.time.startsWith('1988')], kush: ['Hindu Kush', (r) => r.lon < 80 && r.lat > 30] };
+candidates.slab.regions = Object.fromEntries(Object.entries(REGIONS).map(([k, [label, f]]) => {
+  const rows = kept.filter((r) => isSlab(r) && f(r)), q = rows.filter((r) => r.mag >= 5 && r.rrup <= 300), S = nEv(q) > 1 ? score(q, Object.fromEntries(CAND.slab.map((n) => [n, ['slab' + n]]))) : null;
+  return [k, { label, n: rows.length, events: nEv(rows), models: Object.fromEntries(['india', 'alt', 'tested'].map((m) => [m, clusterMean(rows, ev, (r) => rockRes(r, m))])), nScore: q.length, eventsScore: nEv(q), ranking: S && Object.entries(S).map(([name, s]) => ({ name, score: s.loeo, perEvent: s.perEvent })).sort((a, b) => a.score - b.score) }];
+}));
+
+// ---------- added on 29 December 2026: the trigger of the instruments inside the likelihood ----------
+// The screen (THR) drops records where little shaking was expected. But a station that stayed silent because the shaking was weaker
+// than expected leaves no trace. Here every record of a triggered network counts with its density given that it passed the
+// threshold, and records below the threshold are left out. Three choices of the threshold: 0.002 g; 0.005 g as in the screen; and by
+// network, 0.01 g for the arrays of 1986-2001 (Kumar et al. 2017 give this value, and almost no saved peak is lower) and 0.002 g for
+// the others, of which few saved peaks are lower.
+const net = (r) => r.sta.split('.')[0], trig = (r) => TRIGGERED.has(net(r)), LEVELS = [() => 0.002, () => THR, (r) => (net(r) === 'G' ? 0.01 : 0.002)];
+const passed = (rows, g) => rows.filter((r) => !trig(r) || r.obs >= Math.log(g(r))), cutOf = (r, k, g) => (trig(r) ? Math.log(g(r)) - r.amp - r.p[k] : -Infinity);
+const trigger = (() => {
+  const bias = (rows, k, g) => { const q = passed(rows, g), fit = (v) => fitCut(v.map((r) => rockRes(r, k)), v.map((r) => cutOf(r, k, g))), by = [...groupBy(q, ev).values()], rand = rng(7), b = Array.from({ length: 300 }, () => fit(Array.from(by, () => by[Math.floor(rand() * by.length)]).flat())[0]), [m, s] = fit(q); return { mean: rnd(m), lo: rnd(quant(b, 0.025)), hi: rnd(quant(b, 0.975)), s: rnd(s), n: q.length, events: nEv(q) }; };
+  const groups = Object.fromEntries(['range', 'far', 'slab'].map((s) => { const rows = recs.filter(SETS[s][1]); return [s, { n: rows.length, triggered: rows.filter(trig).length, models: Object.fromEntries(['india', 'alt', 'tested'].map((m) => [m, { screened: sets[s].models[m], cut: LEVELS.map((g) => bias(rows, m, g)) }])) }]; }));
+  // the ranking with this density: each earthquake scored with the scatter learned on the others
+  const loeo = (rows, k, g) => { let v = 0; for (const te of groupBy(rows, ev).values()) { const tr = rows.filter((r) => r.ev !== te[0].ev), [, s] = fitCut(tr.map((r) => rockRes(r, k)), tr.map((r) => cutOf(r, k, g)), { bias: false }); for (const r of te) v -= lnCut(rockRes(r, k), cutOf(r, k, g), 0, s) / L2; } return v / rows.length; };
+  const ranking = Object.fromEntries([['crustal', crust], ['slab', isSlab]].map(([c, f]) => { const all = recs.filter((r) => f(r) && r.mag >= 5 && r.rrup <= 300), rows = LEVELS.map((g) => passed(all, g)), v = CAND[c].map((name) => ({ name, now: candidates[c].list.find((q) => q.name === name).loeo, cut: LEVELS.map((g, i) => rnd(loeo(rows[i], c + name, g))) })), place = (get) => { const o = v.slice().sort((a, b) => get(a) - get(b)); return (q) => o.indexOf(q) + 1; }, P = [(q) => q.now, ...LEVELS.map((_, i) => (q) => q.cut[i])].map(place); return [c, { n: rows.map((q) => q.length), events: rows.map(nEv), list: v.map((q) => ({ ...q, rank: P.map((g) => g(q)) })).sort((a, b) => a.now - b.now) }]; }));
+  const lowest = ['G', 'PESMOS'].map((id) => { const v = recs.filter((r) => net(r) === id).map((r) => Math.exp(r.obs)), under = (g) => v.filter((x) => x < g).length; return { id, n: v.length, min: rnd(Math.min(...v), 4), below: { 0.01: under(0.01), 0.005: under(0.005), 0.002: under(0.002) } }; });
+  return { thresholds: [0.002, THR, { G: 0.01, others: 0.002 }], lowest, groups, ranking };
 })();
 
 // The peninsula has instruments for one earthquake only (Bhuj 2001), so its models cannot be ranked by held-out
@@ -275,7 +304,7 @@ const years = recs.map((r) => +r.time.slice(0, 4)), count = (f) => { const a = r
 const out = {
   about: 'Residuals are ln(recorded PGA on rock) minus ln(predicted); negative = the model predicts too much shaking. Intervals resample whole earthquakes.',
   data: { records: recs.length + dead.filter((r) => clean(r) && noKtm(r)).length, events: nEv(recs), dead: dead.filter((r) => clean(r) && noKtm(r)).map((r) => r.sta), first: count(of('first')), fresh: count(of('new')), doubtful: NEW.nDoubtful, kathmandu: { records: ktm.length, events: nEv(ktm) }, screenedOut: recs.length - kept.length, used: kept.length, usedEvents: nEv(kept), span: [Math.min(...years), Math.max(...years)], intensities: obs.length, intensityEvents: nEv(obs), threshold: THR },
-  models: MODELS, sets, headline, centralEvents, bins, mixed, llh, candidates, second, family, weights, attenuation, intensity, pairs, points, events: [...seen.values()],
+  models: MODELS, sets, headline, centralEvents, bins, mixed, llh, candidates, second, family, trigger, weights, attenuation, intensity, pairs, points, events: [...seen.values()],
 };
 writeJson('data/gmpe_test.json', out);
 const f = (s) => (s ? `${s.mean} [${s.lo}, ${s.hi}]` : 'reference');
@@ -292,6 +321,10 @@ for (const g of ['crustal', 'slab']) {
 }
 console.log('PAIRS', pairs.n, pairs.events, 'within 10 km', pairs.nWide, pairs.eventsWide); for (const c of pairs.conversions) console.log('  ', c.name.padEnd(24), f(c.all), 'every pair', f(c.everyPair), 'sd', c.sd, '| levels', c.levels.map(f).join(' '), '|', ['experts', 'online', 'apart', 'small', 'large', 'shallow', 'deep', 'wide', 'ground', 'larger'].map((k) => `${k} ${f(c[k])}`).join(' | '));
 { const pct = (c) => `${(100 * Math.exp(c.mean)).toFixed(0)}% [${(100 * Math.exp(c.lo)).toFixed(0)}, ${(100 * Math.exp(c.hi)).toFixed(0)}]`; console.log('INDIAN EQUATIONS, scored on', family.n, family.events, 'reference', family.reference, 'spread between them', JSON.stringify(family.spread)); for (const q of family.list) console.log('   felt', q.name.padEnd(26), q.best, 'score', q.felt.score, f(q.felt.minusTested), '| bias', f(q.felt.bias), '| M<5.8', f(q.felt.small), '| M>=5.8', f(q.felt.large), '| other ground', f(q.felt.otherGround), '| other conversions', OTHERS.map((g) => `${q.felt.other[g].score} ${f(q.felt.other[g].minusTested)} bias ${q.felt.other[g].bias.mean}`).join(' ; ')); for (const q of family.list) console.log('  ', q.name.padEnd(26), q.best, 'score', q.loeo.rock, q.loeo.site, f(q.minusTested[q.best]), '| near only', q.near.score, f(q.near.minusTested), '| far only', q.far.score, f(q.far.minusTested), '| central, rock', pct(q.central.rock), 'as recorded', pct(q.central.site), '| M<5.8', pct(q.small.rock), pct(q.small.site), '| M>=5.8', pct(q.large.rock), pct(q.large.site)); }
+{ const pct = (c) => `${(100 * Math.exp(c.mean)).toFixed(0)}% [${(100 * Math.exp(c.lo)).toFixed(0)}, ${(100 * Math.exp(c.hi)).toFixed(0)}]`; console.log('AS PRINTED IN THE COMPENDIUM', Object.entries(family.asPrinted).map(([k, q]) => `${k} near ${f(q.near)} central ${pct(q.central)}`).join(' | '));
+  console.log('TRIGGER IN THE LIKELIHOOD, thresholds', JSON.stringify(trigger.thresholds), 'lowest saved peaks', JSON.stringify(trigger.lowest)); for (const [k, g] of Object.entries(trigger.groups)) console.log('  ', k, g.n, 'triggered', g.triggered, Object.entries(g.models).map(([m, q]) => `${m} ${pct(q.screened)} -> ${q.cut.map((c) => `${pct(c)} n ${c.n}`).join(', ')}`).join(' | '));
+  for (const [c, r] of Object.entries(trigger.ranking)) { console.log('   ranking', c, 'n', r.n.join(', '), 'events', r.events.join(', ')); for (const q of r.list) console.log('     ', q.name.padEnd(42), q.now, q.cut.join(' '), 'rank', q.rank.join(' ')); }
+  for (const r of Object.values(candidates.slab.regions)) console.log('  deep,', r.label, r.n, r.events, Object.entries(r.models).map(([m, q]) => `${m} ${pct(q)}`).join(' | '), r.ranking ? `| scored ${r.nScore} ${r.eventsScore}: ${r.ranking.slice(0, 4).map((q) => `${q.name} ${q.score}`).join(', ')} ... Gupta ${r.ranking.findIndex((q) => /^Gupta/.test(q.name)) + 1} of ${r.ranking.length}` : ''); }
 { const c = candidates.stable; console.log('stable candidates: Bhuj', c.n, 'felt', c.nFelt, c.eventsFelt, 'far', c.nFar); for (const q of c.list) console.log('  ', q.name.padEnd(52), 'Bhuj', q.bhuj, 'rms', q.rms, '| felt', q.felt.score, q.felt.perEvent, 'minus chosen', f(q.felt.minusChosen), 'bias', f(q.felt.bias), 'far', f(q.felt.far), '| other conversions', OTHERS.map((g) => `${q.felt.other[g].score} ${f(q.felt.other[g].minusChosen)} bias ${q.felt.other[g].bias.mean}`).join(' ; ')); }
 { const pct = (c) => `${(100 * Math.exp(c.mean)).toFixed(0)}% [${(100 * Math.exp(c.lo)).toFixed(0)}, ${(100 * Math.exp(c.hi)).toFixed(0)}]`; console.log('SECOND TEST, primary question:', second.primary);
   for (const [k, g] of Object.entries(second.groups)) console.log('  recorded / predicted', k.padEnd(10), String(g.n).padStart(3), g.events, MAIN.map((m) => `${m} ${pct(g.models[m])}, ${g.below[m]} below`).join(' | '));

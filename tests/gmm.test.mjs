@@ -21,3 +21,9 @@ ok('aa13', 1.5e-2, (r, im) => [G.atkinsonAdams(r.mag, r.repi, { im }), G.atkinso
 ok('somerville09', 2e-3, (r, im) => [G.somerville(r.mag, r.rjb, { im }), G.somervilleSigma(im)]);
 ok('sharma09', 1e-3, (r) => [G.sharma(r.mag, r.rjb, G.mechOf(r.rake), r.vs30 > 760), G.SHARMA09.sigma * Math.LN10]);
 ok('gupta10', 1e-3, (r) => [G.gupta(r.mag, r.rrup, r.hypo_depth), G.GUPTA10.sigma * Math.LN10]);
+
+// The engine could be wrong as well, so this model is also compared with the figure of its own authors.
+test('sharma09 agrees with the curves printed in the original paper to 0.5%', () => {
+  const { points } = JSON.parse(fs.readFileSync(new URL('./sharma2009_fig6.json', import.meta.url))), off = points.map(([rock, ss, m, rjb, a]) => Math.abs((Math.exp(G.sharma(m, rjb, ss ? 'ss' : 'rs', !!rock)) * 9.80665) / a - 1)).sort((x, y) => x - y);
+  assert.equal(points.length, 72); assert.ok(off.at(-1) < 0.005, `largest difference ${off.at(-1)}`); assert.ok(off[36] < 0.0015, `median difference ${off[36]}`);
+});
