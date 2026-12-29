@@ -25,6 +25,7 @@ export const design = (dm, k) => dm.designs.find((q) => q.key === k); // a bond 
 export const local = (dm) => dm.designs.filter((q) => q.near); // those with a single Himalayan or north-eastern equation for shallow earthquakes; `near`: the same, used only within 100 km
 export const equation = (gt, key) => gt.family.list.find((q) => q.key === key); // one of the thirteen local equations
 export const holdNear = (gt) => gt.family.list.filter((q) => q.near.minusTested.lo <= 0); // within 100 km not worse than Abrahamson et al. (2014) by more than chance
+export const published = (gt) => [...new Set([...shallow(gt), ...gt.candidates.slab.list, ...gt.candidates.stable.list].map((q) => q.name.replace(/[,(].*$/, '').trim()))]; // the published models tested, each counted once; several were tested for more than one kind of earthquake
 export const shallow = (gt) => gt.candidates.crustal.list.filter((q) => !/2014, China$/.test(q.name)); // the published models for shallow crust; the version for China equals the global one at PGA
 export const overstate = (gt, get) => shallow(gt).filter((q) => get(q).hi < 0); // those that predict too much by more than chance
 export const conversion = (gt, key = 'global') => gt.pairs.conversions.find((q) => q.key === key); // PGA to intensity, tested on pairs of a record and a felt report
@@ -35,6 +36,8 @@ export const spanOf = (v, d = 1) => `${num(Math.min(...v) * 100, d)}–${pct(Mat
 export const frontCase = (fr, k) => fr.cases.find((q) => q.key === k);
 export const period = (sp, t) => sp.periods.find((q) => q.period === t);
 export const factor = (ln, d = 1) => Math.exp(Math.abs(ln)).toFixed(d); // residual to a factor
+export const oddsOf = (c, j) => { const few = c.few[j] <= c.many[j], v = Math.min(c.few[j], c.many[j]); return `${v < 0.001 ? '<0.1%' : pct(v, v < 0.095 ? 1 : 0)} as ${few ? 'few' : 'many'}`; }; // how often chance alone would give such a count if the model were right
+export const strongOf = (gt, re) => gt.strong.published.find((q) => re.test(q.name)).count; // seen and expected strong records for one published model: [0.05 g, 0.1 g, 0.2 g]
 const clean = (n) => n.replace('Gulerce', 'Gülerce').replace('Parker et al. 2020', 'Parker et al. 2022');
 const CITY = (n) => n.replace(' NCR', '');
 const BOND_CITY = { DEL: 'Delhi', GAU: 'Guwahati', IMF: 'Imphal', GTK: 'Gangtok', DDN: 'Dehradun', SXR: 'Srinagar', PAT: 'Patna', AMD: 'Ahmedabad', BOM: 'Mumbai' };
@@ -98,12 +101,28 @@ export const TABLES = {
     head: ['Model', 'Published: mean', 'score', 'Rebuilt: mean', 'score', 'Rebuilt, ≥ 0.005 g expected: mean', 'score'],
     rows: wr.models.map((q) => [clean(q.name), ...f(q.theirs), ...f(q.rebuilt), ...f(q.strong)]),
     note: `Published: Selvan and Sinha (2024), western and central Himalaya, period 0.01 s, ${wr.theirs.himalaya} of their ${wr.theirs.n} records. Rebuilt: ${wr.n} records of ${wr.events} earthquakes from the same network (PESMOS), M ≥ ${wr.mmin}, up to ${wr.rmax} km, the plains included, from the flat-file of Sharma et al. (2025). Last two columns: the ${wr.strong.n} records of ${wr.strong.events} earthquakes for which Abrahamson et al. (2014) expect at least ${num(wr.strong.level, 3)} g. Mean: average of ln(recorded) − ln(predicted), divided by the model’s own scatter; positive when it predicts too little. Score in bits with the model’s own scatter, lower is better. Site velocities: ${wr.classes ? '1050, 535 and 290' : ''} m/s for the site classes A, B and C.` }; },
-  weakParts: ({ wr }) => { const g = (v) => (v < 0.01 ? num(v, 4) : num(v, 3)), row = (l, q) => [l, q.n, g(q.expected), g(q.recorded), sgn(q.mean)]; return {
-    title: 'Where the poor mark of Abrahamson et al. (2014) comes from', align: 'lrrrr',
-    head: ['Rebuilt records', 'Number', 'Expected PGA, median (g)', 'Recorded PGA, median (g)', 'Mean residual (in scatters)'],
+  // Strong shaking: records above a level, seen and expected (scripts/gmpe_test.mjs, `strong`)
+  strong: ({ gt }) => { const S = gt.strong, r = (o) => `${num(o.mean)} [${num(o.lo)}, ${num(o.hi)}]`, row = (label, q, c) => [label, ...[0, 1].flatMap((j) => [num(q[j].expected, 0), r(q[j]), oddsOf(c, j)])]; return {
+    title: 'Number of strong records, seen and expected', align: 'lrrrrrr',
+    head: ['Model', 'Above 0.05 g: expected', 'seen ÷ expected', 'by chance', 'Above 0.1 g: expected', 'seen ÷ expected', 'by chance'],
+    rows: [['**Seen**', `**${S.seen[0].n}**`, '', '', `**${S.seen[1].n}**`, '', ''], row('Published Indian', S.models.india, S.chance.india), row('the same, with faulting term', S.models.indiaMech, S.chance.indiaMech), row('Second set', S.models.alt, S.chance.alt), row('Best-tested set', S.models.tested, S.chance.tested), row('Best-tested set, corrected', S.models.corrected, S.chance.corrected), row('Kanno et al. (2006)', strongOf(gt, /^Kanno/), S.chance.kanno)],
+    note: `The ${S.n} records of ${S.events} shallow earthquakes of M5–7 within 100 km, corrected to rock. Expected: sum over the records of the probability that the shaking passes the level, from the median and the published scatter of the model. Brackets: 95% range from resampling whole earthquakes. By chance: how often a model that is exactly right would give as few records as were seen, or as many. The records above 0.05 g come from ${words(S.seen[0].events)} earthquakes, those above 0.1 g from ${words(S.seen[1].events)}. Corrected: with the line in magnitude that removes the average error of the best-tested model in this range.` }; },
+  strongAll: ({ gt }) => { const S = gt.strong, r = (o) => `${num(o.mean)} [${num(o.lo)}, ${num(o.hi)}]`, row = (q) => [clean(q.name), ...[0, 1].flatMap((j) => [num(q.count[j].expected, 0), r(q.count[j])])]; return {
+    title: 'Strong records expected by every model for shallow earthquakes', align: 'lrrrr',
+    head: ['Model', `Above 0.05 g (seen: ${S.seen[0].n}): expected`, 'seen ÷ expected', `Above 0.1 g (seen: ${S.seen[1].n}): expected`, 'seen ÷ expected'],
+    rows: [{ group: 'Published models' }, ...S.published.filter((q) => !/2014, China$/.test(q.name)).map(row), { group: 'Local equations' }, ...S.own.map(row)],
+    note: 'As in the table before. Here the model of Sharma et al. (2009) uses its term for faulting where the type is known and reverse faulting elsewhere; in the table before it is used for reverse faulting throughout, or with half of the term where the type is not known. The local equations receive the scatter of Abrahamson et al. (2014), as in the calculation of the bonds.' }; },
+  strongParts: ({ gt }) => { const S = gt.strong, row = (l, q) => [l, `${q.n} (${q.events})`, ...[0, 1].flatMap((j) => [q.seen[j].n, ...['india', 'tested', 'corrected'].map((k) => num(q.models[k][j].expected, 0))])]; return {
+    title: 'Strong records under other choices', align: 'lrrrrrrrrr',
+    head: ['Records', 'Number (quakes)', '0.05 g: seen', 'Indian', 'best-tested', 'corrected', '0.1 g: seen', 'Indian', 'best-tested', 'corrected'],
+    rows: [row('**Main count**', S), ...S.parts.map((q) => row(q.label.charAt(0).toUpperCase() + q.label.slice(1), q))],
+    note: 'Seen and expected number of records above 0.05 g and 0.1 g. M5 and above up to 300 km includes earthquakes larger than M7.' }; },
+  weakParts: ({ wr }) => { const g = (v) => (v < 0.01 ? num(v, 4) : num(v, 3)), row = (l, q) => [l, q.n, g(q.expected), g(q.recorded), sgn(q.mean), sgn(q.above.mean), sgn(q.above.perfect)]; return {
+    title: 'Where the poor mark of Abrahamson et al. (2014) comes from', align: 'lrrrrrr',
+    head: ['Rebuilt records', 'Number', 'Expected PGA, median (g)', 'Recorded PGA, median (g)', 'Mean residual', 'Peaks of 0.002 g and more: mean residual', 'A perfect model would show'],
     rows: [{ group: 'By expected shaking' }, ...wr.byExpected.map((q) => row(q.lo === 0 ? `below ${q.hi} g` : q.hi >= 1 ? `${q.lo} g and more` : `${q.lo}–${q.hi} g`, q)), { group: 'By magnitude' }, ...wr.byMag.map((q) => row(q.hi >= 8 ? `M${q.lo} and above` : `M${q.lo}–${q.hi}`, q)),
-      { group: 'If the model were exactly right and only stronger peaks were saved' }, ...wr.perfect.map((q) => [`peaks of ${q.threshold} g and more`, q.n, '', '', `${sgn(q.recorded)}, expected ${sgn(q.expected)}`])],
-    note: 'The network saves a record only if the shaking is strong enough. Where the model expects weak shaking, only the cases with more than expected are seen. The last two rows compare the mean residual of the records above a trigger level with the value that a perfect model would show there.' }; },
+      ['**All**', `**${wr.n}**`, '', '', `**${sgn(wr.models.find((q) => q.name === wr.reference).rebuilt.mean)}**`, `**${sgn(wr.perfect[0].recorded)}**`, `**${sgn(wr.perfect[0].expected)}**`]],
+    note: `Residuals in units of the scatter of the model. The network saves a record only if the shaking is strong enough. Where the model expects weak shaking, only the cases with more than expected are seen. The last two columns use the ${wr.perfect[0].n} peaks of 0.002 g and more and compare their mean residual with the value that a perfect model would show if weaker peaks were never saved.` }; },
   stable: ({ gt }) => { const c = gt.candidates.stable; return {
     title: 'Published models against earthquakes of the peninsula', align: 'lrrrrr',
     head: ['Model', 'Bhuj 2001: bias', 'Felt ≤ 100 km: score', 'Minus Atkinson & Adams', 'Felt ≤ 100 km: bias', 'Felt > 100 km: bias'],

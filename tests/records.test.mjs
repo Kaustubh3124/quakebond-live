@@ -13,6 +13,9 @@ test('the central comparison follows from data/central_records.csv', () => {
   // log10 y (m/s2) = 1.017 + 0.1046 M - 1.007 log10 sqrt(R^2 + 15^2) - 0.0735 for reverse faulting on rock
   for (const r of rows) near(+r.sharma2009, 10 ** (1.017 + 0.1046 * r.magnitude - 1.007 * Math.log10(Math.hypot(r.rjb_km, 15)) - 0.0735) / 9.80665, 2e-4, r.station);
   for (const [col, key] of [['sharma2009', 'india'], ['sharma2009_faulting', 'indiaMech'], ['second_set', 'alt'], ['best_tested', 'tested']]) near(avg(rows, (r) => Math.log(r.pga_rock / r[col])), gt.sets.range.models[key].mean, 1e-3, col);
+  // strong records, seen and expected by Sharma et al. (2009), whose scatter on rock is the same everywhere (0.3227 in log10 at 0.04 s)
+  const tail = (z) => { const n = 4000, h = (9 - z) / n; let t = 0; for (let i = 0; i <= n; i++) t += (i % n ? (i % 2 ? 4 : 2) : 1) * Math.exp(-((z + i * h) ** 2) / 2); return t * h / 3 / Math.sqrt(2 * Math.PI); };
+  gt.strong.levels.forEach((g, j) => { const q = rows.filter((r) => +r.pga_rock >= g); assert.equal(q.length, gt.strong.seen[j].n); assert.equal(new Set(q.map((r) => r.event)).size, gt.strong.seen[j].events); near(rows.reduce((t, r) => t + tail((Math.log10(g) - Math.log10(r.sharma2009)) / 0.3227), 0), gt.strong.models.india[j].expected, 0.15, `above ${g} g`); });
   for (const [set, key] of [['first', 'first'], ['new', 'fresh']]) { // each set on its own
     const q = rows.filter((r) => r.set === set), g = gt.second.groups[key]; assert.equal(q.length, g.n); assert.equal(new Set(q.map((r) => r.event)).size, g.events);
     near(avg(q, (r) => Math.log(r.pga_rock / r.sharma2009)), g.models.india.mean, 1e-3, set); near(avg(q, (r) => Math.log(r.pga_rock / r.best_tested)), g.models.tested.mean, 1e-3, set);

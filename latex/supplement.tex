@@ -766,7 +766,9 @@ Best-tested set & 139\% [96, 178] & 159\% [118, 208] & 135\% [93, 179] & 152\% [
 
 To see where the difference comes from, we chose records of the same kind from the flat-file of \citet{sharma2025}: network PESMOS, $M \geq 3$, up to 366 km, the same region. The records of the study are not listed, so the selections are similar and not equal. The script \texttt{weak\_records.py} scores the same models in the same way on our 389 records of 100 earthquakes and finds the same picture (Table~\ref{tab:weak}), with a mean of +0.60 for \citet{ask2014}.
 
-Table~\ref{tab:weakparts} explains it. For 203 of the 389 records this model expects less than 0.0025\,g, and there the saved peaks are 1.0 to 1.7 standard deviations stronger. Where it expects 0.005\,g or more, they are 0.4 weaker, as in our own test. A model that is exactly right would show the same pattern. If only peaks above 0.002\,g were saved, its mean residual over the 321 records above this level would be +0.65; the observed value is +0.66. With this trigger in the likelihood the records average 59\% [32, 87] of the predictions; without it they appear to be 168\% [133, 208].
+Table~\ref{tab:weakparts} explains it. For 203 of the 389 records this model expects less than 0.0025\,g, and there the saved peaks are 1.0 to 1.7 standard deviations stronger. Where it expects 0.005\,g or more, they are 0.4 weaker, as in our own test. If only peaks above 0.002\,g were saved, a model that is exactly right would have a mean residual of +0.65 over the 321 records above this level; the observed value is +0.66. With this trigger in the likelihood the records average 59\% [32, 87] of the predictions; without it they appear to be 168\% [133, 208].
+
+The trigger does not explain everything, however. The two means agree partly because two deviations cancel (last columns of Table~\ref{tab:weakparts}). Where less than 0.005\,g is expected, the peaks are 0.2--0.5 standard deviations stronger than the trigger can explain, and by magnitude the surplus sits in earthquakes below $M4$, which no bond counts. Where 0.02\,g or more is expected, they are 1.0 weaker. If the misfit may depend on the expected shaking, with a trigger at 0.002\,g, the records are 1.7 times the prediction where 0.002\,g is expected, about equal to it at 0.005\,g and 0.4 times it at 0.03\,g. With a trigger at 0.005\,g the data cannot tell whether there is such a slope. Errors in magnitude and distance, which move the expected shaking away from the true value, produce a part of such a slope.
 
 The two rankings answer different questions. Theirs shows which model lies closest to the peaks that the network saved, most of them weak. Ours asks how well a model does where a record was to be expected, and that is the shaking that decides a bond. They agree on \citet{kanno2006}, which does well in both. \citet{selvan2024} left out the model of \citet{sharma2009}, because in their view its value at 0.04 s cannot stand for PGA. On the rebuilt selection it is by far the worst of the eight models that we tried.
 
@@ -792,31 +794,128 @@ Sharma et al. 2009 (Himalaya, Zagros) & -- & -- & $-$2.98 & 8.50 & $-$2.65 & 7.0
 
 \begin{table}[htbp]\centering
 \caption{Where the low mark of \citet{ask2014} comes from.}\label{tab:weakparts}
-{\scriptsize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrr@{}}
+{\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{26mm}rrrrrr@{}}
 \toprule
-Rebuilt records & Number & \multicolumn{1}{r}{\shortstack[r]{Expected PGA, \\ median (g)}} & \multicolumn{1}{r}{\shortstack[r]{Recorded PGA, \\ median (g)}} & \multicolumn{1}{r}{\shortstack[r]{Mean residual \\ (in scatters)}} \\
+Rebuilt records & Number & \multicolumn{1}{r}{\shortstack[r]{Expected PGA, \\ median (g)}} & \multicolumn{1}{r}{\shortstack[r]{Recorded PGA, \\ median (g)}} & \multicolumn{1}{r}{\shortstack[r]{Mean residual}} & \multicolumn{1}{r}{\shortstack[r]{Peaks of \\ 0.002 g and \\ more: mean \\ residual}} & \multicolumn{1}{r}{\shortstack[r]{A perfect \\ model would \\ show}} \\
 \midrule
-\multicolumn{5}{l}{\emph{By expected shaking}} \\
-below 0.001 g & 81 & 0.0006 & 0.0021 & +1.67 \\
-0.001--0.0025 g & 122 & 0.0016 & 0.0036 & +0.99 \\
-0.0025--0.005 g & 50 & 0.0037 & 0.0075 & +0.72 \\
-0.005--0.02 g & 109 & 0.0093 & 0.0078 & $-$0.28 \\
-0.02 g and more & 27 & 0.029 & 0.011 & $-$1.01 \\
+\multicolumn{7}{l}{\emph{By expected shaking}} \\
+below 0.001 g & 81 & 0.0006 & 0.0021 & +1.67 & +2.25 & +1.92 \\
+0.001--0.0025 g & 122 & 0.0016 & 0.0036 & +0.99 & +1.21 & +1.00 \\
+0.0025--0.005 g & 50 & 0.0037 & 0.0075 & +0.72 & +0.89 & +0.40 \\
+0.005--0.02 g & 109 & 0.0093 & 0.0078 & $-$0.28 & $-$0.18 & +0.07 \\
+0.02 g and more & 27 & 0.029 & 0.011 & $-$1.01 & $-$1.01 & 0.00 \\
 \addlinespace
-\multicolumn{5}{l}{\emph{By magnitude}} \\
-M3--4 & 110 & 0.0011 & 0.0038 & +1.40 \\
-M4--4.5 & 61 & 0.0039 & 0.0052 & +0.52 \\
-M4.5--5.75 & 186 & 0.0043 & 0.0046 & +0.18 \\
-M5.75 and above & 32 & 0.0058 & 0.0071 & +0.47 \\
-\addlinespace
-\multicolumn{5}{l}{\emph{If the model were exactly right and only stronger peaks were saved}} \\
-peaks of 0.002 g and more & 321 &  &  & +0.66, expected +0.65 \\
-peaks of 0.005 g and more & 181 &  &  & +0.76, expected +0.89 \\
+\multicolumn{7}{l}{\emph{By magnitude}} \\
+M3--4 & 110 & 0.0011 & 0.0038 & +1.40 & +1.68 & +1.21 \\
+M4--4.5 & 61 & 0.0039 & 0.0052 & +0.52 & +0.67 & +0.54 \\
+M4.5--5.75 & 186 & 0.0043 & 0.0046 & +0.18 & +0.19 & +0.45 \\
+M5.75 and above & 32 & 0.0058 & 0.0071 & +0.47 & +0.47 & +0.42 \\
+\textbf{All} & \textbf{389} &  &  & \textbf{+0.60} & \textbf{+0.66} & \textbf{+0.65} \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize The network saves a record only if the shaking is strong enough. Where the model expects weak shaking, only the cases with more than expected are seen. The last two rows compare the mean residual of the records above a trigger level with the value that a perfect model would show there.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Residuals in units of the scatter of the model. The network saves a record only if the shaking is strong enough. Where the model expects weak shaking, only the cases with more than expected are seen. The last two columns use the 321 peaks of 0.002 g and more and compare their mean residual with the value that a perfect model would show if weaker peaks were never saved.\end{minipage}
 \end{table}
+
+\subsection{Strong shaking}\label{sec:strong}
+This section was added on 29 December 2026, after the main results were known.
+
+\paragraph{Why count.} A bond pays when shaking passes a level. A model can be right on average and still expect too many or too few strong records, for instance if it errs near the fault or if its scatter is wrong. The number of records that pass a level $a$ should be close to
+\begin{equation}
+N(a) = \sum_i \Phi\left(\frac{\mu_i - \ln a}{\sigma_i}\right),
+\end{equation}
+where $\mu_i$ is the logarithm of the median that the model predicts on rock at record $i$ and $\sigma_i$ its published scatter. The same calculation sets the level of a bond; here it is applied to the earthquakes that happened. We use the 117 records of the central range, $M$5--7 within 100 km.
+
+\paragraph{Results.} Of these records 31 pass 0.05\,g, 11 pass 0.1\,g and three pass 0.2\,g on rock (Table~\ref{tab:strong}). The published Indian model expects 72, 38 and 15. The best-tested model expects 38, 19 and 8. The first number is within chance, the second hardly. To judge this we let every earthquake and every record draw its own deviation from the model, 20,000 times, and gave the earthquake the share of the variance that it has in \citet{ask2014}. As few as 11 records above 0.1\,g come up in 3.0\% of these runs, and in 1.6\%--4.7\% if the share of the earthquake is 20\%--50\%. For the published Indian model it is less than 0.1\%, with or without the term for faulting. A resampling range is less reliable here, because five earthquakes supply all records above 0.1\,g.
+
+With the line in magnitude that removes its average error, the best-tested model expects 10 records above 0.1\,g, but only 22 above 0.05\,g. The model of \citet{kanno2006} behaves in the same way. Neither is therefore right at both levels: 20 records lie between 0.05 and 0.1\,g, where they expect 12 and 10. All 31 records above 0.05\,g come from eight earthquakes, so one or two unusual ones can decide either count.
+
+\begin{table}[htbp]\centering
+\caption{Number of strong records, seen and expected.}\label{tab:strong}
+{\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{34mm}rrrrrr@{}}
+\toprule
+Model & \multicolumn{1}{r}{\shortstack[r]{Above 0.05 g: \\ expected}} & \multicolumn{1}{r}{\shortstack[r]{seen $\div$ \\ expected}} & by chance & \multicolumn{1}{r}{\shortstack[r]{Above 0.1 g: \\ expected}} & \multicolumn{1}{r}{\shortstack[r]{seen $\div$ \\ expected}} & by chance \\
+\midrule
+\textbf{Seen} & \textbf{31} &  &  & \textbf{11} &  &  \\
+Published Indian & 72 & 0.43 [0.17, 0.67] & $<$0.1\% as few & 38 & 0.29 [0.09, 0.43] & $<$0.1\% as few \\
+the same, with faulting term & 57 & 0.54 [0.22, 0.84] & $<$0.1\% as few & 29 & 0.38 [0.15, 0.51] & $<$0.1\% as few \\
+Second set & 33 & 0.93 [0.55, 1.24] & 34\% as few & 17 & 0.64 [0.39, 0.99] & 4.5\% as few \\
+Best-tested set & 38 & 0.83 [0.45, 1.02] & 11\% as few & 19 & 0.58 [0.28, 0.92] & 3.0\% as few \\
+Best-tested set, corrected & 22 & 1.41 [1.01, 1.92] & 2.4\% as many & 10 & 1.06 [0.56, 2.71] & 46\% as many \\
+Kanno et al. (2006) & 21 & 1.46 [0.96, 2.27] & 2.1\% as many & 11 & 1.01 [0.49, 3.93] & 54\% as many \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize The 117 records of 33 shallow earthquakes of M5--7 within 100 km, corrected to rock. Expected: sum over the records of the probability that the shaking passes the level, from the median and the published scatter of the model. Brackets: 95\% range from resampling whole earthquakes. By chance: how often a model that is exactly right would give as few records as were seen, or as many. The records above 0.05 g come from eight earthquakes, those above 0.1 g from five. Corrected: with the line in magnitude that removes the average error of the best-tested model in this range.\end{minipage}
+\end{table}
+
+\paragraph{Every model.} Table~\ref{tab:strongall} repeats the count for all models. Six of the thirteen published ones are within the resampling range at both levels: \citet{zhao2006}, \citet{kanno2006}, Boore and Atkinson (2008), Campbell and Bozorgnia (2008), \citet{boore2014} and \citet{cauzzi2015}. Our reference is not among them. The count also confirms the two groups of local equations (Section~\ref{sec:family}). The six that predict too much within 100 km expect too many strong records as well. Of the other six all but \citet{ansary2014} are within the range at both levels, and that of \citet{jain2000} is the only model of all that expects about the right number at both, 32 and 11. This is no independent success. It was fitted to three earthquakes of $M$5.5--7.0 in the central Himalaya, most likely those of 1986, 1991 and 1999, which also supply most of our strong records. The equation of \citet{ansary2014}, whose average looks right, expects only two records above 0.1\,g.
+
+\begin{table}[htbp]\centering
+\caption{Strong records expected by every model for shallow earthquakes.}\label{tab:strongall}
+{\scriptsize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model & \multicolumn{1}{r}{\shortstack[r]{Above 0.05 g \\ (seen: 31): \\ expected}} & \multicolumn{1}{r}{\shortstack[r]{seen $\div$ \\ expected}} & \multicolumn{1}{r}{\shortstack[r]{Above 0.1 g \\ (seen: 11): \\ expected}} & \multicolumn{1}{r}{\shortstack[r]{seen $\div$ \\ expected}} \\
+\midrule
+\multicolumn{5}{l}{\emph{Published models}} \\
+Sharma et al. 2009 (Himalaya, Zagros) & 65 & 0.48 [0.18, 0.77] & 34 & 0.32 [0.11, 0.47] \\
+Zhao et al. 2006 (Japan) & 30 & 1.02 [0.63, 1.38] & 15 & 0.74 [0.39, 1.78] \\
+Kanno et al. 2006 (Japan) & 21 & 1.46 [0.96, 2.27] & 11 & 1.01 [0.49, 3.93] \\
+Boore \& Atkinson 2008 & 31 & 0.99 [0.62, 1.33] & 15 & 0.74 [0.43, 1.32] \\
+Campbell \& Bozorgnia 2008 & 33 & 0.94 [0.50, 1.38] & 14 & 0.80 [0.43, 1.98] \\
+Akkar \& Bommer 2010 (Europe, Middle East) & 33 & 0.94 [0.53, 1.32] & 18 & 0.61 [0.36, 0.93] \\
+Abrahamson et al. 2014 & 38 & 0.83 [0.45, 1.02] & 19 & 0.58 [0.28, 0.92] \\
+Boore et al. 2014 & 30 & 1.04 [0.60, 1.45] & 16 & 0.69 [0.44, 1.12] \\
+Boore et al. 2014, China/Turkey & 33 & 0.93 [0.55, 1.24] & 17 & 0.64 [0.39, 0.99] \\
+Campbell \& Bozorgnia 2014 & 40 & 0.77 [0.42, 0.97] & 21 & 0.54 [0.29, 0.75] \\
+Chiou \& Youngs 2014 & 41 & 0.76 [0.42, 0.96] & 21 & 0.53 [0.23, 0.76] \\
+Cauzzi et al. 2015 (global) & 27 & 1.17 [0.71, 1.75] & 13 & 0.82 [0.41, 2.12] \\
+Nath et al. 2012 (Shillong) & 42 & 0.74 [0.38, 0.95] & 21 & 0.52 [0.24, 0.81] \\
+\addlinespace
+\multicolumn{5}{l}{\emph{Local equations}} \\
+Aman et al. 1995 & 63 & 0.49 [0.21, 0.70] & 28 & 0.39 [0.13, 0.61] \\
+Singh et al. 1996 & 70 & 0.45 [0.18, 0.65] & 34 & 0.33 [0.10, 0.56] \\
+Sharma 1998 & 60 & 0.52 [0.21, 0.74] & 26 & 0.42 [0.14, 0.70] \\
+Jain et al. 2000 & 32 & 0.98 [0.47, 1.37] & 11 & 1.01 [0.45, 1.34] \\
+Iyengar \& Ghosh 2004 & 50 & 0.61 [0.28, 0.84] & 21 & 0.53 [0.20, 0.91] \\
+Ansary 2014 & 11 & 2.92 [1.61, 4.17] & 2 & 6.76 [2.85, 14.94] \\
+Kumar et al. 2017 & 38 & 0.82 [0.40, 1.10] & 15 & 0.76 [0.31, 1.38] \\
+Bajaj \& Anbazhagan 2018 & 18 & 1.71 [0.70, 2.69] & 4 & 2.76 [0.88, 4.78] \\
+Ramkrishnan et al. 2021 & 25 & 1.27 [0.73, 1.75] & 9 & 1.26 [0.59, 3.33] \\
+Kumar et al. 2021 & 58 & 0.54 [0.22, 0.77] & 25 & 0.45 [0.15, 0.73] \\
+Ramkrishnan et al. 2022 & 67 & 0.47 [0.20, 0.65] & 39 & 0.28 [0.10, 0.49] \\
+Gogoi et al. 2023 & 24 & 1.27 [0.60, 1.83] & 8 & 1.41 [0.67, 2.03] \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize As in the table before. Here the model of Sharma et al. (2009) uses its term for faulting where the type is known and reverse faulting elsewhere; in the table before it is used for reverse faulting throughout, or with half of the term where the type is not known. The local equations receive the scatter of Abrahamson et al. (2014), as in the calculation of the bonds.\end{minipage}
+\end{table}
+
+\paragraph{Other choices.} The result does not depend on the correction for soil, on converted magnitudes or on the limits of the central range (Table~\ref{tab:strongparts}). At 0.1\,g the surplus of the best-tested model comes from the seven earthquakes from $M$5.8 up, at 0.05\,g from the smaller ones. The strong records come almost only from the first set; the new set has two. Errors in distance and magnitude spread the predictions and raise the expected number of strong records, but further errors of 5 km and 0.2 units would add only 1\%. Stations that stayed silent are missing from the data. They did not see such shaking, so with them the expected numbers would be higher and the seen ones the same. For deep earthquakes the count says nothing, since all 14 records above 0.05\,g come from the earthquake of 6 August 1988.
+
+\begin{table}[htbp]\centering
+\caption{Strong records under other choices.}\label{tab:strongparts}
+{\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{30mm}rrrrrrrrr@{}}
+\toprule
+Records & \multicolumn{1}{r}{\shortstack[r]{Number \\ (quakes)}} & 0.05 g: seen & Indian & best-tested & corrected & 0.1 g: seen & Indian & best-tested & corrected \\
+\midrule
+\textbf{Main count} & 117 (33) & 31 & 72 & 38 & 22 & 11 & 38 & 19 & 10 \\
+As recorded, not corrected to rock & 117 (33) & 37 & 82 & 45 & 27 & 15 & 49 & 24 & 12 \\
+First set only & 56 (13) & 29 & 39 & 28 & 19 & 9 & 24 & 16 & 10 \\
+New set only & 61 (20) & 2 & 33 & 9 & 3 & 2 & 15 & 3 & 1 \\
+M5--5.7 & 82 (26) & 7 & 47 & 16 & 6 & 5 & 24 & 6 & 2 \\
+M5.8--7 & 35 (7) & 24 & 25 & 21 & 16 & 6 & 15 & 13 & 9 \\
+Only magnitudes reported as Mw & 72 (16) & 31 & 47 & 31 & 20 & 11 & 27 & 17 & 10 \\
+M5 and above up to 300 km & 230 (64) & 35 & 90 & 43 & 26 & 14 & 44 & 21 & 13 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Seen and expected number of records above 0.05 g and 0.1 g. M5 and above up to 300 km includes earthquakes larger than M7.\end{minipage}
+\end{table}
+
+\paragraph{Felt reports.} They are a second kind of evidence. At the 325 places where the best-tested model expects 0.1\,g or more on the ground, the reports of 27 earthquakes average $-$0.85 [$-$1.41, $-$0.27] intensity units relative to its prediction, and those assigned by experts $-$0.91 [$-$1.30, $-$0.53]. Where it expects less, the difference is $-$0.25 [$-$0.49, $-$0.03]. For \citet{kanno2006} the values are +0.20 [$-$0.55, 0.91] and +0.27 [0.04, 0.53], so this model does not predict too much where it expects strong shaking.
+
+\paragraph{What it means for a bond.} The 2\% levels of the five cities where such a bond makes sense lie at 0.03--0.15\,g with the best-tested set and at 0.07--0.31\,g with the published Indian set. If the corrected reference is right, bonds set with the best-tested models attach in 1.3\% of years there and those set with the Indian models in 0.55\%; with \citet{kanno2006} the values are 1.3\% and 0.56\%. The equation of \citet{jain2000} points the other way, because it expects stronger shaking at a distance. If it is right, bonds set with the best-tested models attach in 2.5\% of years on average over the nine cities, and those set with the Indian models in 0.9\% (Table~\ref{tab:familybonds}). So the count does not settle how often our own design would pay. The Indian design pays too rarely under each of these models. We found all this while looking at the data. The third test therefore asks the same question of Iranian records, with rules that were published before these data opened (\texttt{docs/protocol-third-test.md}).
 
 \subsection{Deep earthquakes}
 Instruments put \citet{parker2022} first (Table~\ref{tab:slab}), and it was chosen every time in the test with one earthquake left out. Its lead over \citet{atkinsonboore2003} is small but beyond chance, 0.14 [0.05, 0.29] bits. The result is still not firm, for two reasons. The new set holds few deep records (9 of 4 earthquakes), but they average 2.0 times its predictions and fit \citet{abrahamson2016} better by more than chance. And felt reports do not decide. With our relation only \citet{gupta2010} scores worse than it by more than chance and none better; with the relation of \citet{panjamani2016} four models would score better, among them \citet{abrahamson2016}. The second model set therefore uses that model for deep earthquakes. The models of \citet{gupta2010}, written for the Indo-Burma subduction zone, and of \citet{sharma2009}, which is often applied to the whole region, are in the lower half of the list. Records average 48\% [33, 62] of the predictions of \citet{gupta2010}.
@@ -1994,7 +2093,7 @@ Program & Result file in \texttt{data} & Section \\
 \texttt{backtest.mjs} & \texttt{backtest.json} & \ref{sec:aftershocks} \\
 \texttt{retrofit\_study.mjs} & \texttt{retrofit\_study.json} & \ref{sec:retro} \\
 \texttt{worked\_example.mjs} & \texttt{worked\_example.json} & online guide \\
-\texttt{third\_test.py} & (opens on 31 December 2026) & third test, rules public \\
+\texttt{third\_test.py}, \texttt{third\_test\_strong.py} & (opens on 31 December 2026) & third test, rules public \\
 \bottomrule
 \end{tabular}
 \end{center}
