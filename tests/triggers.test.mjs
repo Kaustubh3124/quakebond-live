@@ -54,15 +54,38 @@ test('designed with the published Indian models, a modelled PGA trigger pays out
 
 test('the published studies cover every case and city', () => {
   const b = json('data/basis_study.json'), r = json('data/retrofit_study.json'), l = json('data/logic_tree.json');
-  assert.equal(Object.keys(b.cases).length, 16); for (const c of ['base', 'slight', 'wrongtrig', 'wrong', 'careful', 'carefultrig']) assert.equal(Object.keys(b.cases[c].avg).length, 11); for (const c of Object.values(b.cases)) assert.equal(Object.keys(c.cities).length, 9);
+  assert.equal(Object.keys(b.cases).length, 16); for (const c of ['base', 'slight', 'wrongtrig', 'wrong', 'careful', 'carefultrig']) assert.equal(Object.keys(b.cases[c].avg).length, 11); for (const c of Object.values(b.cases)) assert.equal(Object.keys(c.cities).length, c.quiet ? 9 : 5); assert.equal(Object.values(b.cases).filter((c) => c.quiet).length, 6);
   assert.equal(r.models.tested.length, 9); assert.deepEqual(l.branches, [2187, 2187]); near(l.modelled.variance.reduce((a, v) => a + v.share, 0), 1, 0.1, 'first-order shares');
 });
 
 test('in the published study every trigger faces the same losses', () => {
-  // Years with both a loss and a payout, counted from the losses and from the payouts, must agree. Until 29 December 2026 they did
-  // not for the learned triggers in quiet cities. (The circle is left out: its radius changes between seeds, and so the averages differ.)
-  for (const [name, c] of Object.entries(json('data/basis_study.json').cases)) for (const [id, q] of Object.entries(c.cities)) for (const [k, t] of Object.entries(q.t)) if (k !== 'box') near(t.pfl * (1 - t.falseShare), q.lossP * (1 - t.missShare), 1e-3, `${name} ${id} ${k}`);
+  // Years with both a loss and a payout, counted from the payouts and from the losses, must agree. Until 29 December 2026 they did
+  // not for the learned triggers in quiet cities. The file has four decimals, which sets the tolerance.
+  for (const [name, c] of Object.entries(json('data/basis_study.json').cases)) for (const [id, q] of Object.entries(c.cities)) for (const [k, t] of Object.entries(q.t)) near(t.pfl - t.fals, q.lossP - t.miss, 2.1e-4, `${name} ${id} ${k}`);
 });
+
+test('every earthquake within 300 km counts, however weak, and the shaking map is computed for each', () => {
+  const BOM = bondOf(E, 'BOM').bond, set = R.stochasticSet(E.grid, [BOM], E.b.b, 20000, 5), ev = R.siteEvents(set, BOM, { n: 5, seed: 6 });
+  assert.equal(ev.length, set.events.filter((e) => H.distKm(e.lat, e.lon, BOM.lat, BOM.lon) <= 300).length); assert.ok(ev.filter((v) => v.station < 0.003).length > 50);
+  assert.ok(ev.every((v) => v.shakemap > 0 && v.model > 0 && v.loss > 0 && v.low >= 0 && v.low <= 1));
+});
+
+test('a trigger on one station pays as often as the hazard curves say, with the right and with a wrong design model', () => {
+  // Weak earthquakes were left out of the simulation until 29 December 2026. In Mumbai this lowered the level of the Indian design
+  // from 0.0063 to 0.0035 g, so the simulated bond paid in 2.6% of years and not in 2.0%.
+  for (const [id, rows] of [['BOM', 'india'], ['PAT', 'india'], ['BOM', 'tested']].map(([id, k]) => [id, k])) {
+    const { bond } = bondOf(E, id), Y = 60000, sim = (o, k) => R.siteEvents(R.stochasticSet(E.grid, [bond], E.b.b, Y, k), bond, { ...o, n: 1, stations: 1, seed: k + 1 }), D = sim({ truth: rows, contract: rows }, 21), S = sim({ truth: 'tested', contract: rows }, 23);
+    const s = R.basisStudy(D, S, Y, bond.pa, bond.pe, { keys: ['station'] }).res.station, want = json('data/gmpe_compare.json').rows.find((r) => r.id === id).recorded[rows]; near(s.A / want.A, 1, 0.1, `${id} ${rows}: level`); near(s.pfl / want.pReal, 1, 0.12, `${id} ${rows}: years with a payout`);
+  }
+});
+
+test('the averages cover only cities whose insured layer lies in the range of the damage curves', () => {
+  const b = json('data/basis_study.json'); near(b.first, R.buildings().reduce((a, c) => a + c.share * c.lr[0], 0), 1e-6);
+  for (const [id, c] of Object.entries(b.cases.base.cities)) { assert.equal(c.Le > b.first, b.core.includes(id), id); assert.ok(b.core.includes(id) ? c.low < 0.1 : c.low > 0.4, id); }
+  for (const [name, c] of Object.entries(b.cases)) for (const [k, v] of Object.entries(c.avg)) near(v.he, b.core.reduce((a, id) => a + c.cities[id].t[k].he, 0) / b.core.length, 6e-4, `${name} ${k}`);
+});
+
+test('without loss below the first step of the damage curves', () => { const { lr } = R.buildings()[4]; assert.ok(lr[0] > 0); assert.equal(R.curveAt(lr, 0.049, true), 0); near(R.curveAt(lr, 0.025), lr[0] / 2, 1e-12); near(R.curveAt(lr, 0.3, true), R.curveAt(lr, 0.3), 1e-12); });
 
 test('the regression index learns from weak shaking too', () => {
   const ev = Array.from({ length: 400 }, (_, i) => { const a = -6 + 4 * ((i * 0.618) % 1), x = 0.3 * Math.sin(i * 7.1); return { rec: [a, a + x, a - x, a], M: 5.5 + ((i * 0.37) % 1) * 2, dr: 20 + ((i * 0.71) % 1) * 200, depth: 15, loss: 0.02 * Math.exp(a) }; }), f = R.fitMlIndex(ev), weak = ev.filter((v) => Math.max(...v.rec) < Math.log(0.01));

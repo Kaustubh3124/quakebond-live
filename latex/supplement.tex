@@ -1106,7 +1106,9 @@ where $w$ is the principal already lost and $\Lambda(t,u)$ the expected payout b
 \subsection{What a wrong ground-motion model delivers}
 Table~\ref{tab:delivered} gives the levels and real attachment probabilities behind Figure~4 of the paper. These bonds pay on the shaking recorded at the city centre, on rock, and have no 0.05 g floor, so that all cities can be compared. Table~\ref{tab:bands} shows which earthquakes reach the 2\% level in each design. With the published Indian models 47\% of the yearly rate comes from $M$5.5--6 instead of 34\%, because the model of \citet{sharma2009} predicts strong shaking from small earthquakes. In Imphal, where deep earthquakes dominate, the shares are alike.
 
-\paragraph{The range of the Himalayan model.} The main cases use the model of \citet{sharma2009} for every shallow earthquake up to 300 km away, although its data are adequate only for $M$5--7 up to 100 km. Until 29 December 2026 our texts did not say so. Table~\ref{tab:reach} shows why it matters. In the quiet cities of the plains and the peninsula the 2\% level is weak shaking, which distant earthquakes reach easily: in Patna and Mumbai only 7\% of the yearly rate comes from within 100 km. In the second version of this set, called ``within its range'', the best-tested model takes over beyond a distance of 100 km from the rupture and above $M7$. The bonds then attach in 1.48\% of years instead of 0.98\%. The magnitude limit has little to do with this (without it the figure would be 1.50\%). At the edge of the range the predicted shaking falls at once, by a factor of 3.7 for $M5.5$, 2.3 for $M6$ and 1.1 for $M7$. This version is therefore a way to set a level, not a model of the ground.
+\paragraph{The range of the Himalayan model.} The main cases use the model of \citet{sharma2009} for every shallow earthquake up to 300 km away, although its data are adequate only for $M$5--7 up to 100 km. Until 29 December 2026 our texts did not say so. Table~\ref{tab:reach} shows why it matters. In the quiet cities of the plains and the peninsula the 2\% level is weak shaking, which distant earthquakes reach easily: in Patna and Mumbai only 7\% of the yearly rate comes from within 100 km. In the second version of this set, called ``within its range'', the best-tested model takes over beyond a distance of 100 km from the rupture and above $M7$. The bonds then attach in 1.48\% of years instead of 0.98\%. On this average half of the error disappears, but most of the change happens in Delhi and Patna. In the five cities where such a bond makes sense (Section~\ref{sec:triggers}) the values are 1.22\% and 0.91\%, and only 28\% of the error disappears (Table~\ref{tab:truthscore}). The magnitude limit has little to do with this (without it the figure would be 1.50\%). At the edge of the range the predicted shaking falls at once, by a factor of 3.7 for $M5.5$, 2.3 for $M6$ and 1.1 for $M7$. This version is therefore a way to set a level, not a model of the ground.
+
+\paragraph{Distance.} All levels count earthquakes within 300 km of the city. If those up to 500 km away can trigger the bond as well, the chance of passing the same levels is 2.06\% on average in the five cities where such a bond makes sense and 2.30\% over all nine, with 3.05\% in Delhi. If the design counts them too, the bonds set with the published Indian models attach in 0.87\% (five cities) and 0.89\% (nine) of years, and in 1.15\% and 1.42\% with the Himalayan model within its range. The models for shallow earthquakes are made for distances up to 300 or 400 km, so this is only a check.
 
 \paragraph{Faulting.} The model of \citet{sharma2009} is applied here for reverse faulting, the mechanism of the great Himalayan earthquakes. It predicts 49\% of that shaking for other faulting. Reverse faulting is the most common type among the earthquakes with strong-motion records, but not the only one. With half of the faulting term for all shallow earthquakes, the trigger levels are 1.7 instead of 2.1 times those of the best-tested set, and the bonds attach in 1.3\% of years on average (0.6\%--2.0\% in single cities) instead of 1.0\%. If the model is also kept within its range they attach in 1.7\%. (An earlier version of this calculation applied the term to deep earthquakes as well, whose model has no such term. It gave 1.3\% too.)
 
@@ -1155,21 +1157,55 @@ Abrahamson et al. 2014, corrected & -- & \begin{tabular}[t]{@{}r@{}}1.48\% \\ {}
 \end{table}
 
 \begin{table}[htbp]\centering
+\caption{Real chance of a payout in the five cities where such a bond makes sense, promised at 2\% a year.}\label{tab:truthscore}
+{\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Shallow earthquakes follow & \multicolumn{1}{r}{\shortstack[r]{Bond set \\ with: \\ best-tested}} & second set & \multicolumn{1}{r}{\shortstack[r]{published \\ Indian}} & \multicolumn{1}{r}{\shortstack[r]{the same, \\ within its \\ range}} \\
+\midrule
+Boore et al. 2014 & 1.25\% & 1.59\% & 0.52\% & 0.71\% \\
+Boore \& Atkinson 2008 & 1.36\% & 1.75\% & 0.54\% & 0.76\% \\
+Kanno et al. 2006 (Japan) & 1.29\% & 1.63\% & 0.56\% & 0.76\% \\
+Boore et al. 2014, China/Turkey & 1.59\% & 2.05\% & 0.63\% & 0.90\% \\
+Nath et al. 2012 (Shillong) & 1.72\% & 2.19\% & 0.76\% & 1.02\% \\
+Cauzzi et al. 2015 (global) & 1.66\% & 2.11\% & 0.70\% & 0.98\% \\
+Zhao et al. 2006 (Japan) & 1.77\% & 2.25\% & 0.77\% & 1.05\% \\
+Akkar \& Bommer 2010 (Europe, Middle East) & 1.74\% & 2.23\% & 0.69\% & 0.99\% \\
+Chiou \& Youngs 2014 & 1.82\% & 2.37\% & 0.78\% & 1.07\% \\
+Campbell \& Bozorgnia 2008 & 1.97\% & 2.62\% & 0.64\% & 1.04\% \\
+Campbell \& Bozorgnia 2014 & 1.92\% & 2.47\% & 0.81\% & 1.13\% \\
+Abrahamson et al. 2014 & 1.97\% & 2.51\% & 0.89\% & 1.20\% \\
+Sharma et al. 2009 (Himalaya, Zagros) & 4.35\% & 5.64\% & 1.64\% & 2.58\% \\
+\addlinespace
+\multicolumn{5}{l}{\emph{The models we use}} \\
+Best-tested set & 2.00\% & 2.54\% & 0.91\% & 1.22\% \\
+the same, corrected for its own error & 1.30\% & 1.67\% & 0.55\% & 0.74\% \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Average of Guwahati, Imphal, Gangtok, Dehradun and Srinagar. In the other four cities a chance of 2\% a year means shaking of about 1\% of g or less.\end{minipage}
+\end{table}
+
+\begin{table}[htbp]\centering
 \caption{What a bond promised at 2\% a year delivers if the best-tested models are right.}\label{tab:delivered}
 {\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lrrrrrrrrr@{}}
 \toprule
 City & \multicolumn{1}{r}{\shortstack[r]{Level, \\ best-tested \\ (g)}} & \multicolumn{1}{r}{\shortstack[r]{Level, \\ Indian \\ (g)}} & \multicolumn{1}{r}{\shortstack[r]{Real \\ chance a \\ year}} & \multicolumn{1}{r}{\shortstack[r]{Price \\ paid / \\ expected \\ loss}} & \multicolumn{1}{r}{\shortstack[r]{Indian, \\ within \\ its \\ range: \\ level (g)}} & \multicolumn{1}{r}{\shortstack[r]{Real \\ chance a \\ year}} & \multicolumn{1}{r}{\shortstack[r]{Price \\ paid / \\ expected \\ loss}} & \multicolumn{1}{r}{\shortstack[r]{Second \\ set: \\ level (g)}} & \multicolumn{1}{r}{\shortstack[r]{Real \\ chance a \\ year}} \\
 \midrule
-Delhi & 0.004 & 0.023 & \textbf{0.46\%} & 11.1$\times$ & 0.004 & \textbf{1.99\%} & 3.3$\times$ & 0.006 & 1.44\% \\
+\multicolumn{10}{l}{\emph{The 2\% level is strong enough to do damage}} \\
 Guwahati & 0.064 & 0.095 & \textbf{1.16\%} & 4.6$\times$ & 0.082 & \textbf{1.43\%} & 4.3$\times$ & 0.044 & 3.12\% \\
 Imphal & 0.145 & 0.308 & \textbf{0.64\%} & 11.6$\times$ & 0.315 & \textbf{0.62\%} & 11.9$\times$ & 0.118 & 2.64\% \\
 Gangtok & 0.051 & 0.089 & \textbf{1.10\%} & 5.2$\times$ & 0.078 & \textbf{1.30\%} & 4.9$\times$ & 0.044 & 2.33\% \\
 Dehradun & 0.028 & 0.066 & \textbf{0.72\%} & 7.3$\times$ & 0.040 & \textbf{1.36\%} & 4.9$\times$ & 0.028 & 1.99\% \\
 Srinagar & 0.048 & 0.085 & \textbf{0.92\%} & 5.7$\times$ & 0.063 & \textbf{1.39\%} & 4.5$\times$ & 0.038 & 2.62\% \\
+\textbf{Average of these five} &  &  & \textbf{0.91\%} &  &  & \textbf{1.22\%} &  &  & \textbf{2.54\%} \\
+\addlinespace
+\multicolumn{10}{l}{\emph{The 2\% level is 1\% of g or less}} \\
+Delhi & 0.004 & 0.023 & \textbf{0.46\%} & 11.1$\times$ & 0.004 & \textbf{1.99\%} & 3.3$\times$ & 0.006 & 1.44\% \\
 Patna & 0.005 & 0.022 & \textbf{0.40\%} & 13.8$\times$ & 0.005 & \textbf{1.84\%} & 3.5$\times$ & 0.006 & 1.56\% \\
 Ahmedabad & 0.011 & 0.015 & \textbf{1.36\%} & 4.8$\times$ & 0.015 & \textbf{1.36\%} & 4.8$\times$ & 0.007 & 3.03\% \\
 Mumbai & 0.006 & 0.006 & \textbf{2.03\%} & 3.5$\times$ & 0.006 & \textbf{2.03\%} & 3.5$\times$ & 0.004 & 2.72\% \\
+\textbf{Average of all nine} &  &  & \textbf{0.98\%} &  &  & \textbf{1.48\%} &  &  & \textbf{2.39\%} \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Trigger on recorded shaking at the city centre, on rock, without the 0.05 g floor, set to attach with a 2\% chance a year according to each model set. Within its range: Sharma et al. (2009) only for M5--7 up to 100 km, the best-tested model elsewhere. Three times the expected loss is the intended price.\end{minipage}
@@ -1387,11 +1423,34 @@ Mumbai & 0.006 & 1.58\% & 0.42\%--2.85\% \\
 \begin{equation}
 \ln y_{eik} = \mu_k(m_e,d_{ei},z_e) + a_{ik} + \tau_k H_{ek} + \phi_k W_{eik}, \label{eq:field}
 \end{equation}
-with the soil term $a$ of \citet{boore2014}, one between-event term $H$ for each earthquake and a field $W$ of within-event terms, both standard normal. Within-event terms at distance $h$ have the correlation $\exp(-3h/40.7)$ that \citet{jayaram2009} give for PGA where ground conditions are clustered; we use this range for all periods. Terms of different periods have the correlation of \citet{baker2008}. The other published value of the range, 8.5 km, is a test case. Models that publish only a total spread are split into 54\% between and 84\% within earthquakes, the average of the models that give both. Earthquakes that cannot reach 0.04 g on soft soil even three standard deviations above the median, and 0.02 g under the contract's model, are skipped.
+with the soil term $a$ of \citet{boore2014}, one between-event term $H$ for each earthquake and a field $W$ of within-event terms, both standard normal. Within-event terms at distance $h$ have the correlation $\exp(-3h/40.7)$ that \citet{jayaram2009} give for PGA where ground conditions are clustered; we use this range for all periods. Terms of different periods have the correlation of \citet{baker2008}. The other published value of the range, 8.5 km, is a test case. Models that publish only a total spread are split into 54\% between and 84\% within earthquakes, the average of the models that give both. Every earthquake counts, however weak its shaking.
 
 \paragraph{What the calculation agent sees.} The reported magnitude has an error of 0.1, each coordinate of the epicentre and the depth an error of 5 km (standard deviations). Station records are exact, unless a station fails.
 
 \paragraph{Layer and payouts.} The sponsor's layer runs from the 1-in-50-year to the 1-in-200-year loss of the design history. Each trigger attaches and exhausts at the levels its index passes with the same frequencies in that history. Layer losses and payouts of one year add up and are capped at 1.
+
+\paragraph{Cities.} The damage curves begin at 0.05 g. Below that we let the loss fall linearly to zero, which is our assumption. Table~\ref{tab:layers} shows where it matters. In Delhi, Patna, Ahmedabad and Mumbai even the 1-in-200-year loss is smaller than the first value of the curves, and 45\%--62\% of the insured loss comes from shaking below 0.05 g. A comparison of triggers there would test our straight line. In the other five cities this part is at most 5\%, and if there were no loss at all below 0.05 g, no trigger would change by more than two percentage points (Table~\ref{tab:stress}). The averages in this section and in the paper cover these five cities. Table~\ref{tab:mlcity} lists all nine.
+
+\begin{table}[htbp]\centering
+\caption{Where the insured layer lies.}\label{tab:layers}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+City & \multicolumn{1}{r}{\shortstack[r]{PGA on rock \\ reached with \\ 2\% a year (g)}} & \multicolumn{1}{r}{\shortstack[r]{1-in-50-year \\ loss}} & \multicolumn{1}{r}{\shortstack[r]{1-in-200-year \\ loss}} & \multicolumn{1}{r}{\shortstack[r]{Insured loss \\ from shaking \\ below 0.05 g}} & \multicolumn{1}{r}{\shortstack[r]{Compared in \\ the paper}} \\
+\midrule
+Guwahati & 0.064 & 0.257\% & 2.004\% & 1\% & yes \\
+Imphal & 0.145 & 1.830\% & 14.170\% & 0\% & yes \\
+Gangtok & 0.051 & 0.192\% & 2.154\% & 1\% & yes \\
+Dehradun & 0.028 & 0.087\% & 0.442\% & 5\% & yes \\
+Srinagar & 0.048 & 0.167\% & 1.102\% & 1\% & yes \\
+Delhi & 0.004 & 0.014\% & 0.069\% & 45\% & no \\
+Patna & 0.005 & 0.016\% & 0.059\% & 53\% & no \\
+Ahmedabad & 0.011 & 0.025\% & 0.075\% & 46\% & no \\
+Mumbai & 0.006 & 0.015\% & 0.051\% & 62\% & no \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Losses are shares of the value of the homes and their contents. At their first step, 0.05 g, the damage curves give 0.088\% on average over the building classes. Smaller losses follow our straight line from there to zero.\end{minipage}
+\end{table}
 
 \subsection{Trigger definitions}
 \begin{description}[style=nextline,leftmargin=6mm]
@@ -1402,14 +1461,14 @@ with the soil term $a$ of \citet{boore2014}, one between-event term $H$ for each
 \item[Regression index] A least-squares fit of $\ln(10^{-4} + \text{loss})$ on the mean of the log records, its square, the largest minus the mean record, magnitude, $\ln(\text{distance} + 10)$ and a mark for deep earthquakes.
 \item[Station and model map] The records minus the contract's median are interpolated to every home with the covariance $\tau^2 + \phi^2\rho(h)$ (simple kriging, as in ShakeMap), carried to the other periods through the correlation between periods, and turned into a portfolio loss.
 \end{description}
-Modelled PGA is a finer version of the circle, with a payout that changes smoothly with magnitude and distance, and the learned payout without recordings estimates the best possible one. The weak result of the plain circle therefore does not make up our case against triggers without recordings. In the simulation the circle also pays in fewer years (0.7\%) than the other triggers, because it cannot attach below $M5.5$, the smallest earthquake of the model, and a small circle hedges least badly.
+Modelled PGA is a finer version of the circle, with a payout that changes smoothly with magnitude and distance, and the learned payout without recordings estimates the best possible one. The weak result of the plain circle therefore does not make up our case against triggers without recordings. In the simulation the circle also pays in fewer years (0.8\%) than the other triggers, because it cannot attach below $M5.5$, the smallest earthquake of the model, and a small circle hedges least badly.
 
 \subsection{Learned triggers}\label{sec:ml}
 Boosted trees, a random forest and a neural network (scikit-learn 1.10.0, \citealt{pedregosa2011}) predict $\ln(10^{-4} + \text{loss})$ from 11 inputs: the four log records, their mean, maximum and range, the reported magnitude, $\ln(\text{distance}+10)$, depth and the modelled PGA. Two further sets of boosted trees predict the layer loss itself, between 0 and 1. The mean of the layer loss given the inputs is the payout with the smallest error variance, so they estimate the best that any trigger can do with the same inputs. One of them sees only magnitude, distance and depth.
 
-The settings were chosen once, by five-fold cross-validation grouped by year, on a simulation of Guwahati that is used for nothing else: 12 combinations for boosted trees (chosen: learning rate 0.03, 7 leaves, at least 20 samples in a leaf), 6 for the forest (200 trees, at least 3 samples, 40\% of the inputs at each split), 4 for the network (layers of 32 and 16 units, penalty 0.1) and 12 for the learned payouts (learning rate 0.03, 4 leaves, at least 20 samples). All models are trained on the design history only, and in the cases with a wrong model on a history that follows the wrong model. They learn from all simulated earthquakes, also from those that shake a city weakly, because in the quiet cities these make up a large part of the 2\% layer. The boosted trees and the network hold back a tenth of the history and stop when it is no longer predicted better. The longest run took 657 rounds for the trees and 919 for the network.
+The settings were chosen once, by five-fold cross-validation grouped by year, on a simulation of Guwahati that is used for nothing else: 12 combinations for boosted trees (chosen: learning rate 0.03, 7 leaves, at least 20 samples in a leaf), 6 for the forest (200 trees, at least 3 samples, 40\% of the inputs at each split), 4 for the network (layers of 32 and 16 units, penalty 0.1) and 12 for the learned payouts (learning rate 0.03, 4 leaves, at least 20 samples). All models are trained on the design history only, and in the cases with a wrong model on a history that follows the wrong model. They learn from all simulated earthquakes, also from those that shake a city weakly. The boosted trees and the network hold back a tenth of the history and stop when it is no longer predicted better. The longest run took 447 rounds for the trees and 610 for the network.
 
-\paragraph{Corrected on 29 December 2026.} In earlier versions the learned triggers and the regression ignored earthquakes with less than 0.01\,g. For the learned triggers the losses of these earthquakes were also missing from the score. In Delhi, Patna and Mumbai between a quarter and a half of the loss years disappeared in this way, and the learned triggers looked better than they are: the random forest by 4 points in Delhi, 8 in Patna and 5 in Mumbai, and the ceiling for triggers without recordings by 9 to 15 points. We had therefore reported that machine learning beats the shaking map in these cities. The trees and the network had also been stopped after 400 rounds, too early in the quiet cities. Now every trigger faces the same earthquakes, layer and losses, and the program stops with an error if this is not so or if a model has not finished learning.
+\paragraph{Corrected on 29 December 2026.} Until this date the comparison of triggers had several faults, which mattered almost only in the quiet cities. (1) The learned triggers and the regression ignored earthquakes with less than 0.01\,g, and the losses of these were missing from the score of the learned triggers. (2) The simulation left out earthquakes too weak to do damage, although in the quiet cities they reach the trigger levels. (3) The shaking map and the modelled loss were not computed below 0.005\,g, which is more than the 2\% level of Delhi, so there the map looked worse than it is. (4) The averages included the four quiet cities, although their losses rest on our straight line to zero. (5) The trees and the network had been stopped after 400 rounds, too early in these cities. We had therefore reported that machine learning beats the shaking map in Delhi, Patna and Mumbai, and that triggers without recordings can remove 67\% of the variance. Now every earthquake counts, and every trigger faces the same earthquakes, layer and losses. In none of the nine cities does the regression, a tree model or the network beat the map (Table~\ref{tab:mlcity}). The network falls clearly behind it in the four quiet cities, by 4 to 16 points. The program stops with an error if the triggers do not face the same losses, or if a model has not finished learning.
 
 \subsection{All cases}
 Table~\ref{tab:hedgeall} gives hedge effectiveness for every case, Table~\ref{tab:mlcity} by city, and Table~\ref{tab:mistakes} the missed and false payouts. In the first case with a wrong model the sponsor knows its own loss levels and only the trigger inherits the error; in the second the layer does too. Both cases are repeated with the Himalayan model within its range. The size of the bond is fixed at one unit of payout for one unit of layer loss. Table~\ref{tab:hindsight} shows what remains if the best size could be chosen afterwards. With a wrong model the triggers without recordings stay far behind even then, also if the Himalayan model is kept within its range.
@@ -1421,31 +1480,31 @@ Hedge effectiveness treats good and bad years alike. A sponsor may care more abo
 where $L$ is the layer loss and $P$ the payout of a year, and the bar means the average over the worst 1\% of years of the quantity below it.
 
 \begin{table}[htbp]\centering
-\caption{Hedge effectiveness of six trigger designs in all cases, average of nine cities.}\label{tab:hedgeall}
+\caption{Hedge effectiveness of six trigger designs in all cases, average of five cities.}\label{tab:hedgeall}
 {\scriptsize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{46mm}rrrrrr@{}}
 \toprule
 Case & \multicolumn{1}{r}{\shortstack[r]{Magnitude in \\ a circle}} & Modelled PGA & \multicolumn{1}{r}{\shortstack[r]{Modelled loss}} & \multicolumn{1}{r}{\shortstack[r]{Station \\ average}} & \multicolumn{1}{r}{\shortstack[r]{Regression \\ index}} & \multicolumn{1}{r}{\shortstack[r]{Station + \\ model map}} \\
 \midrule
-Right model, 4 stations & 12\% & 53\% & 58\% & 79\% & 85\% & \textbf{86\%} \\
-Trigger and loss layer from the second model set & 14\% & 51\% & 53\% & 71\% & \textbf{79\%} & 77\% \\
-Trigger only from the published Indian model & 10\% & 32\% & 45\% & 65\% & 67\% & \textbf{68\%} \\
-Trigger and loss layer from the published Indian model & $-$55\% & $-$101\% & $-$71\% & \textbf{71\%} & 70\% & 71\% \\
-Trigger only, Indian model within its range only & 11\% & 40\% & 51\% & 76\% & \textbf{78\%} & 78\% \\
-Trigger and loss layer, Indian model within its range only & $-$45\% & $-$26\% & $-$7\% & 75\% & 77\% & \textbf{77\%} \\
-1 station & 13\% & 52\% & 57\% & 73\% & 81\% & \textbf{81\%} \\
-2 stations & 12\% & 53\% & 59\% & 78\% & \textbf{84\%} & \textbf{84\%} \\
-8 stations & 12\% & 53\% & 59\% & 82\% & 87\% & \textbf{88\%} \\
-16 stations & 13\% & 54\% & 60\% & 82\% & 87\% & \textbf{88\%} \\
-4 stations, each fails 1 time in 4 & 12\% & 53\% & 58\% & 78\% & 84\% & \textbf{85\%} \\
-Shaking correlated over 8.5 km, not 40.7 km & 16\% & 63\% & 68\% & 79\% & \textbf{86\%} & 86\% \\
-Same, but the map assumes 40.7 km & 16\% & 63\% & 68\% & 79\% & \textbf{86\%} & 85\% \\
-Structure 70\% of building value & 11\% & 52\% & 58\% & 79\% & 85\% & \textbf{86\%} \\
-Structure 30\% of building value & 12\% & 53\% & 59\% & 80\% & 86\% & \textbf{87\%} \\
-Layer: 1-in-100 to 1-in-500 years & 3\% & 40\% & 47\% & 78\% & 84\% & \textbf{86\%} \\
+Right model, 4 stations & 5\% & 40\% & 44\% & 79\% & 83\% & \textbf{85\%} \\
+Trigger and loss layer from the second model set & 13\% & 46\% & 48\% & 77\% & \textbf{82\%} & 81\% \\
+Trigger only from the published Indian model & 3\% & 18\% & 28\% & 70\% & 69\% & \textbf{71\%} \\
+Trigger and loss layer from the published Indian model & $-$68\% & $-$67\% & $-$49\% & 80\% & 76\% & \textbf{83\%} \\
+Trigger only, Indian model within its range only & 3\% & 30\% & 36\% & 73\% & \textbf{73\%} & 72\% \\
+Trigger and loss layer, Indian model within its range only & $-$72\% & $-$53\% & $-$38\% & 80\% & 80\% & \textbf{85\%} \\
+1 station & 4\% & 37\% & 43\% & 68\% & 76\% & \textbf{76\%} \\
+2 stations & 4\% & 39\% & 44\% & 75\% & 80\% & \textbf{81\%} \\
+8 stations & 4\% & 44\% & 48\% & 82\% & 86\% & \textbf{88\%} \\
+16 stations & 6\% & 44\% & 49\% & 82\% & 86\% & \textbf{89\%} \\
+4 stations, each fails 1 time in 4 & 6\% & 39\% & 44\% & 75\% & 80\% & \textbf{82\%} \\
+Shaking correlated over 8.5 km, not 40.7 km & 12\% & 54\% & 57\% & 77\% & 83\% & \textbf{84\%} \\
+Same, but the map assumes 40.7 km & 12\% & 54\% & 57\% & 77\% & \textbf{83\%} & \textbf{83\%} \\
+Structure 70\% of building value & 5\% & 37\% & 42\% & 77\% & 82\% & \textbf{84\%} \\
+Structure 30\% of building value & 7\% & 41\% & 45\% & 80\% & 84\% & \textbf{85\%} \\
+Layer: 1-in-100 to 1-in-500 years & $-$7\% & 26\% & 33\% & 82\% & 83\% & \textbf{87\%} \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Share of the variance of the sponsor's annual layer loss that the payouts remove; below zero the bond adds risk. Triggers were designed on 20,000 simulated years and scored on 20,000 others. Within its range: the model of Sharma et al. (2009) only for M5--7 up to 100 km, the best-tested model elsewhere. The first six rows average 5 random seeds, the others 2; standard errors are at most 5.6\% where the value is above $-$50\%.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Share of the variance of the sponsor's annual layer loss that the payouts remove; below zero the bond adds risk. Triggers were designed on 20,000 simulated years and scored on 20,000 others. Within its range: the model of Sharma et al. (2009) only for M5--7 up to 100 km, the best-tested model elsewhere. The first six rows average 5 random seeds, the others 3; standard errors are at most 5.2\% where the value is above $-$50\%.\end{minipage}
 \end{table}
 
 \begin{table}[htbp]\centering
@@ -1455,16 +1514,20 @@ Layer: 1-in-100 to 1-in-500 years & 3\% & 40\% & 47\% & 78\% & 84\% & \textbf{86
 \toprule
  & \multicolumn{1}{r}{\shortstack[r]{Modelled loss}} & \multicolumn{1}{r}{\shortstack[r]{Learned \\ payout, no \\ recordings}} & \multicolumn{1}{r}{\shortstack[r]{Station \\ average}} & \multicolumn{1}{r}{\shortstack[r]{Regression \\ index}} & \multicolumn{1}{r}{\shortstack[r]{Boosted trees}} & \multicolumn{1}{r}{\shortstack[r]{Random forest}} & \multicolumn{1}{r}{\shortstack[r]{Neural \\ network}} & \multicolumn{1}{r}{\shortstack[r]{Station + \\ model map}} & \multicolumn{1}{r}{\shortstack[r]{Learned \\ payout, all \\ information}} \\
 \midrule
-Delhi & 77\% & 78\% & 83\% & 89\% & 89\% & 89\% & 83\% & 85\% & \textbf{90\%} \\
-Guwahati & 40\% & 51\% & 77\% & 82\% & 83\% & 83\% & 82\% & 83\% & \textbf{84\%} \\
-Imphal & 36\% & 48\% & 85\% & 87\% & 88\% & 88\% & 88\% & 88\% & \textbf{89\%} \\
-Gangtok & 46\% & 54\% & 78\% & 84\% & 85\% & 85\% & 84\% & 86\% & \textbf{86\%} \\
-Dehradun & 57\% & 61\% & 75\% & 84\% & 84\% & 84\% & 83\% & \textbf{85\%} & 85\% \\
-Srinagar & 48\% & 54\% & 77\% & 83\% & 82\% & 81\% & 82\% & \textbf{83\%} & 83\% \\
-Patna & 73\% & 72\% & 76\% & \textbf{86\%} & 84\% & 85\% & 80\% & 86\% & 86\% \\
-Ahmedabad & 70\% & 70\% & 78\% & 86\% & 84\% & 85\% & 79\% & \textbf{86\%} & 85\% \\
-Mumbai & 76\% & 77\% & 83\% & 89\% & 88\% & 88\% & 80\% & 89\% & \textbf{89\%} \\
-\textbf{Average} & 58\% & 63\% & 79\% & 85\% & 85\% & 85\% & 82\% & 86\% & \textbf{86\%} \\
+\multicolumn{10}{l}{\emph{Insured layer in the range of the damage curves}} \\
+Guwahati & 46\% & 54\% & 76\% & 81\% & 83\% & 83\% & 82\% & 84\% & \textbf{85\%} \\
+Imphal & 38\% & 48\% & 87\% & 87\% & 87\% & 88\% & 88\% & \textbf{88\%} & 88\% \\
+Gangtok & 40\% & 52\% & 79\% & 82\% & 85\% & 85\% & 84\% & 86\% & \textbf{87\%} \\
+Dehradun & 55\% & 62\% & 76\% & 83\% & 83\% & 83\% & 82\% & 84\% & \textbf{84\%} \\
+Srinagar & 43\% & 53\% & 76\% & 82\% & 81\% & 82\% & 82\% & 82\% & \textbf{83\%} \\
+\textbf{Average} & 44\% & 54\% & 79\% & 83\% & 84\% & 84\% & 84\% & 85\% & \textbf{85\%} \\
+\addlinespace
+\multicolumn{10}{l}{\emph{Insured layer below the range of the damage curves}} \\
+Delhi & 77\% & 78\% & 82\% & 88\% & 87\% & 88\% & 84\% & 88\% & \textbf{89\%} \\
+Patna & 69\% & 71\% & 74\% & 84\% & 83\% & 83\% & 81\% & \textbf{84\%} & 84\% \\
+Ahmedabad & 70\% & 71\% & 78\% & 86\% & 85\% & 86\% & 81\% & 86\% & \textbf{86\%} \\
+Mumbai & 75\% & 76\% & 82\% & 88\% & 87\% & 87\% & 72\% & 88\% & \textbf{88\%} \\
+\textbf{Average} & 73\% & 74\% & 79\% & 86\% & 86\% & 86\% & 80\% & \textbf{87\%} & \textbf{87\%} \\
 \bottomrule
 \end{tabular}}
 \par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Hedge effectiveness, average of 5 random seeds. The learned triggers use the four records, magnitude, distance, depth and the modelled PGA, and were fitted only on the design years (scikit-learn 1.10.0; settings chosen once by cross-validation on a separate simulation). ``No recordings'' uses magnitude, distance and depth alone.\end{minipage}
@@ -1478,27 +1541,27 @@ Mumbai & 76\% & 77\% & 83\% & 89\% & 88\% & 88\% & 80\% & 89\% & \textbf{89\%} \
 Share of & \multicolumn{1}{r}{\shortstack[r]{Magnitude in \\ a circle}} & Modelled PGA & \multicolumn{1}{r}{\shortstack[r]{Modelled loss}} & \multicolumn{1}{r}{\shortstack[r]{Station \\ average}} & \multicolumn{1}{r}{\shortstack[r]{Regression \\ index}} & \multicolumn{1}{r}{\shortstack[r]{Station + \\ model map}} \\
 \midrule
 \multicolumn{7}{l}{\emph{Right model, 4 stations}} \\
-loss years with no payout & 75\% & 25\% & 23\% & 16\% & 13\% & 13\% \\
-payout years with no loss & 19\% & 26\% & 23\% & 17\% & 14\% & 14\% \\
-all years: with a payout & 0.7\% & 2.0\% & 2.0\% & 2.0\% & 2.0\% & 2.0\% \\
+loss years with no payout & 77\% & 32\% & 31\% & 18\% & 16\% & 16\% \\
+payout years with no loss & 26\% & 32\% & 31\% & 20\% & 17\% & 16\% \\
+all years: with a payout & 0.8\% & 2.0\% & 2.0\% & 2.0\% & 2.0\% & 2.0\% \\
 \addlinespace
 \multicolumn{7}{l}{\emph{Trigger only from the published Indian model}} \\
-loss years with no payout & 78\% & 32\% & 29\% & 50\% & 45\% & 45\% \\
-payout years with no loss & 19\% & 34\% & 28\% & 5\% & 6\% & 5\% \\
-all years: with a payout & 0.6\% & 2.1\% & 2.0\% & 1.1\% & 1.2\% & 1.2\% \\
+loss years with no payout & 80\% & 42\% & 37\% & 51\% & 46\% & 46\% \\
+payout years with no loss & 24\% & 41\% & 37\% & 2\% & 6\% & 3\% \\
+all years: with a payout & 0.7\% & 2.0\% & 2.0\% & 1.0\% & 1.1\% & 1.1\% \\
 \addlinespace
 \multicolumn{7}{l}{\emph{Trigger and loss layer from the published Indian model}} \\
-loss years with no payout & 68\% & 17\% & 13\% & 16\% & 10\% & 10\% \\
-payout years with no loss & 43\% & 62\% & 58\% & 24\% & 28\% & 27\% \\
-all years: with a payout & 0.6\% & 2.1\% & 2.0\% & 1.1\% & 1.2\% & 1.2\% \\
+loss years with no payout & 70\% & 26\% & 21\% & 19\% & 13\% & 13\% \\
+payout years with no loss & 43\% & 63\% & 61\% & 19\% & 26\% & 22\% \\
+all years: with a payout & 0.7\% & 2.0\% & 2.0\% & 1.0\% & 1.1\% & 1.1\% \\
 \addlinespace
 \multicolumn{7}{l}{\emph{Trigger and loss layer, Indian model within its range only}} \\
-loss years with no payout & 71\% & 19\% & 16\% & 14\% & 10\% & 11\% \\
-payout years with no loss & 31\% & 43\% & 40\% & 19\% & 21\% & 19\% \\
-all years: with a payout & 0.7\% & 2.1\% & 2.1\% & 1.6\% & 1.7\% & 1.6\% \\
+loss years with no payout & 72\% & 26\% & 22\% & 20\% & 14\% & 14\% \\
+payout years with no loss & 38\% & 54\% & 52\% & 18\% & 20\% & 20\% \\
+all years: with a payout & 0.7\% & 2.0\% & 2.0\% & 1.2\% & 1.3\% & 1.3\% \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Average of nine cities. The loss layer is reached in 2.0\% of years.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Average of five cities. The loss layer is reached in 2.0\% of years.\end{minipage}
 \end{table}
 
 \begin{table}[htbp]\centering
@@ -1508,31 +1571,32 @@ all years: with a payout & 0.7\% & 2.1\% & 2.1\% & 1.6\% & 1.7\% & 1.6\% \\
 \toprule
 Trigger & Right model & Second set & \multicolumn{1}{r}{\shortstack[r]{Indian, \\ trigger only}} & \multicolumn{1}{r}{\shortstack[r]{Indian, \\ trigger and \\ layer}} & \multicolumn{1}{r}{\shortstack[r]{the same, \\ within its \\ range}} \\
 \midrule
-Magnitude in a circle & 22\% & 20\% & 20\% & 17\% & 19\% \\
-Modelled PGA & 61\% & 57\% & 47\% & 34\% & 46\% \\
-Modelled loss & 64\% & 59\% & 54\% & 40\% & 52\% \\
-Learned payout, no recordings & 63\% & 60\% & 55\% & 38\% & 50\% \\
-Station average & 82\% & 78\% & 66\% & 78\% & 81\% \\
-Regression index & 86\% & 83\% & 68\% & 79\% & 84\% \\
-Boosted trees & 86\% & 82\% & 68\% & 80\% & 84\% \\
-Random forest & 86\% & 82\% & 67\% & 81\% & 84\% \\
-Neural network & 83\% & 79\% & 66\% & 76\% & 81\% \\
-Station + model map & 87\% & 81\% & 69\% & 80\% & 84\% \\
-Learned payout, all information & 86\% & 82\% & 72\% & 80\% & 84\% \\
+Magnitude in a circle & 17\% & 17\% & 16\% & 13\% & 13\% \\
+Modelled PGA & 53\% & 49\% & 38\% & 31\% & 38\% \\
+Modelled loss & 53\% & 49\% & 42\% & 34\% & 40\% \\
+Learned payout, no recordings & 54\% & 51\% & 43\% & 33\% & 39\% \\
+Station average & 82\% & 80\% & 72\% & 82\% & 83\% \\
+Regression index & 84\% & 83\% & 71\% & 80\% & 83\% \\
+Boosted trees & 85\% & 82\% & 71\% & 84\% & 85\% \\
+Random forest & 85\% & 82\% & 71\% & 84\% & 85\% \\
+Neural network & 85\% & 82\% & 72\% & 82\% & 84\% \\
+Station + model map & 85\% & 82\% & 72\% & 84\% & 86\% \\
+Learned payout, all information & 85\% & 83\% & 73\% & 85\% & 86\% \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Squared correlation of annual payout and annual layer loss, average of nine cities. It is the share of the variance removed if the size of the bond could be chosen after the event, so it never falls below zero.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Squared correlation of annual payout and annual layer loss, average of five cities. It is the share of the variance removed if the size of the bond could be chosen after the event, so it never falls below zero.\end{minipage}
 \end{table}
 
 \subsection{Changing what the study takes for granted}\label{sec:stress}
-Table~\ref{tab:stress} changes assumptions of the trigger study that favour all triggers, or those with recordings. The calculation is a shorter copy of the main one, with six triggers and without the tree ensembles and the network; its first row agrees with the main study to about one percentage point.
+Table~\ref{tab:stress} changes assumptions of the trigger study that favour all triggers, or those with recordings. The calculation is a shorter copy of the main one, with six triggers and without the tree ensembles and the network; its first row differs from the main study by at most 1.0 percentage points.
 \begin{description}[style=nextline,leftmargin=6mm]
 \item[Uncertain damage] The loss of the whole portfolio is multiplied by a random factor for each earthquake, with a standard deviation of 30\% or 60\%. We found no published value for this scatter that we could check, so both are assumptions.
 \item[Unknown ground at the stations] The readings of each station carry a constant error with a standard deviation of 35\%, which stands for ground that differs from the one assumed.
 \item[Larger area] Homes and stations are spread over 50 km around the city instead of 10 km, with four and with sixteen stations.
-\item[The Himalayan front] For the six cities near the front the simulated earthquakes include those of the fault of Section~\ref{sec:front}: first in the design history and in the scored one, then only in the scored one.
+\item[No damage below 0.05 g] The loss from shaking below the first step of the damage curves is left out instead of falling linearly to zero.
+\item[The Himalayan front] For the four of these cities near the front the simulated earthquakes include those of the fault of Section~\ref{sec:front}: first in the design history and in the scored one, then only in the scored one.
 \end{description}
-No case changes the order of the triggers. When the designer does not know the fault, the layer is hit in 2.6\% of years instead of 2\%.
+The order of the triggers changes in one case only: with sixteen stations over 50 km the station average passes the regression. When the designer does not know the fault, the layer is hit in 2.6\% of years instead of 2\%.
 
 \begin{table}[htbp]\centering
 \caption{The trigger study under other assumptions: variance removed / worst years lowered.}\label{tab:stress}
@@ -1541,20 +1605,21 @@ No case changes the order of the triggers. When the designer does not know the f
 \toprule
 Case & \multicolumn{1}{r}{\shortstack[r]{Magnitude in \\ a circle}} & Modelled PGA & \multicolumn{1}{r}{\shortstack[r]{Modelled loss}} & \multicolumn{1}{r}{\shortstack[r]{Station \\ average}} & \multicolumn{1}{r}{\shortstack[r]{Regression \\ index}} & \multicolumn{1}{r}{\shortstack[r]{Station + \\ model map}} \\
 \midrule
-As in the trigger study & 12\% / 24\% & 53\% / 67\% & 58\% / 69\% & 80\% / 83\% & 86\% / 83\% & 87\% / 84\% \\
-The same shaking does 30\% more or less damage from one earthquake to the next & 10\% / 22\% & 49\% / 64\% & 54\% / 66\% & 75\% / 79\% & 81\% / 78\% & 81\% / 79\% \\
-The same, 60\% more or less & 8\% / 20\% & 42\% / 61\% & 48\% / 63\% & 66\% / 74\% & 71\% / 72\% & 72\% / 73\% \\
-The ground under each station changes its recordings by an unknown 35\% & 12\% / 24\% & 53\% / 67\% & 59\% / 69\% & 73\% / 83\% & 82\% / 83\% & 83\% / 85\% \\
-Insured houses spread over 50 km around the city, 4 stations & 16\% / 34\% & 58\% / 71\% & 65\% / 73\% & 77\% / 80\% & 82\% / 79\% & 84\% / 82\% \\
-The same, 16 stations & 19\% / 32\% & 60\% / 69\% & 67\% / 70\% & 84\% / 84\% & 87\% / 81\% & 89\% / 84\% \\
+As in the trigger study & 6\% / 21\% & 39\% / 65\% & 44\% / 62\% & 78\% / 85\% & 83\% / 84\% & 85\% / 82\% \\
+The same shaking does 30\% more or less damage from one earthquake to the next & 6\% / 22\% & 38\% / 64\% & 42\% / 61\% & 77\% / 84\% & 81\% / 82\% & 83\% / 80\% \\
+The same, 60\% more or less & 5\% / 21\% & 33\% / 62\% & 37\% / 58\% & 70\% / 80\% & 74\% / 78\% & 76\% / 76\% \\
+The ground under each station changes its recordings by an unknown 35\% & 6\% / 21\% & 39\% / 65\% & 44\% / 62\% & 72\% / 85\% & 79\% / 82\% & 81\% / 82\% \\
+Insured houses spread over 50 km around the city, 4 stations & 13\% / 38\% & 45\% / 66\% & 52\% / 62\% & 73\% / 81\% & 77\% / 77\% & 79\% / 76\% \\
+The same, 16 stations & 13\% / 36\% & 49\% / 66\% & 55\% / 62\% & 84\% / 86\% & 83\% / 81\% & 88\% / 80\% \\
+No loss from shaking below 0.05 g, where the damage curves begin & 6\% / 21\% & 39\% / 65\% & 44\% / 62\% & 78\% / 85\% & 84\% / 81\% & 85\% / 82\% \\
 \addlinespace
 \multicolumn{7}{l}{\emph{The Himalayan front as a fault}} \\
-Six cities near the Himalayan front, as in the trigger study & 10\% / 17\% & 52\% / 68\% & 58\% / 71\% & 79\% / 82\% & 85\% / 83\% & 86\% / 85\% \\
-The same with the front as a fault & 11\% / 29\% & 55\% / 73\% & 61\% / 71\% & 78\% / 84\% & 87\% / 85\% & 88\% / 86\% \\
-The same, but the designer does not know the fault & 9\% / 6\% & 62\% / 66\% & 64\% / 72\% & 83\% / 77\% & 88\% / 83\% & 88\% / 85\% \\
+Four cities near the Himalayan front, as in the trigger study & 5\% / 16\% & 41\% / 68\% & 46\% / 65\% & 76\% / 85\% & 82\% / 84\% & 84\% / 83\% \\
+The same with the front as a fault & 10\% / 37\% & 42\% / 71\% & 48\% / 67\% & 77\% / 87\% & 83\% / 85\% & 86\% / 85\% \\
+The same, but the designer does not know the fault & 6\% / 9\% & 50\% / 66\% & 52\% / 69\% & 79\% / 79\% & 83\% / 83\% & 86\% / 83\% \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize First number: share of the variance of the sponsor's annual layer loss that the payouts remove. Second number: by how much they lower the average net loss of the worst 1\% of years. 20,000 design years, 20,000 other years for the score, 2 random seeds, average of nine cities (six near the Himalayan front in the lower part). Regression index, no other learned triggers.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize First number: share of the variance of the sponsor's annual layer loss that the payouts remove. Second number: by how much they lower the average net loss of the worst 1\% of years. 20,000 design years, 20,000 other years for the score, 3 random seeds, average of five cities (the four near the Himalayan front in the lower part). Regression index, no other learned triggers.\end{minipage}
 \end{table}
 
 \subsection{Stations in the nine cities}\label{sec:stations}
@@ -1712,7 +1777,7 @@ C^{*} = \frac{1-(1+q)^{-N}}{q}\left[\Delta\ell + \Delta f\,\frac{o\,h\,v}{b}\rig
 \end{equation}
 as a share of the building's replacement cost, where $\Delta\ell$ is the yearly damage avoided (building and contents, relative to the value of the building), $\Delta f$ the yearly share of occupants saved, $o$ the residents per square metre, $h = 0.65$ the share of them at home (our assumption), $v$ the value of a statistical life of US\$420,000 \citep{viscusi2017} and $b$ the replacement cost per square metre. The cost of moving out, the income lost during repair and the insurance premium saved are not counted.
 
-Table~\ref{tab:retro} gives the result by city and Table~\ref{tab:retrocells} the most favourable single combinations of height, ground and city. For Table~\ref{tab:retrobond} all concrete frames of the simulated portfolios were strengthened and the same earthquakes and random numbers used again.
+Table~\ref{tab:retro} gives the result by city and Table~\ref{tab:retrocells} the most favourable single combinations of height, ground and city. For Table~\ref{tab:retrobond} all concrete frames of the simulated portfolios were strengthened and the same earthquakes and random numbers used again. The curves begin at 0.05 g, and so does the integral over the hazard. If damage fell linearly from there to zero, the break-even cost with lives would rise by 0.34 percentage points in Imphal and by at most 0.14 elsewhere.
 
 \begin{table}[htbp]\centering
 \caption{What strengthening concrete frames is worth.}\label{tab:retro}
@@ -1762,18 +1827,14 @@ Imphal & Concrete frame, 1 storey & 270 & 1.9\% & 2.9\% \\
 \toprule
 City & \multicolumn{1}{r}{\shortstack[r]{1-in-250 \\ loss: as \\ built}} & retrofitted & \multicolumn{1}{r}{\shortstack[r]{Cut in the \\ layer's \\ expected loss}} & \multicolumn{1}{r}{\shortstack[r]{Premium saved \\ over 50 years}} \\
 \midrule
-Delhi & 0.09\% & 0.01\% & 76\% & 0.02\% \\
-Guwahati & 3.07\% & 2.01\% & 32\% & 0.23\% \\
-Imphal & 19.99\% & 15.10\% & 21\% & 1.09\% \\
-Gangtok & 2.63\% & 1.76\% & 28\% & 0.17\% \\
-Dehradun & 0.66\% & 0.26\% & 52\% & 0.08\% \\
-Srinagar & 1.53\% & 0.80\% & 41\% & 0.15\% \\
-Patna & 0.07\% & 0.01\% & 84\% & 0.02\% \\
-Ahmedabad & 0.09\% & 0.01\% & 87\% & 0.02\% \\
-Mumbai & 0.06\% & 0.01\% & 90\% & 0.01\% \\
+Guwahati & 3.06\% & 2.05\% & 31\% & 0.22\% \\
+Imphal & 19.40\% & 14.45\% & 22\% & 1.14\% \\
+Gangtok & 2.99\% & 2.04\% & 27\% & 0.19\% \\
+Dehradun & 0.63\% & 0.23\% & 53\% & 0.08\% \\
+Srinagar & 1.51\% & 0.85\% & 40\% & 0.14\% \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Share of total building value. The layer keeps the attachment and exhaustion points it had for the buildings as built; the premium is three times its expected loss, discounted at 8\%.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize Share of total building value. The layer keeps the attachment and exhaustion points it had for the buildings as built; the premium is three times its expected loss, discounted at 8\%. The other four cities are left out, because their layer lies below the range of the damage curves.\end{minipage}
 \end{table}
 
 \section{Reproducing the results}\label{sec:repro}

@@ -18,6 +18,8 @@ export const share = (o) => `${pct(Math.exp(o.mean))} [${num(Math.exp(o.lo) * 10
 export const tensorRun = (gt) => gt.second.sensitivity.find((q) => q.key === 'tensor'); // only earthquakes with a moment magnitude from the USGS
 export const soilRuns = (gt) => ['noSite', 'rock'].map((k) => gt.second.sensitivity.find((q) => q.key === k)); // no soil correction; stations on rock
 export const others = (gc) => gc.truths.filter((q) => !/^Sharma/.test(q.name)); // the possible truths other than the model under test
+export const coreOf = (gc, k) => others(gc).map((q) => q.core[k]); // the same truths, average of the five cities where such a bond makes sense
+export const beyond = (a, b) => (b - a) / (0.02 - a); // part of the missing chance that comes back if the Himalayan model is kept within its range
 export const words = (n) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen'][n] ?? String(n);
 export const design = (dm, k) => dm.designs.find((q) => q.key === k); // a bond designed with one model or set (scripts/design_models.mjs)
 export const local = (dm) => dm.designs.filter((q) => q.near); // those with a single Himalayan or north-eastern equation for shallow earthquakes; `near`: the same, used only within 100 km
@@ -44,10 +46,11 @@ const best = (cells, vals, hi = true) => { const b = hi ? Math.max(...vals) : Ma
 // Trigger results by city: all values of `he` for one case and trigger, their median, and the average hedge effectiveness
 // with the hedge ratio that turns out best in hindsight (the squared correlation).
 export const withRecordings = (bs, name) => { const v = ['station', 'ml', 'gbm', 'rf', 'nn', 'shakemap'].map((k) => bs.cases[name].avg[k].he); return [Math.min(...v), Math.max(...v)]; }; // lowest and highest hedge effectiveness of the triggers that use recordings
-export const cityOf = (bs, c, k, id) => bs.cases[c].cities[id].t[k].he; // hedge effectiveness of trigger k in one city
-export const cityHe = (bs, c, k) => Object.values(bs.cases[c].cities).map((q) => q.t[k].he).sort((a, b) => a - b);
+export const quietCities = (bs, c = 'base') => Object.entries(bs.cases[c].cities).filter(([id]) => !bs.core.includes(id)).map(([, q]) => q); // the other four
+export const coreCities = (bs, c) => bs.core.map((id) => bs.cases[c].cities[id]); // the five cities whose insured layer lies in the range of the damage curves
+export const cityHe = (bs, c, k) => coreCities(bs, c).map((q) => q.t[k].he).sort((a, b) => a - b);
 export const median = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
-export const hindsight = (bs, c, k) => { const v = Object.values(bs.cases[c].cities).map((q) => q.t[k].corr ** 2); return v.reduce((a, b) => a + b, 0) / v.length; };
+export const hindsight = (bs, c, k) => { const v = coreCities(bs, c).map((q) => q.t[k].corr ** 2); return v.reduce((a, b) => a + b, 0) / v.length; };
 
 export const TABLES = {
   // ---------- ground motion ----------
@@ -130,6 +133,11 @@ export const TABLES = {
     head: ['Shallow earthquakes follow', '2% level ÷ that of the best-tested set', 'Bond set with: best-tested', 'second set', 'published Indian', 'the same, mixed faulting', 'the same, within its range', 'the same, both'],
     rows: [...gc.truths.map((q) => [clean(q.name), num(q.ratio), f(q.tested), f(q.alt), f(q.india), f(q.mixed), f(q.careful), f(q.carefulMixed)]), { group: 'The model we use, corrected for its own error' }, ['Abrahamson et al. 2014, corrected', '–', r(c.tested), r(c.alt), r(c.india), r(c.mixed), r(c.careful), r(c.carefulMixed)]],
     note: 'Chance a year that a bond on recorded shaking attaches, average of nine cities. Every bond was set for 2% with the models named in the head of its column. Within its range: Sharma et al. (2009) only for M5–7 up to 100 km, the best-tested model elsewhere. Deep and peninsular earthquakes follow the best-tested set in every row. This table was made after the second test. The correction in the last row is a line in magnitude fitted to the residuals of shallow earthquakes of M5–7 within 100 km; its brackets are 95% ranges from resampling whole earthquakes.' }; },
+  truthsCore: ({ gc }) => { const K = ['tested', 'alt', 'india', 'careful'], f = (v) => pct(v, 2), S = gc.summary; return {
+    title: 'The same in the five cities where such a bond makes sense', align: 'lrrrr',
+    head: ['Shallow earthquakes follow', 'Bond set with: best-tested', 'second set', 'published Indian', 'the same, within its range'],
+    rows: [...gc.truths.map((q) => [clean(q.name), ...K.map((k) => f(q.core[k]))]), { group: 'The models we use' }, ['Best-tested set', f(0.02), f(S.alt.pRealCore), f(S.india.pRealCore), f(S.careful.pRealCore)], ['the same, corrected for its own error', ...K.map((k) => f(gc.corrected[k].core))]],
+    note: 'Average of Guwahati, Imphal, Gangtok, Dehradun and Srinagar. In the other four cities a chance of 2% a year means shaking of about 1% of g or less.' }; },
   family: ({ gt }) => { const F = gt.family, d = (o) => (o.lo <= 0 ? `**${sci(o)}**` : sci(o)); return {
     title: 'Thirteen equations fitted to Himalayan and north-eastern records: scores', align: 'llrrrrr',
     head: ['Equation', 'Region of the data', 'Records (quakes)', 'All records ≤ 300 km', 'Records ≤ 100 km', 'Records 100–300 km', 'Felt reports ≤ 100 km'],
@@ -225,7 +233,8 @@ export const TABLES = {
     note: 'Modelled-PGA trigger, long-run spread at three times the expected loss, without aftershock effects. A trigger never attaches below 0.05 g, so bonds shown at 0.050 g attach less often than 2% a year. The last row weights bonds by size.' }; },
   delivered: ({ gc }) => ({
     title: 'What a bond promised at 2% a year delivers if the best-tested models are right', align: 'lrrrrrrrrr', head: ['City', 'Level, best-tested (g)', 'Level, Indian (g)', 'Real chance a year', 'Price paid / expected loss', 'Indian, within its range: level (g)', 'Real chance a year', 'Price paid / expected loss', 'Second set: level (g)', 'Real chance a year'],
-    rows: gc.rows.map((r) => { const q = r.recorded, one = (o) => [num(o.A, 3), `**${pct(o.pReal, 2)}**`, num(o.multiple, 1) + '×']; return [CITY(r.city), num(q.tested.A, 3), ...one(q.india), ...one(q.careful), num(q.alt.A, 3), pct(q.alt.pReal, 2)]; }),
+    rows: [true, false].flatMap((five) => { const l = gc.rows.filter((r) => gc.core.includes(r.id) === five), S = gc.summary, f = five ? 'pRealCore' : 'pReal', one = (o) => [num(o.A, 3), `**${pct(o.pReal, 2)}**`, num(o.multiple, 1) + '×'];
+      return [{ group: five ? 'The 2% level is strong enough to do damage' : 'The 2% level is 1% of g or less' }, ...l.map(({ city, recorded: q }) => [CITY(city), num(q.tested.A, 3), ...one(q.india), ...one(q.careful), num(q.alt.A, 3), pct(q.alt.pReal, 2)]), [`**Average of ${five ? 'these five' : 'all nine'}**`, '', '', `**${pct(S.india[f], 2)}**`, '', '', `**${pct(S.careful[f], 2)}**`, '', '', `**${pct(S.alt[f], 2)}**`]]; }),
     note: 'Trigger on recorded shaking at the city centre, on rock, without the 0.05 g floor, set to attach with a 2% chance a year according to each model set. Within its range: Sharma et al. (2009) only for M5–7 up to 100 km, the best-tested model elsewhere. Three times the expected loss is the intended price.' }),
   robust: ({ gt, dm }) => { const near = holdNear(gt), T = possible(gt, dm), row = (k, label) => { const q = design(dm, k).all; return [label, num(q.ratio, 1), pct(q.real, 1), spanOf(dm.shallowTruths.map((t) => t[k])), ifRight(dm, near, k), `${num(q.corrected * 100, 1)} ${range({ lo: q.correctedLo * 100, hi: q.correctedHi * 100 }, 1)}`, num(miss(T, k) * 100, 1)]; }; return {
     title: 'Real chance of a payout, promised at 2% a year, by the design of the bond and by what is right', align: 'lrrrrrr',
@@ -259,37 +268,38 @@ export const TABLES = {
     note: 'Triggers are set again for every row, so the attachment probability stays at 2% wherever the 0.05 g floor does not bind.' }),
   // ---------- triggers ----------
   hedge: ({ bs }, { cases = ['base', 'slight', 'wrongtrig', 'wrong', 'carefultrig', 'careful', 'n1', 'n2', 'n8', 'n16', 'outage', 'patchy', 'mapwrong', 'struct', 'nonstruct', 'remote'] } = {}) => ({
-    title: 'Hedge effectiveness of six trigger designs, average of nine cities', align: 'l' + 'r'.repeat(6), head: ['Case', ...MAIN.map((k) => TRIG[k])],
+    title: 'Hedge effectiveness of six trigger designs, average of five cities', align: 'l' + 'r'.repeat(6), head: ['Case', ...MAIN.map((k) => TRIG[k])],
     rows: cases.map((c) => { const a = bs.cases[c].avg; return [bs.cases[c].label, ...best(MAIN.map((k) => pct(a[k].he)), MAIN.map((k) => a[k].he))]; }),
     note: `Share of the variance of the sponsor’s annual layer loss that the payouts remove; below zero the bond adds risk. Triggers were designed on ${big(bs.years)} simulated years and scored on ${big(bs.years)} others. Within its range: the model of Sharma et al. (2009) only for M5–7 up to 100 km, the best-tested model elsewhere. The first six rows average ${bs.cases.base.seeds} random seeds, the others ${bs.cases.n1.seeds}; standard errors are at most ${pct(Math.max(...cases.flatMap((c) => MAIN.map((k) => (bs.cases[c].avg[k].he > -0.5 ? bs.cases[c].avg[k].se || 0 : 0)))), 1)} where the value is above −50%.` }),
   stress: ({ st }) => ({
     title: 'What the trigger study takes for granted', align: 'l' + 'r'.repeat(6), head: ['Case', ...MAIN.map((k) => TRIG[k])],
     rows: [...Object.entries(st.cases).filter(([k]) => !/ront|blind/.test(k)).map(([, c]) => [c.label, ...MAIN.map((k) => `${pct(c.avg[k].he)} / ${pct(c.avg[k].es)}`)]), { group: 'The Himalayan front as a fault' }, ...Object.entries(st.cases).filter(([k]) => /ront|blind/.test(k)).map(([, c]) => [c.label, ...MAIN.map((k) => `${pct(c.avg[k].he)} / ${pct(c.avg[k].es)}`)])],
-    note: `First number: share of the variance of the sponsor’s annual layer loss that the payouts remove. Second number: by how much they lower the average net loss of the worst 1% of years. ${big(st.years)} design years, ${big(st.years)} other years for the score, ${st.seeds} random seeds, average of nine cities (six near the Himalayan front in the lower part). Regression index, no other learned triggers.` }),
+    note: `First number: share of the variance of the sponsor’s annual layer loss that the payouts remove. Second number: by how much they lower the average net loss of the worst 1% of years. ${big(st.years)} design years, ${big(st.years)} other years for the score, ${st.seeds} random seeds, average of five cities (the four near the Himalayan front in the lower part). Regression index, no other learned triggers.` }),
   stationCount: ({ sn }) => ({
     title: 'Strong-motion stations that have published recordings', align: 'lrrrlr', head: ['City', 'Within 10 km', 'Within 25 km', 'Within 50 km', 'Nearest station', 'Distance (km)'],
     rows: sn.rows.map((r) => [CITY(r.city), r.within10, r.within25, r.within50, r.nearest ? r.nearest[0].replace(/^G\.(\D+)\d*$/, '$1 (1986–2001 arrays)').replace('IITR.PTN', 'IITR Patna').replace('Guwhati', 'Guwahati').replace(/Dehra$/, 'Dehra, place uncertain') : 'none within 50 km', r.nearest ? num(r.nearest[1], 1) : '–']),
     note: `Counted from the ${big(sn.stations)} stations with at least one record in the flat-file of Sharma, Mannu and Bora (2025) or in the station lists of the USGS; stations within 1 km of each other count once. Networks may run more stations than have published records, and some of these may have closed. The flat-file lists the station Dehra at Dehradun and once in Himachal Pradesh, 230 km away.` }),
-  hedgeCity: ({ bs }, { which = 'base' } = {}) => ({
-    title: `Hedge effectiveness by city: ${bs.cases[which].label.toLowerCase().replace('indian', 'Indian')}`, align: 'l' + 'r'.repeat(6), head: ['City', ...MAIN.map((k) => TRIG[k])],
-    rows: Object.values(bs.cases[which].cities).map((c) => [CITY(c.city), ...best(MAIN.map((k) => `${pct(c.t[k].he)} ± ${num(c.t[k].heSd * 100, 0)}`), MAIN.map((k) => c.t[k].he))]),
-    note: `Mean and standard deviation over ${bs.cases[which].seeds} random seeds.` }),
+  // where the insured layer of each city lies, compared with the first step of the damage curves
+  layers: ({ bs, gc }) => ({
+    title: 'The insured layer in each city', align: 'lrrrrr', head: ['City', 'PGA on rock reached with 2% a year (g)', '1-in-50-year loss', '1-in-200-year loss', 'Insured loss from shaking below 0.05 g', 'Compared in the paper'],
+    rows: [...bs.core, ...Object.keys(bs.cases.base.cities).filter((id) => !bs.core.includes(id))].map((id) => { const c = bs.cases.base.cities[id]; return [CITY(c.city), num(gc.rows.find((r) => r.id === id).recorded.tested.A, 3), pct(c.La, 3), pct(c.Le, 3), pct(c.low), bs.core.includes(id) ? 'yes' : 'no']; }),
+    note: `Losses are shares of the value of the homes and their contents. At their first step, 0.05 g, the damage curves give ${pct(bs.first, 3)} on average over the building classes. Smaller losses follow our straight line from there to zero.` }),
   mistakes: ({ bs }) => ({
     title: 'Missed and false payouts', align: 'l' + 'r'.repeat(6), head: ['Share of', ...MAIN.map((k) => TRIG[k])],
     rows: ['base', 'wrongtrig', 'wrong', 'careful'].flatMap((c) => [{ group: bs.cases[c].label }, ...[['loss years with no payout', 'missShare'], ['payout years with no loss', 'falseShare'], ['all years: with a payout', 'pfl']].map(([lab, f]) => [lab, ...MAIN.map((k) => pct(bs.cases[c].avg[k][f], f === 'pfl' ? 1 : 0))])]),
-    note: `Average of nine cities. The loss layer is reached in ${pct(bs.cases.base.lossP, 1)} of years.` }),
+    note: `Average of five cities. The loss layer is reached in ${pct(bs.cases.base.lossP, 1)} of years.` }),
   triggers: ({ bs }) => { const C = ['base', 'slight', 'wrongtrig', 'wrong', 'careful'], row = (k) => [TRIG[k], ...C.map((c) => pct(bs.cases[c].avg[k].he)), pct(bs.cases.base.avg[k].missShare), pct(bs.cases.base.avg[k].falseShare)]; return {
     title: 'What each trigger is worth, with the right and with wrong models in the design', align: 'l' + 'r'.repeat(7),
     head: ['Trigger', 'Right model', 'Second set', 'Indian, trigger only', 'Indian, trigger and layer', 'the same, within its range', 'Losses missed', 'False payouts'],
     rows: [{ group: 'From magnitude, location and depth alone' }, ...['box', 'point', 'model', 'best_src'].map(row), { group: 'With four strong-motion stations in the city' }, ...['station', 'ml', 'gbm', 'rf', 'nn', 'shakemap', 'best_all'].map(row)],
-    note: `First five columns: share of the variance of the sponsor’s annual layer loss that the payouts remove (below zero the bond adds risk), average of nine cities and ${bs.cases.base.seeds} random seeds; standard errors are ${pct(Math.min(...C.flatMap((c) => Object.values(bs.cases[c].avg).filter((q) => q.he > -0.5).map((q) => q.se))), 1)} to ${pct(Math.max(...C.flatMap((c) => Object.values(bs.cases[c].avg).filter((q) => q.he > -0.5).map((q) => q.se))), 1)} for values above −50%. Indian: the published Indian set, with its Himalayan model at all distances, or only for M5–7 within 100 km (within its range). Last two columns, right model: share of loss years without a payout and of payout years without a loss. The learned payouts have no fixed shape: they estimate the best that any design can do with the same information.` }; },
+    note: `First five columns: share of the variance of the sponsor’s annual layer loss that the payouts remove (below zero the bond adds risk), average of five cities (Guwahati, Imphal, Gangtok, Dehradun, Srinagar) and ${bs.cases.base.seeds} random seeds; standard errors are ${pct(Math.min(...C.flatMap((c) => Object.values(bs.cases[c].avg).filter((q) => q.he > -0.5).map((q) => q.se))), 1)} to ${pct(Math.max(...C.flatMap((c) => Object.values(bs.cases[c].avg).filter((q) => q.he > -0.5).map((q) => q.se))), 1)} for values above −50%. Indian: the published Indian set, with its Himalayan model at all distances, or only for M5–7 within 100 km (within its range). Last two columns, right model: share of loss years without a payout and of payout years without a loss. The learned payouts have no fixed shape: they estimate the best that any design can do with the same information.` }; },
   hindsightHe: ({ bs }) => { const C = ['base', 'slight', 'wrongtrig', 'wrong', 'careful']; return {
     title: 'Hedge effectiveness with the best hedge ratio known in hindsight', align: 'l' + 'r'.repeat(5), head: ['Trigger', 'Right model', 'Second set', 'Indian, trigger only', 'Indian, trigger and layer', 'the same, within its range'],
     rows: ['box', 'point', 'model', 'best_src', 'station', 'ml', 'gbm', 'rf', 'nn', 'shakemap', 'best_all'].map((k) => [TRIG[k], ...C.map((c) => pct(hindsight(bs, c, k)))]),
-    note: 'Squared correlation of annual payout and annual layer loss, average of nine cities. It is the share of the variance removed if the size of the bond could be chosen after the event, so it never falls below zero.' }; },
-  mlModels: ({ bs }) => { const keys = ['model', 'best_src', 'station', 'ml', 'gbm', 'rf', 'nn', 'shakemap', 'best_all'], a = bs.cases.base.avg; return {
+    note: 'Squared correlation of annual payout and annual layer loss, average of five cities. It is the share of the variance removed if the size of the bond could be chosen after the event, so it never falls below zero.' }; },
+  mlModels: ({ bs }) => { const keys = ['model', 'best_src', 'station', 'ml', 'gbm', 'rf', 'nn', 'shakemap', 'best_all'], a = bs.cases.base.avg, row = (name, t) => [name, ...best(keys.map((k) => pct(t[k].he)), keys.map((k) => t[k].he))]; return {
     title: 'Learned and physical triggers by city, right model', align: 'l' + 'r'.repeat(keys.length), head: ['', ...keys.map((k) => TRIG[k])],
-    rows: [...Object.values(bs.cases.base.cities).map((c) => [CITY(c.city), ...best(keys.map((k) => pct(c.t[k].he)), keys.map((k) => c.t[k].he))]), ['**Average**', ...best(keys.map((k) => pct(a[k].he)), keys.map((k) => a[k].he))]],
+    rows: [{ group: 'Insured layer in the range of the damage curves' }, ...bs.core.map((id) => row(CITY(bs.cases.base.cities[id].city), bs.cases.base.cities[id].t)), row('**Average**', a), { group: 'Insured layer below the range of the damage curves' }, ...Object.entries(bs.cases.base.cities).filter(([id]) => !bs.core.includes(id)).map(([, c]) => row(CITY(c.city), c.t)), row('**Average**', bs.cases.base.quiet)],
     note: `Hedge effectiveness, average of ${bs.cases.base.seeds} random seeds. The learned triggers use the four records, magnitude, distance, depth and the modelled PGA, and were fitted only on the design years (scikit-learn ${bs.ml.sklearn}; settings chosen once by cross-validation on a separate simulation). “No recordings” uses magnitude, distance and depth alone.` }; },
   // ---------- retrofit ----------
   retro: ({ rs }) => ({
@@ -300,10 +310,10 @@ export const TABLES = {
     title: 'The buildings where a retrofit comes closest to paying', align: 'llrrr', head: ['City', 'Building', 'Vs30 (m/s)', 'Break-even, damage only', 'with lives'],
     rows: rs.cells.top.map((c) => [CITY(c.city), c.label, c.vs30, pct(c.damage, 1), pct(c.withLives, 1)]),
     note: `The best of ${rs.cells.n} combinations of city, height class and soil, high ductility, 8%. ${pct(rs.cells.livesOver5, 1)} of all combinations exceed 5% with lives included and none exceeds 15%.` }),
-  retroBond: ({ rs }) => ({
+  retroBond: ({ rs, bs }) => ({
     title: 'Retrofitting every concrete frame changes the risk to be insured', align: 'lrrrr', head: ['City', '1-in-250 loss: as built', 'retrofitted', 'Cut in the layer’s expected loss', 'Premium saved over 50 years'],
-    rows: rs.bond.map((b) => [CITY(b.city), pct(b.asBuilt.loss250, 2), pct(b.high.loss250, 2), pct(b.layerCut.high), pct(b.premiumPV8.high, 2)]),
-    note: 'Share of total building value. The layer keeps the attachment and exhaustion points it had for the buildings as built; the premium is three times its expected loss, discounted at 8%.' }),
+    rows: rs.bond.filter((b) => bs.core.includes(b.id)).map((b) => [CITY(b.city), pct(b.asBuilt.loss250, 2), pct(b.high.loss250, 2), pct(b.layerCut.high), pct(b.premiumPV8.high, 2)]),
+    note: 'Share of total building value. The layer keeps the attachment and exhaustion points it had for the buildings as built; the premium is three times its expected loss, discounted at 8%. The other four cities are left out, because their layer lies below the range of the damage curves.' }),
   // ---------- aftershocks ----------
   etasTest: ({ et }) => { const t = et.test, c = et.compared, G = { poisson: null, rj: c.rj_poisson, etas: c.etas_poisson }; return {
     title: 'Aftershock forecasts for earthquakes the models had not seen', align: 'lrrrr', head: ['Model', 'Fitted parameters', `Expected number (seen: ${et.data.nTest})`, 'Number test', 'Gain per quake over Poisson'],

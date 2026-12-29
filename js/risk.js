@@ -92,9 +92,10 @@ export function setBuildings(json, { split = 0.5 } = {}) {
   return CLASSES;
 }
 export const buildings = () => { if (!CLASSES) throw new Error('call setBuildings(data/gem/buildings.json) first'); return CLASSES; };
-// Read a curve at intensity x (g); below the first step it falls linearly to zero.
-export function curveAt(lr, x) {
-  if (x <= GRID.first) return (lr[0] * x) / GRID.first;
+// Read a curve at intensity x (g). GEM gives no values below the first step. There the curve falls linearly to zero (our
+// assumption), or, with `cut`, there is no loss at all.
+export function curveAt(lr, x, cut = false) {
+  if (x <= GRID.first) return cut ? 0 : (lr[0] * x) / GRID.first;
   const u = Math.log(x / GRID.first) / GRID.step, i = Math.floor(u);
   return i >= GRID.n - 1 ? lr[GRID.n - 1] : lr[i] + (lr[i + 1] - lr[i]) * (u - i);
 }
@@ -151,7 +152,7 @@ const RADII = [25, 50, 75, 100, 150, 200];
 //   sM, sKm, sZ  error of the reported magnitude, of each epicentre coordinate and of the reported depth (km)
 //   siteTerm  what the ground under each station really does to its recordings (ln), unknown to every trigger; stationKm the
 //            radius over which the stations are spread
-export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, stations = 4, outage = 0, clustered = true, mapClustered = clustered, sM = 0.1, sKm = 5, sZ = 5, n = 150, pf = portfolio(site, { n }), ims = 0, siteTerm = [], stationKm = 10 } = {}) {
+export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, stations = 4, outage = 0, clustered = true, mapClustered = clustered, sM = 0.1, sKm = 5, sZ = 5, n = 150, pf = portfolio(site, { n }), ims = 0, siteTerm = [], stationKm = 10, cut = false } = {}) {
   const T = truth || H.getGMPE(), K = contract || H.getGMPE(), r = rng(seed), out = [];
   const st = stationLayout(site, stations, stationKm), nS = st.length, P = st.concat(pf), N = P.length, nB = pf.length;
   const rho = (c) => P.map((a) => P.map((b) => G.rhoSpace(H.distKm(a.lat, a.lon, b.lat, b.lon), 0, c))), RHO = rho(clustered), L = cholesky(RHO), MAP = mapClustered === clustered ? RHO : rho(mapClustered);
@@ -167,10 +168,9 @@ export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, 
   };
   const F = Array.from({ length: top }, () => new Float64Array(N)), z = new Float64Array(N);
   for (const e of set.events) {
+    // Every earthquake within reach counts, also the weakest. In a quiet city the 2% level is only half a per cent of g:
+    // leaving out earthquakes that do no damage lowered it there, by almost half for one model in Mumbai (until 29 December 2026).
     const d0 = H.distKm(e.lat, e.lon, site.lat, site.lon); if (d0 > rmax) continue;
-    const s0 = H.gmSigma(e.mag, d0, e.depth, e.lat, e.lon, T), mu0 = H.gm(e.mag, Math.max(0, d0 - 10), e.depth, e.lat, e.lon, T);
-    // Weak even three sigma up and on soft soil: no loss, no trigger.
-    if (mu0 + 3 * s0.sigma + 0.6 < Math.log(0.04) && (K === T || H.gm(e.mag, d0, e.depth, e.lat, e.lon, K) < Math.log(0.02))) continue;
     const eta = PL.slice(0, top).map(() => gauss(r));
     for (let k = 0; k < top; k++) {
       for (let i = 0; i < N; i++) z[i] = gauss(r);
@@ -180,29 +180,27 @@ export function siteEvents(set, site, { seed = 11, rmax = 300, truth, contract, 
     const sg = []; for (const im of used) sg[im] = H.gmSigma(e.mag, d0, e.depth, e.lat, e.lon, T, im);
     const res = (im, i) => { let b = 0, w = 0; for (let k = 0; k <= im; k++) { b += PL[im][k] * eta[k]; w += PL[im][k] * F[k][i]; } return sg[im].tau * b + sg[im].phi * w; };
     const rec = st.map((p, i) => H.gm(e.mag, H.distKm(e.lat, e.lon, p.lat, p.lon), e.depth, e.lat, e.lon, T) + res(0, i) + (siteTerm[i] || 0));
-    let loss = 0;
+    let loss = 0, low = 0; // low: the part of the loss from shaking below the first step of the damage curves
     for (let j = 0; j < nB; j++) {
       const q = pf[j], d = H.distKm(e.lat, e.lon, q.lat, q.lon), rock = H.gm(e.mag, d, e.depth, e.lat, e.lon, T), im = q.c.im;
       const mu = im ? H.gm(e.mag, d, e.depth, e.lat, e.lon, T, im) : rock;
-      loss += curveAt(q.c.lr, Math.exp(mu + H.siteAmp(q.vs30, Math.exp(rock), im) + res(im, nS + j)));
+      const x = Math.exp(mu + H.siteAmp(q.vs30, Math.exp(rock), im) + res(im, nS + j)), l = curveAt(q.c.lr, x, cut); loss += l; if (x <= GRID.first) low += l;
     }
-    loss /= nB;
+    low = loss > 0 ? low / loss : 0; loss /= nB;
     // what the calculation agent sees: reported parameters and the stations that worked
     const la = e.lat + (sKm * gauss(r)) / 111.2, lo = e.lon + (sKm * gauss(r)) / (111.2 * Math.cos((e.lat * Math.PI) / 180)), M = Math.min(8.9, e.mag + sM * gauss(r)), zr = Math.max(2, e.depth + sZ * gauss(r));
     const dr = H.distKm(la, lo, site.lat, site.lon), live = []; for (let i = 0; i < nS; i++) if (r() >= outage) live.push(i);
     const muR = (p) => H.gm(M, H.distKm(la, lo, p.lat, p.lon), zr, la, lo, K);
     const point = Math.exp(muR(site)), station = live.length ? live.reduce((a, i) => a + Math.exp(rec[i]), 0) / live.length : 0;
     let shakemap = 0, model = 0;
-    if (point > 0.005 || station > 0.005) {
-      const sK = H.gmSigma(M, dr, zr, la, lo, K), W = live.length ? weights(sK, live) : null, dl = live.map((i) => rec[i] - muR(st[i]));
-      for (let j = 0; j < nB; j++) {
-        const q = pf[j], dq = H.distKm(la, lo, q.lat, q.lon), rock = H.gm(M, dq, zr, la, lo, K), im = q.c.im, mu = (im ? H.gm(M, dq, zr, la, lo, K, im) : rock) + H.siteAmp(q.vs30, Math.exp(rock), im);
-        let del = 0; if (W) { const w = W[j]; for (let k = 0; k < w.length; k++) del += w[k] * dl[k]; }
-        model += curveAt(q.c.lr, Math.exp(mu)); shakemap += curveAt(q.c.lr, Math.exp(mu + (im ? PAIR[0][im] : 1) * del));
-      }
-      shakemap /= nB; model /= nB;
+    const sK = H.gmSigma(M, dr, zr, la, lo, K), W = live.length ? weights(sK, live) : null, dl = live.map((i) => rec[i] - muR(st[i]));
+    for (let j = 0; j < nB; j++) {
+      const q = pf[j], dq = H.distKm(la, lo, q.lat, q.lon), rock = H.gm(M, dq, zr, la, lo, K), im = q.c.im, mu = (im ? H.gm(M, dq, zr, la, lo, K, im) : rock) + H.siteAmp(q.vs30, Math.exp(rock), im);
+      let del = 0; if (W) { const w = W[j]; for (let k = 0; k < w.length; k++) del += w[k] * dl[k]; }
+      model += curveAt(q.c.lr, Math.exp(mu), cut); shakemap += curveAt(q.c.lr, Math.exp(mu + (im ? PAIR[0][im] : 1) * del), cut);
     }
-    out.push({ e, year: e.year, d0, dr, M, depth: zr, point, rec: rec.map((v, i) => (live.includes(i) ? v : NaN)), live: live.length, station, model, shakemap, loss });
+    shakemap /= nB; model /= nB;
+    out.push({ e, year: e.year, d0, dr, M, depth: zr, point, rec: rec.map((v, i) => (live.includes(i) ? v : NaN)), live: live.length, station, model, shakemap, loss, low });
   }
   return out;
 }
@@ -266,13 +264,14 @@ export function designTriggers(evs, years, pa, pe, { keys = Object.keys(TRIGGERS
   return { layer, trig };
 }
 export function scoreTriggers(evs, years, { layer, trig }) {
-  const L = annual(evs, frac(evs.map((v) => v.loss), layer), years), res = {}; let hitL = 0, el = 0; for (const x of L) { if (x > 0) hitL++; el += x / years; }
+  const fl = frac(evs.map((v) => v.loss), layer), L = annual(evs, fl, years), res = {}; let hitL = 0, el = 0; for (const x of L) { if (x > 0) hitL++; el += x / years; }
   for (const [key, d] of Object.entries(trig)) {
     const P = annual(evs, frac(evs.map(reading(key, d)), d), years), pts = []; let miss = 0, fals = 0, hitP = 0, ep = 0;
     for (let y = 0; y < years; y++) { if (P[y] > 0) { hitP++; ep += P[y] / years; if (!L[y]) fals++; } else if (L[y] > 0) miss++; if ((P[y] > 0 || L[y] > 0) && pts.length < 700) pts.push([L[y], P[y]]); }
     res[key] = { A: d.A, E: d.E, radius: d.radius, el: ep, pfl: hitP / years, ...hedge(L, P), es: tailHedge(L, P), miss: miss / years, fals: fals / years, missShare: hitL ? miss / hitL : 0, falseShare: hitP ? fals / hitP : 0, pts };
   }
-  return { La: layer.A, Le: layer.E, lossEL: el, lossP: hitL / years, events: evs.length, res };
+  const sum = fl.reduce((a, x) => a + x, 0), low = sum ? evs.reduce((a, v, i) => a + fl[i] * (v.low || 0), 0) / sum : 0; // share of the insured loss from shaking below the damage curves
+  return { La: layer.A, Le: layer.E, lossEL: el, lossP: hitL / years, events: evs.length, low, res };
 }
 // One call for the app: design on `design` events, score on `test` events. With trueLayer the sponsor knows its own loss
 // levels, so only the triggers inherit the errors of the design model; otherwise the layer inherits them too.

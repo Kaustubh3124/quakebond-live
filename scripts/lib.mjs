@@ -77,3 +77,7 @@ export const pool = (file, jobs, onResult = () => {}) => { const out = new Array
   w.on('message', (m) => { out[i] = m; onResult(m, ++back); next(); }); // results keep the order of the jobs, so a rerun writes identical files
   w.on('error', fail); next();
 }))).then(() => out); };
+// The five cities where such a bond makes sense: their insured layer (the 1-in-50 to the 1-in-200-year loss) lies in the range of
+// the damage curves. In Delhi, Patna, Ahmedabad and Mumbai a chance of 2% a year means shaking of about 1% of g or less, which does
+// no damage. scripts/basis_study.mjs stops with an error if this list does not fit its simulated losses.
+export const CORE = ['GAU', 'IMF', 'GTK', 'DDN', 'SXR'];

@@ -122,7 +122,8 @@ export const FIGS = {
   },
   // Real attachment probability of a trigger set for 2% a year with another model set.
   delivered({ gc }, W) {
-    const rows = gc.rows.map((r) => ({ label: r.city.replace(' NCR', ''), r: r.recorded })), av = (m) => gc.rows.reduce((a, r) => a + r.recorded[m].pReal, 0) / gc.rows.length; rows.push({ label: 'Average', bold: true, rule: true, r: Object.fromEntries(['india', 'careful', 'alt'].map((m) => [m, { pReal: av(m) }])) });
+    const five = gc.rows.filter((r) => gc.core.includes(r.id)), four = gc.rows.filter((r) => !gc.core.includes(r.id)), city = (r) => ({ label: r.city.replace(' NCR', ''), r: r.recorded }), av = (l, label) => ({ label, bold: true, r: Object.fromEntries(['india', 'careful', 'alt'].map((m) => [m, { pReal: l.reduce((a, r) => a + r.recorded[m].pReal, 0) / l.length }])) });
+    const rows = [...five.map(city), av(five, 'These five'), ...four.map(city).map((q, i) => ({ ...q, rule: !i })), { ...av(gc.rows, 'All nine'), rule: true }];
     const r = rowsChart(W, rows, [{ lo: 0, hi: 0.04, ticks: [0, 0.01, 0.02, 0.03, 0.04], fmt: (v) => pct(v), refs: [{ v: 0.02, text: 'promised: 2% a year' }], axis: 'real chance that the bond attaches in a year', items: (q) => [['india', C.india], ['careful', C.india, true], ['alt', C.alt]].map(([m, c, hollow]) => ({ v: q.r[m].pReal, from: 0.02, c, hollow, t: `${q.label}, trigger set with the ${m === 'careful' ? 'published Indian models, the Himalayan one within its range' : NAME[m].toLowerCase().replace('indian', 'Indian')}: ${pct(q.r[m].pReal, 2)} a year` })) }], { rh: 32, label: 'Real attachment probability by city' });
     return { ...r, legend: legend([{ name: 'Trigger set with the published Indian models', c: C.india }, { name: 'the same, Himalayan model within its range', c: C.india, hollow: true }, { name: 'Trigger set with the second set', c: C.alt }]) };
   },
