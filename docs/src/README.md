@@ -54,7 +54,7 @@ python3 -m venv venv && . venv/bin/activate && pip install -r scripts/requiremen
 
 On 29 December 2026 the programs of `npm run models` were run this way from a fresh copy of the repository. They wrote the same files as before, without any difference.
 
-The numbers in the paper come from the data files at commit [`cfe804e`](https://github.com/Kaustubh3124/quakebond-live/tree/cfe804e30f0eb115541fd93d69a8adc0df4df05a). An automatic job adds new earthquakes to `data/catalogue.csv` every week, so a later run of the studies can differ slightly.
+The studies read `data/catalogue_study.csv`, the earthquake catalogue as it was on 24 December 2026, so a new run gives the numbers of the paper. The website reads `data/catalogue.csv`, to which an automatic job adds new earthquakes every week.
 
 ## Layout
 

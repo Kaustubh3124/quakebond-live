@@ -40,7 +40,7 @@
 
 \section{Data}\label{sec:data}
 \subsection{Earthquake catalogue}
-We downloaded all earthquakes of the USGS ComCat catalogue \citep{usgs} between 5--40\textdegree N and 60--100\textdegree E: published magnitude 6.0 and above from 1900 to 1974, and 4.7 and above from 1975. Events that are not earthquakes were dropped. After conversion to moment magnitude \textit{M}, events below $M5$ were kept only for the display of recent earthquakes in the web application; no result uses them. The file holds 6,338 earthquakes: 2,363 with a moment magnitude, 3,839 with a body-wave and 136 with a surface-wave magnitude. It was frozen on 24 December 2026.
+We downloaded all earthquakes of the USGS ComCat catalogue \citep{usgs} between 5--40\textdegree N and 60--100\textdegree E: published magnitude 6.0 and above from 1900 to 1974, and 4.7 and above from 1975. Events that are not earthquakes were dropped. After conversion to moment magnitude \textit{M}, events below $M5$ were kept only for the display of recent earthquakes in the web application; no result uses them. The file holds 6,338 earthquakes: 2,363 with a moment magnitude, 3,839 with a body-wave and 136 with a surface-wave magnitude. It was frozen on 24 December 2026 (\texttt{data/catalogue\_study.csv} in the repository).
 
 \paragraph{Magnitude conversion.} Body-wave magnitudes $m_b$ are converted with an orthogonal regression on regional earthquakes that have both magnitudes. Small earthquakes receive a moment magnitude mainly when they are large for their $m_b$, which biases a regression on all pairs. We therefore select pairs by the sum of both magnitudes, which treats the two sides alike (Table~\ref{tab:conv}):
 \begin{equation}
@@ -300,7 +300,7 @@ Raghukanth \& Iyengar 2007 (peninsular India) & RaghukanthIyengar2007\ldots{}, o
 Abrahamson et al. 2014 (active crust) & AbrahamsonEtAl2014 \\
 \bottomrule
 \end{tabular}}
-\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize OpenQuake engine 3.23.0. The last two models were evaluated with our own code, which agrees with these classes. The model of Nath et al. (2012) is kept in the engine as two classes, for earthquakes above and below 25 km. The engine marks its class for Atkinson and Adams (2013) as not independently verified.\end{minipage}
+\par\smallskip\begin{minipage}{0.97\linewidth}\footnotesize OpenQuake engine 3.23.0. The last two models were evaluated with our own code, which agrees with these classes. For peak acceleration the version of Abrahamson et al. (2014) for China equals the global one, so it is not counted among the 13 models for shallow crust. The model of Nath et al. (2012) is kept in the engine as two classes, for earthquakes above and below 25 km. The engine marks its class for Atkinson and Adams (2013) as not independently verified.\end{minipage}
 \end{table}
 
 \paragraph{PGA in the model of Sharma et al.} The model of \citet{sharma2009} gives spectral accelerations from 0.04 to 2.5 s and no PGA. The engine takes its PGA as the value at 0.04 s. The authors assume the same when they compare their model with others, and so do we. Section~\ref{sec:spectral} tests the model at its own periods. To check our code against the original paper we read 72 points from the curves printed in its Figure~6 (0.04 s, $M5$ and $M7$, 2 to 150 km, both styles of faulting, both kinds of ground). The median difference is 0.1\% and the largest 0.5\%. The authors also point out that 143 of their 201 records come from Iran, so that the model may suit Iran better than India.

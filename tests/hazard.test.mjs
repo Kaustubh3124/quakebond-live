@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as H from '../js/hazard.js';
 import * as R from '../js/risk.js';
-import { near, read, events, build, bondOf } from './helpers.mjs';
+import { near, read, json, events, weekly, build, bondOf } from './helpers.mjs';
 
 const E = build();
 
@@ -16,7 +16,13 @@ test('normal distribution and distances', () => {
 test('magnitude conversion is the same in the browser and in the script that builds the catalogue', () => {
   const m = read('scripts/build_data.py').match(/MB_MW = \(([\d.]+), ([\d.]+)\)/); assert.ok(m); near(+m[1], H.MB_MW.slope, 1e-12); near(+m[2], H.MB_MW.intercept, 1e-12);
   near(H.toMw(5, 'mb'), 5.172, 1e-9); near(H.toMw(6, 'ms'), 6.09, 1e-9); near(H.toMw(7, 'ms'), 7.01, 1e-9); assert.equal(H.toMw(6.3, 'mww'), 6.3);
-  for (const e of events.filter((_, i) => i % 40 === 0)) near(e.mag, H.toMw(e.m0, e.mt), 0.0051, e.id);
+  for (const list of [events, weekly]) for (const e of list.filter((_, i) => i % 40 === 0)) near(e.mag, H.toMw(e.m0, e.mt), 0.0051, e.id);
+});
+
+test('the studies read a frozen catalogue, the one that the paper describes, and the app a newer one', () => {
+  const cc = json('data/catalogue_checks.json'), last = (list) => Math.max(...list.map((e) => e.t));
+  assert.equal(events.length, cc.events); assert.equal(new Date(last(events)).toISOString().slice(0, 10), cc.to); assert.ok(last(weekly) >= last(events) && weekly.length > 6000);
+  assert.match(read('scripts/lib.mjs'), /catalogue_study\.csv/); assert.match(read('js/feed.js'), /data\/catalogue\.csv/);
 });
 
 test('Gardner-Knopoff windows remove aftershocks but keep the mainshock and distant events', () => {

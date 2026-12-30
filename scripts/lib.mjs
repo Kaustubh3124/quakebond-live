@@ -9,7 +9,9 @@ const at = (p) => new URL('../' + p, import.meta.url);
 export const readJson = (p) => JSON.parse(fs.readFileSync(at(p)));
 export const writeJson = (p, o) => { fs.writeFileSync(at(p), JSON.stringify(o)); console.log('wrote', p); };
 export const has = (p) => fs.existsSync(at(p));
-export const catalogue = () => H.parseCatalogue(fs.readFileSync(at('data/catalogue.csv'), 'utf8'));
+// The studies read a frozen copy of the catalogue, so that every run gives the numbers of the paper. The app reads data/catalogue.csv,
+// which a weekly job refreshes.
+export const catalogue = () => H.parseCatalogue(fs.readFileSync(at('data/catalogue_study.csv'), 'utf8'));
 export const loadBuildings = (opts) => R.setBuildings(readJson('data/gem/buildings.json'), opts);
 export const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 export const quant = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
