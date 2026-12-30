@@ -122,6 +122,16 @@ The answer goes into the paper, whatever it is. It decides one sentence: whether
 - On our own two Indian sets it repeats the numbers of `data/gmpe_test.json`, which another program in another language calculated (`python3 scripts/third_test_strong.py --check`).
 - On an invented file in GEM's format, whose records follow the reference model, it finds 57 records above 0.1 g where 53.7 are expected, and answers "in line with the records".
 
+## Addition of 30 December 2026: one input was corrected
+
+The data of this test are not public yet. No rule, group, limit or program above has changed.
+
+On 30 December we traced sixteen of our own records to their sources and compared every station with a list of towns. Two stations of the first set stood at the wrong place in the U.S. list, and our program had used the first of two instruments at one place instead of their mean (decisions 77 and 78 in the [decision log](decision-log.md)). Both are corrected in `data/strong_motion.json`, and everything that uses these records was computed again.
+
+For this test one input changes: `data/gmpe_test.json`, from which the second program takes the correction found in India. It is now ln(recorded / predicted) = −0.560 + 0.222 (M − 6), and was −0.531 + 0.250 (M − 6). It is one of the results reported without a verdict. The slope of question 3, for comparison, is now 0.20 (−0.10 to 0.77) in our own two sets, and was 0.24 (−0.05 to 0.77); the question to Iran is the same.
+
+The numbers quoted above were written before. The central range of our two sets now holds 118 records of 33 earthquakes and not 117. They still average 25% of what the formula of Sharma et al. predicts for reverse faulting (95% range 16–37%). Of them 11 pass 0.1 g on rock, as before, and the reference expects 19.8 and not 18.8. As few as 11 would now come up in 1.5% of simulations and not in 3%. Both programs were run again with `--check` and repeat the new numbers of `data/gmpe_test.json`.
+
 ## Changes
 
 None.

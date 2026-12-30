@@ -40,7 +40,7 @@ def run(job):
         share = [(cut(m - 0.05) - cut(m + 0.05)) / (1 - cut(mmax[cls])) for m in mags]
         # one length-to-width ratio per source: groups of three magnitudes when the shape must follow ours
         groups = [range(i, min(i + 3, n)) for i in range(0, n, 3)] if kind == "like" else [range(n)]
-        for k, (lat, lon, rate, depths, c) in enumerate(city["cells"]):
+        for k, (lat, lon, rate, depths, c, _) in enumerate(city["cells"]):
             if c != cls:
                 continue
             hypo = PMF([(1 / 3, z) for z in depths[:2]] + [(1 - 2 / 3, depths[2])]) if len(set(depths)) == 3 else PMF([(1.0, depths[1])])

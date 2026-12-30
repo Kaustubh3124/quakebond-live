@@ -63,7 +63,8 @@ Most of the moment magnitudes in these pairs are not measurements of their own. 
 \begin{enumerate}
 \item Vertical channels are left out. The horizontal channels are combined as a geometric mean. A record with one horizontal value is taken as the larger component and divided by 1.1.
 \item Values that ShakeMap flags as outliers are kept and marked. ShakeMap judges them against its own ground-motion model, so dropping them would favour that model. The central result is repeated without them.
-\item Instruments within 1 km of each other are merged. This gives <<gt.data.first.records + gt.data.first.dead>> records.
+\item Two stations stand in the lists at the place of a neighbour, with its coordinates and distances: Bhatwari, in the earthquake of 1991, at Barkot, and Utraula, in that of 25 April 2015, at Maharajganj. We put them at their own places. Bhatwari stood above the rupture \citep{yu1995}; its coordinates are those of the flat-file described below, read as degrees and minutes (30\textdegree 48' N, 78\textdegree 36' E). Those of Utraula are the coordinates of the town. The distance is the shortest one to the fault of the same ShakeMap, and $V_{S30}$ comes from its grid.
+\item Instruments within 1 km of each other are merged into their geometric mean. This gives <<gt.data.first.records + gt.data.first.dead>> records.
 \item Records more than 100 times weaker than the lowest prediction of any model set are removed as dead channels (<<gt.data.first.dead>> records). This leaves <<gt.data.first.records>> records of <<gt.data.first.events>> earthquakes.
 \end{enumerate}
 
@@ -86,7 +87,7 @@ The file gives two peaks for each record, the one reported by the network and on
 \item The style of faulting comes from the USGS moment tensor: strike-slip if the rake is within 30\textdegree{} of horizontal slip, otherwise reverse or normal, and unspecified if there is no tensor.
 \item The records of the Kathmandu valley in the new set (<<gt.data.kathmandu.records>> records of <<gt.data.kathmandu.events>> earthquakes, all from 2015) are kept apart, because eight stations in one deep basin say as much about its sediments as about the models.
 \end{enumerate}
-<<gt.data.used>> records of <<gt.data.usedEvents>> earthquakes remain. When we prepared the new set we found two mistakes in our own treatment of the first one. Stations outside the area of a ShakeMap carry a default $V_{S30}$ of 760 m/s in the station lists, which concerned 154 records, all beyond 100 km; they now have the value of the USGS grid, and so have the felt reports. And 14 earthquakes had been used with their body-wave magnitude unconverted. Table~\ref{tab:sens2} shows that neither changes the results.
+<<gt.data.used>> records of <<gt.data.usedEvents>> earthquakes remain. When we prepared the new set we found two mistakes in our own treatment of the first one. Stations outside the area of a ShakeMap carry a default $V_{S30}$ of 760 m/s in the station lists, which concerned 154 records, all beyond 100 km; they now have the value of the USGS grid, and so have the felt reports. And 14 earthquakes had been used with their body-wave magnitude unconverted. Table~\ref{tab:sens2} shows that neither changes the results. Two more came to light on 30 December 2026, when we traced sixteen records, drawn at random, to their sources and compared the place of every station with a list of towns: the two stations at the wrong place, which had been merged with their neighbours, and a program that used the first of two merged instruments instead of their mean. For $M$5--7 within 100 km the records had averaged 24.7\% of the predictions of \citet{sharma2009} and 56.9\% of those of \citet{ask2014}; now it is <<pct(Math.exp(gt.second.groups.both.models.india.mean), 1)>> and <<pct(Math.exp(gt.second.groups.both.models.tested.mean), 1)>>.
 
 \subsection{Felt reports}
 The same lists hold felt intensities. We use those of $M \geq 5$ earthquakes: <<big(gt.data.intensities)>> values from <<gt.data.intensityEvents>> earthquakes. Intensities assigned by experts and those from the online questionnaire ``Did You Feel It?'' are also shown separately; for online values we then require at least three responses. A model's PGA is moved from rock to the ground at the site as above and converted to intensity with \citet{caprio2015}. Every earthquake counts equally in the averages, because a few earthquakes have hundreds of reports.
@@ -427,6 +428,13 @@ Our hazard code replaces rupture planes by average distances, which makes it fas
 <<T('engine', { size: '\\scriptsize', sep: '2.5pt' })>>
 \end{table}
 
+The engine also repeats the main result (Table~\ref{tab:enginebonds}). It computed the levels that the published Indian models set for 2\% a year, and how often these are reached if the best-tested models are right. On average over the nine cities such a bond attaches in <<pct(avg(ob.rows.map((r) => r.engine.india.chance)), 2)>> of years according to OpenQuake and in <<pct(avg(ob.rows.map((r) => r.ours.india.chance)), 2)>> according to our code. With the model of \citet{sharma2009} kept within its range the two values are <<pct(avg(ob.rows.map((r) => r.engine.careful.chance)), 2)>> and <<pct(avg(ob.rows.map((r) => r.ours.careful.chance)), 2)>>. This checks the calculation. It does not check the sources, which are ours in both programs, or the models.
+
+\begin{table}[htbp]\centering
+\caption{Bonds set with the published Indian models for 2\% a year: our code against OpenQuake.}\label{tab:enginebonds}
+<<T('engineBonds', { size: '\\scriptsize', sep: '3pt', wrap: { 0: '30mm' }, line: 11 })>>
+\end{table}
+
 \subsection{The Himalayan front as a fault}\label{sec:front}
 \paragraph{Why.} The map knows only where earthquakes have been since 1900. Above the locked part of the Main Himalayan Thrust it expects one earthquake of $M \geq 7.5$ in <<fr.budget.mapEvery>> years. Since 1900 the catalogue has three with epicentres there, in <<fr.history.seen.map((q) => q.year).join(', ').replace(/, (\d+)$/, ' and $1')>>. The great earthquakes of Kangra (1905) and Kashmir (2005) have their epicentres farther from the front and are not counted.
 
@@ -747,6 +755,7 @@ Program & Result file in \texttt{data} & Section \\
 \texttt{catalogue\_checks.mjs} & \texttt{catalogue\_checks.json} & \ref{sec:data}, \ref{sec:hazard} \\
 \texttt{hazard\_benchmark.mjs} & \texttt{hazard\_benchmark.json} & \ref{sec:hazard} \\
 \texttt{openquake\_check.py} (and \texttt{.mjs}) & \texttt{openquake\_check.json} & \ref{sec:engine} \\
+\texttt{openquake\_bonds.py} & \texttt{openquake\_bonds.json} & \ref{sec:engine} \\
 \texttt{fetch\_front.mjs} & \texttt{himalayan\_front.json} & \ref{sec:front} \\
 \texttt{front\_test.mjs} (uses \texttt{front.mjs}) & \texttt{front\_test.json} & \ref{sec:front} \\
 \texttt{trigger\_calibration.mjs} & \texttt{trigger\_calibration.json} & \ref{sec:hazard} \\

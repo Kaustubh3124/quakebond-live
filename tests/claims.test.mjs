@@ -248,7 +248,7 @@ const CLAIMS = {
     ['the few new records say that our model predicts too little. Felt reports from more than 300 km away say the same. The older records and the felt reports from nearer places do not.', () => over(S2.deep.bias.tested) && over(I.slabFar.models.tested) && has(slab[0].all) && has(slab[0].felt.bias)],
   ],
   'index.html': [
-    ['The default set holds the models that scored best on 496 regional records', () => gt.data.used === 496 && /^Abrahamson et al. 2014/.test(C[0].name) && /^Parker/.test(slab[0].name)],
+    ['The default set holds the models that scored best on 498 regional records', () => gt.data.used === 498 && /^Abrahamson et al. 2014/.test(C[0].name) && /^Parker/.test(slab[0].name)],
   ],
   'docs/src/README.md': [
     ['Machine learning adds nothing to a good shaking map.', () => ['ml', 'gbm', 'rf', 'nn'].every((k) => he('base', k) <= he('base', 'shakemap'))],

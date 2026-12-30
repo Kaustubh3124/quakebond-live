@@ -75,6 +75,17 @@ test('our trigger levels agree with the OpenQuake engine', () => {
   }
 });
 
+test('the OpenQuake engine gives the main result as well: bonds set with the published Indian models pay too rarely', () => {
+  const D = json('data/openquake_bonds.json'), gc = json('data/gmpe_compare.json'), mean = (f) => D.rows.reduce((s, r) => s + f(r), 0) / D.rows.length;
+  assert.equal(D.rows.length, 9);
+  for (const r of D.rows) for (const m of ['india', 'careful']) {
+    const o = gc.rows.find((x) => x.id === r.id).recorded[m]; // the numbers printed in the paper
+    near(r.ours[m].A / o.A, 1, 0.005, `${r.id} ${m}: data/openquake_bonds.json is out of date`); near(r.ours[m].chance / o.pReal, 1, 0.005, `${r.id} ${m}`);
+    near(r.engine[m].A / r.ours[m].A, 1, 0.06, `${r.id} ${m}: level`); near(r.engine[m].chance, r.ours[m].chance, 0.0007, `${r.id} ${m}: chance`);
+  }
+  for (const m of ['india', 'careful']) { near(mean((r) => r.ours[m].chance), gc.rows.reduce((s, r) => s + r.recorded[m].pReal, 0) / 9, 2e-5, m); near(mean((r) => r.engine[m].chance), mean((r) => r.ours[m].chance), 0.0004, m); assert.ok(mean((r) => r.engine[m].chance) < 0.016, m); }
+});
+
 test('the limit of M5.5 does not favour the main result, and the decision log quotes the right numbers', () => {
   const C = (k) => FR.cases.find((q) => q.key === k), pc = (x, d) => (100 * x).toFixed(d) + '%', log = fs.readFileSync(new URL('../docs/decision-log.md', import.meta.url), 'utf8').split('\n').find((l) => l.startsWith('| 57 |'));
   for (const c of FR.cases) { near(c.own.near.tested, 0.02, 2e-5, c.key); near(c.own.nine.tested, 0.02, 2e-5, c.key); } // a bond set with the truth keeps its promise in every case

@@ -22,6 +22,14 @@ test('the central comparison follows from data/central_records.csv', () => {
   }
 });
 
+test('merged records belong to one station, count with their mean, and misplaced stations stand at their own place', () => {
+  // The U.S. list of 1991 gives Bhatwari the coordinates of Barkot, so the two had been merged. It stood above the rupture (Yu et al. 1995).
+  const code = (s) => s.split('.')[1].replace(/\d+$/, ''), at = (ev, sta) => FIRST.records.find((r) => r.ev === ev && r.sta === sta), avg = (v) => v.reduce((t, x) => t + Math.log(x), 0) / v.length;
+  for (const r of FIRST.records.filter((q) => q.dup)) { assert.deepEqual([...new Set(r.dup.map((d) => code(d[2])))], [code(r.sta)], r.ev); near(Math.log(r.pga), avg(r.dup.map((d) => d[0])), 1e-3); near(Math.log(r.gm), avg(r.dup.map((d) => d[1])), 1e-3); }
+  for (const [ev, sta, other, km] of [['usp0004y1r', 'G.BHAT', 'G.BARK', 36], ['us20002926', 'IITR.UTR', 'IITR.MAH', 112]]) { const a = at(ev, sta), b = at(ev, other); near(H.distKm(a.slat, a.slon, b.slat, b.slon), km, 1.5); }
+  assert.equal(at('usp0004y1r', 'G.BHAT').rjb, 0); assert.equal(FIRST.nRecords, FIRST.records.length);
+});
+
 test('the new records: counts of the protocol, distances and magnitudes', () => {
   const text = read('docs/protocol-indian-records.md'), row = (t) => +text.split('\n').find((l) => l.startsWith('|') && l.includes(t)).match(/\| \**(\d+)\** \|$/)[1], d = NEW.dropped;
   for (const [t, v] of [['COSMOS', NEW.cosmos.records], ['at the less common place', d['station listed at two places, less common place']], ['exactly the same place', d['two stations at one place']], ['listed twice', d['listed twice']], ['the same peak at two places', d['same peak at two places or in two earthquakes']],
